@@ -1,10 +1,10 @@
 // Server-side RSS aggregation avoids client CORS proxies and their ten-story limits.
-const feeds={global:'https://feeds.bbci.co.uk/news/world/rss.xml',india:'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml',tech:'https://feeds.bbci.co.uk/news/technology/rss.xml',finance:'https://feeds.bbci.co.uk/news/business/rss.xml',entertainment:'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml',sports:'https://feeds.bbci.co.uk/sport/rss.xml'};
+const feeds={global:'https://feeds.bbci.co.uk/news/world/rss.xml',india:'https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml',tech:'https://feeds.bbci.co.uk/news/technology/rss.xml',finance:'https://feeds.bbci.co.uk/news/business/rss.xml',markets:'https://www.theguardian.com/business/stock-markets/rss',entertainment:'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml',sports:'https://feeds.bbci.co.uk/sport/rss.xml'};
 // Decode escaped feed markup before stripping tags; never return HTML as summary text.
 const entities=s=>s.replace(/&(amp|quot|apos|lt|gt|nbsp);/gi,(_,x)=>({amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' '}[x.toLowerCase()])).replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n)=>{const value=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return value>0&&value<=0x10ffff?String.fromCodePoint(value):' ';});
 function unpack(value){let text=String(value||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1');for(let i=0;i<3;i++)text=entities(text);return text;}
 const decode=value=>unpack(value).replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-const guardian={global:'world',india:'world/india',tech:'technology',finance:'business',entertainment:'culture',sports:'sport'};
+const guardian={global:'world',india:'world/india',tech:'technology',finance:'business',markets:'business/stock-markets',entertainment:'culture',sports:'sport'};
 const url=s=>{try{const u=new URL(decode(s));return /^https?:$/.test(u.protocol)?u.href:'';}catch{return '';}};
 function parseFeed(xml,category,publisher){
  return [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].slice(0,100).map(([,block])=>{
@@ -22,7 +22,7 @@ function parseFeed(xml,category,publisher){
 async function handler(req,res){
  if(req.method!=='GET')return res.status(405).json({error:'Method not allowed'});
  const category=String(req.query?.category||'global');if(!Object.hasOwn(feeds,category))return res.status(400).json({error:'Unknown category'});
- const results=await Promise.allSettled([[feeds[category],category==='india'?'Hindustan Times':category==='sports'?'BBC Sport':'BBC News'],[category==='india'?'https://www.thehindu.com/news/national/feeder/default.rss':'https://www.theguardian.com/'+guardian[category]+'/rss',category==='india'?'The Hindu':'The Guardian']].map(async([feed,publisher])=>{
+ const results=await Promise.allSettled([[feeds[category],category==='india'?'Hindustan Times':category==='sports'?'BBC Sport':category==='markets'?'The Guardian':'BBC News'],[category==='india'?'https://www.thehindu.com/news/national/feeder/default.rss':'https://www.theguardian.com/'+guardian[category]+'/rss',category==='india'?'The Hindu':'The Guardian']].map(async([feed,publisher])=>{
   const r=await fetch(feed,{signal:AbortSignal.timeout(6500),headers:{'User-Agent':'OrbitNews/1.0','Accept':'application/rss+xml,application/xml'}});if(!r.ok)throw Error('Feed unavailable');const xml=await r.text();if(xml.length>2000000)throw Error('Feed too large');return parseFeed(xml,category,publisher);
  }));
  // Prefer real publisher articles with their own images. The client retains an outage fallback.

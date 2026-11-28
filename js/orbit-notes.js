@@ -115,7 +115,7 @@ const OrbitNotes = (() => {
             const records = await store.list(owner);
             if (account(owner)) {
                 state.rows = records.map(record => record.row);
-                render();
+                if (!editor) render();
                 syncCalendar();
             }
             return records;
@@ -1056,7 +1056,7 @@ const OrbitNotes = (() => {
         if (row?.deleted_at) return showToast('Restore this note from Trash before editing.','info');
         if (row?.lockbox && !unlocked) return unlockSheet(row);
         editor = {owner,id:id || store.id(),base:row,lock:unlocked,values:store.canonical({...row,id:id || '',title:row?.title || '',...options,...unlocked?.values}),
-            timer:null,lastValues:row && !unlocked ? store.payload(row) : null,queue:Promise.resolve(),dirty:false,undo:[],redo:[],previousFocus:document.activeElement};
+            timer:null,lastValues:row && !unlocked ? store.payload(row) : null,queue:Promise.resolve(true),dirty:false,undo:[],redo:[],previousFocus:document.activeElement};
         el('note-title-inp').value = editor.values.title;
         el('note-body-inp').value = editor.values.content;
         el('note-pin').setAttribute('aria-pressed',String(editor.values.pinned));
@@ -1127,6 +1127,7 @@ const OrbitNotes = (() => {
             el('note-title-inp').value = '';el('note-body-inp').value = '';el('note-preview').replaceChildren();
         }
         el('modal-note')?.classList.remove('active');
+        render();
         if (current?.previousFocus?.isConnected) current.previousFocus.focus();
         else el('notes-search')?.focus();
         return true;

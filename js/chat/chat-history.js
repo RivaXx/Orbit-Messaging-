@@ -19,7 +19,7 @@ function notifyFeedUserInteraction() {
     }, 1200);
 }
 
-async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUserId = null) {
+async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUserId = null, options = {}) {
     if (!roomId) return;
     window.OrbitRichInput?.reset();
     if(typeof disposeOrbitTyping==='function')disposeOrbitTyping();
@@ -223,6 +223,7 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
             }
         }
 
+        if (options.sharedMedia) cachedPool = [];
         let shownFromCache = false;
         if (cachedPool.length > 0) {
             if(window.OrbitCrypto)cachedPool=await OrbitCrypto.decodeMany(cachedPool);
@@ -255,7 +256,7 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
 
         // Restore Draft Message
         const inputEl = document.getElementById('msg-input');
-        if (inputEl) {
+        if (inputEl && !options.sharedMedia) {
             const savedDraft = window.OrbitCrypto?await OrbitCrypto.readDraft(roomId):localStorage.getItem(`orbit_draft_${roomId}`) || '';
             inputEl.value = savedDraft;
             handleInputResize(inputEl);

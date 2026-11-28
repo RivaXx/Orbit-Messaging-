@@ -137,3 +137,5 @@ body #modal-note.active {position:fixed;bottom:auto;animation:none;backdrop-filt
 .notes-sheet .note-check-option {display:flex;align-items:center;gap:8px}
 .notes-sheet .note-check-option input {width:22px;min-height:22px;accent-color:#e1b900}
 @media(max-width:380px){.note-editor-header {gap:6px;padding-inline:8px}.note-editor-tools button {padding-inline:5px;font-size:.7rem}}
+
+.notes-sheet,.notes-sheet * {box-sizing:border-box}

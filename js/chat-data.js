@@ -179,7 +179,7 @@
      progress.textContent=`Opening ${target.title}…`;
      let room=target.id;if(target.peer&&room.startsWith('dm_'))room=await resolveCanonicalRoomId(target.peer,target.title);checkSelection();
      if(!room)throw Error('Could not open that conversation.');
-     await openChatRoom(room,target.title,null,!!target.isSelf,target.peer);checkSelection();
+     await openChatRoom(room,target.title,null,!!target.isSelf,target.peer,{sharedMedia:true});checkSelection();
      if(currentRoom!==room)throw Error('The selected chat could not open.');
      const composer=document.getElementById('msg-input');if(composer&&text){composer.value=[composer.value,text].filter(Boolean).join('\n');composer.dispatchEvent(new Event('input',{bubbles:true}));}
      if(payload.files.length){
@@ -188,6 +188,10 @@
       const previews=await prepareMediaPreviewItems(files.map(file=>({file,name:file.name,type:file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'file'})),undefined,{fast:true});
       try{checkSelection();}catch(e){previews.forEach(releaseMediaPreviewItem);throw e;}
       openMediaPreviewScreen(previews);
+      if(!document.getElementById("modal-media-preview")?.classList.contains("active")) {
+       previews.forEach(releaseMediaPreviewItem);
+       throw Error("The attachment preview could not open. Your selection is kept. Please try again.");
+      }
      }
      if(id){await OrbitShareInbox.remove(id);clearShareUrl();}
      await discard?.();close();

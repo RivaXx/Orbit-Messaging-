@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Global ESC Key Handler (Closes active modals, cancels previews, or navigates back from chat)
     window.addEventListener('keydown', e => {
         if (e.key === 'Escape' || e.keyCode === 27) {
+            if(document.querySelector('#modal-note.active')) {void OrbitNotes.close();return;}
             // 1. Lightbox viewer
             const lightbox = document.getElementById('modal-media-lightbox');
             if (lightbox && lightbox.classList.contains('active')) {

@@ -1,18 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 function setup(){
- const ids=new Map(),opened=[],previews=[],toasts=[];
+ const ids=new Map(),opened=[],previews=[],toasts=[],openOptions=[];let previewActive=false;
  const element=tag=>({tag,children:[],value:'',attributes:{},classList:{add(){},contains:()=>false},setAttribute(name,value){this.attributes[name]=value},focus(){},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},remove(){this.removed=true},click(){this.clicked=true}});
- const body=element('body'),input=element('input');ids.set('inp-orbit-share-photos',input);
+ const body=element('body'),input=element('input');ids.set('inp-orbit-share-photos',input);ids.set('modal-media-preview',{classList:{contains:()=>previewActive}});
  const c=vm.createContext({File,Blob,URL,URLSearchParams,crypto,console,setTimeout,clearTimeout,queueMicrotask,location:{href:'https://orbit.example/'},history:{replaceState(){}},
   document:{body,createElement:element,getElementById:id=>ids.get(id)||null,addEventListener(){}},window:{},currentUser:{id:'owner'},currentRoom:null,
   allRoomsMap:new Map([['room',{id:'room',is_direct:true,participants:['owner','peer']}]]),globalUsersMap:new Map([['peer',{display_name:'Recipient'}]]),myFriendsSet:new Set(),
-  showToast:message=>toasts.push(message),resolveCanonicalRoomId:async()=> 'room',prepareMediaPreviewItems:async items=>items,releaseMediaPreviewItem(){},openMediaPreviewScreen:items=>previews.push(items)});
- c.openChatRoom=async room=>{opened.push(room);c.currentRoom=room};
+  showToast:message=>toasts.push(message),resolveCanonicalRoomId:async()=> 'room',prepareMediaPreviewItems:async items=>items,releaseMediaPreviewItem(){},openMediaPreviewScreen:items=>{previews.push(items);previewActive=true;}});
+ c.openChatRoom=async (room,title,avatar,self,peer,options)=>{opened.push(room);openOptions.push(options);c.currentRoom=room};
  vm.runInContext(fs.readFileSync(path.join(root,'js/media-source.js'),'utf8'),c);
  vm.runInContext(fs.readFileSync(path.join(root,'js/chat-data.js'),'utf8'),c);
  const buttons=()=>{const nodes=[];function visit(node){if(node.removed)return;if(node.tag==='button')nodes.push(node);for(const child of node.children||[])visit(child)}visit(body);return nodes};
- return {c,input,opened,previews,toasts,buttons};
+ return {c,input,opened,previews,toasts,buttons,openOptions};
 }
 test('Gallery fallback captures files, asks for destination and opens preview without sending',async()=>{
  const {c,input,buttons,previews,opened}=setup();c.window.OrbitChatData.openPhotoPicker();assert.equal(input.clicked,true);
@@ -40,4 +40,12 @@ test('closing a Gallery selection during file copying cannot reopen a recipient 
 test('switching account during Gallery capture never hands files to the new account',async()=>{
  const {c,input,buttons,previews,toasts}=setup();const file=new File(['one'],'one.jpg'),read=file.arrayBuffer.bind(file);file.arrayBuffer=async()=>{c.currentUser={id:'other'};return read()};input.files=[file];
  await c.window.OrbitChatData.photosPicked(input);assert.ok(!buttons().some(button=>button.attributes['aria-label']==='Recipient'));assert.equal(previews.length,0);assert.match(toasts.at(-1),/account or chat changed/);
+});
+
+test('Gallery to Note to Self requests media navigation and reaches preview',async()=>{
+ const {c,input,buttons,previews,opened,toasts,openOptions}=setup();
+ input.files=[new File(['photo'],'self.png',{type:'image/png'})];
+ await c.window.OrbitChatData.photosPicked(input);
+ await buttons().find(button=>button.attributes['aria-label']==='Note to Self').onclick();
+ assert.deepEqual(opened,['self_owner']);assert.equal(previews.length,1);assert.equal(openOptions[0].sharedMedia,true);assert.deepEqual(toasts,[]);
 });

@@ -1,16 +1,14 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.7.0",
-  "versionCode": 170,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.0/Orbit-Messenger-v1.7.0.apk",
-  "summary": "Offline Notes, media, reminders and note locks",
+  "versionName": "1.7.1",
+  "versionCode": 171,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.1/Orbit-Messenger-v1.7.1.apk",
+  "summary": "Gallery previews, Notes navigation and Stock markets",
   "changes": [
-    "Open Notes offline and autosave edits",
-    "Add photos, voice recordings, drawings, stickers and GIFs",
-    "Extract English text from images on the device",
-    "Set recurring reminders and snooze them on Android",
-    "Lock notes, restore earlier versions, and save chat text to Notes",
-    "Import Google Keep and export notes and attachments"
+    "Open Gallery photo previews for contacts and Note to Self without waiting for chat history",
+    "Fix Back in new Notes and reduce library redraws while editing",
+    "Show the cached main screen before restoring chat security",
+    "Add a Stock markets news category"
   ],
-  "sha256": "cdbd1757791836609eee4be0e500b51aae2c5437e64e8a411426d39d87d9ec99"
+  "sha256": "079b0aed76dbb4456869bc76d26f1e55254cec71fd396a2f53baef4c0c659630"
 }

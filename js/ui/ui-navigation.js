@@ -30,7 +30,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     window.OrbitIntroduction?.afterSignIn(currentUser,{interactive:introduction,force:repeatIntro});
     try{localStorage.removeItem('orbit_explicit_signout');}catch(_){}
     if(typeof orbitRememberSessionActivity==='function')orbitRememberSessionActivity(introduction);
-    window.OrbitCrypto?.restoreTrusted();
+    setTimeout(() => {if(currentUser?.id === launchOwner) window.OrbitCrypto?.restoreTrusted();},0);
     if (typeof syncOrbitCleanupWatermark === 'function') syncOrbitCleanupWatermark().catch(() => {});
     document.getElementById('screen-auth').classList.remove('active');
     document.getElementById('screen-dash').classList.add('active');
@@ -222,7 +222,7 @@ function startLiveFeedAutoRefresh() {
 startLiveFeedAutoRefresh();
 
 function filterNewsCategory(cat, btn) {
-    if (!['global', 'india', 'tech', 'finance', 'entertainment', 'sports'].includes(cat)) return;
+    if (!['global', 'india', 'tech', 'finance', 'markets', 'entertainment', 'sports'].includes(cat)) return;
     currentNewsCategory = cat;
     newsVisibleCount=20;
     document.querySelectorAll('#tab-news .news-filter-chip').forEach(b => b.classList.remove('active'));
@@ -345,6 +345,7 @@ async function fetchGdeltNews(category) {
         india: 'India sourcelang:English',
         tech: '(technology OR "artificial intelligence" OR software OR AI) sourcelang:English',
         finance: '(finance OR markets OR stocks OR banking) sourcelang:English',
+        markets: '(stock market OR Nifty OR Sensex OR equities) sourcelang:English',
         entertainment: '(entertainment OR cinema OR music OR television) sourcelang:English',
         sports: '(sports OR football OR cricket OR tennis) sourcelang:English'
     };
@@ -406,7 +407,7 @@ const newsPublisherFeeds = {
     global:'https://feeds.bbci.co.uk/news/world/rss.xml',
     india:'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml',
     tech:'https://feeds.bbci.co.uk/news/technology/rss.xml',
-    finance:'https://feeds.bbci.co.uk/news/business/rss.xml',
+    finance:'https://feeds.bbci.co.uk/news/business/rss.xml',markets:'https://www.theguardian.com/business/stock-markets/rss',
     entertainment:'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml',
     sports:'https://feeds.bbci.co.uk/sport/rss.xml'
 };
@@ -443,7 +444,7 @@ async function refreshNewsFeed() {
                 body: `${story.title}\n\n${story.score || 0} points · ${story.descendants || 0} comments`, link: story.url, category
             }));
         } else if (!items.length) {
-            const topic = {finance:'finance markets',entertainment:'entertainment film music',sports:'sports cricket football'}[category];
+            const topic = {markets:'stock markets Nifty Sensex',finance:'finance markets',entertainment:'entertainment film music',sports:'sports cricket football'}[category];
             const feed = topic ? `https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=en-US&gl=US&ceid=US:en` : category === 'india'
                 ? 'https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en'
                 : 'https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en';
