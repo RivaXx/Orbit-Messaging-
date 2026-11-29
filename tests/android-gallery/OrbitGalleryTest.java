@@ -92,7 +92,7 @@ public class OrbitGalleryTest extends Instrumentation {
             chooser.addCategory(Intent.CATEGORY_OPENABLE);
             chooser.addDataType("*/*");
             ActivityMonitor monitor = addMonitor(chooser, new ActivityResult(Activity.RESULT_OK, chosen), true);
-            clickGallery(view);
+            clickGallery(view, "inp-gallery");
             waitFor(view, "document.getElementById('modal-media-preview').classList.contains('active') && mediaPreviewList.length===1", "Gallery did not reach preview");
             require(monitor.getHits() == 1, "Test did not exercise the native Gallery chooser");
             removeMonitor(monitor);
@@ -101,12 +101,26 @@ public class OrbitGalleryTest extends Instrumentation {
             js(view, "closeMediaPreviewScreen();true");
 
             monitor = addMonitor(chooser, new ActivityResult(Activity.RESULT_CANCELED, null), true);
-            clickGallery(view);
+            clickGallery(view, "inp-gallery");
             SystemClock.sleep(500);
             require(monitor.getHits() == 1, "Cancellation did not pass through Gallery chooser");
             removeMonitor(monitor);
             require("false".equals(js(view, "document.getElementById('modal-media-preview').classList.contains('active')")), "Cancel reopened preview");
-            output.putString("stream", "PASS Gallery ClipData and data URI parsing, deduplication, cancellation, and real native chooser to readable image preview.\n");
+
+            monitor = addMonitor(chooser, new ActivityResult(Activity.RESULT_OK, chosen), true);
+            clickGallery(view, "inp-orbit-share-photos");
+            chooseSelf(view);
+            require(monitor.getHits() == 1, "Recipient flow did not use the native Gallery chooser");
+            removeMonitor(monitor);
+            js(view, "closeMediaPreviewScreen();true");
+
+            Intent share = getTargetContext().getPackageManager().getLaunchIntentForPackage("com.orbit.messenger");
+            share.setAction(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, photo);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            runOnMainSync(() -> activity.startActivity(share));
+            chooseSelf(view);
+            js(view, "closeMediaPreviewScreen();true");
+            output.putString("stream", "PASS Gallery ClipData and data URI parsing, deduplication, cancellation, in-chat chooser, recipient chooser and Android Share to readable image preview.\n");
             finish(Activity.RESULT_OK, output);
         } catch (Throwable error) {
             output.putString("stream", android.util.Log.getStackTraceString(error));
@@ -124,9 +138,16 @@ public class OrbitGalleryTest extends Instrumentation {
         throw new AssertionError(error);
     }
 
-    private void clickGallery(WebView view) throws Exception {
+    private void chooseSelf(WebView view) throws Exception {
+        waitFor(view, "!!document.querySelector('.orbit-share-sheet [aria-label=\"Note to Self\"]')", "Recipient picker did not appear");
+        js(view, "document.querySelector('.orbit-share-sheet [aria-label=\"Note to Self\"]').click();true");
+        waitFor(view, "document.getElementById('modal-media-preview').classList.contains('active') && mediaPreviewList.length===1 && mediaPreviewDestination.roomId==='self_'+currentUser.id", "Selecting Note to Self did not open preview");
+        waitFor(view, "Array.from(document.querySelectorAll('#media-preview-main-item img')).some(x=>x.naturalWidth===16)", "Recipient preview did not decode photo bytes");
+    }
+
+    private void clickGallery(WebView view, String input) throws Exception {
         JSONArray point = new JSONArray(js(view,
-            "(()=>{let b=document.getElementById('gallery-test-button');if(!b){b=document.createElement('button');b.id='gallery-test-button';b.textContent='Test Gallery';b.style.cssText='position:fixed;left:20px;top:20px;width:160px;height:50px;z-index:2147483647';b.onclick=()=>document.getElementById('inp-gallery').click();document.body.append(b);}const r=b.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()"));
+            "(()=>{let b=document.getElementById('gallery-test-button');if(!b){b=document.createElement('button');b.id='gallery-test-button';b.textContent='Test Gallery';b.style.cssText='position:fixed;left:20px;top:20px;width:160px;height:50px;z-index:2147483647';document.body.append(b);}b.onclick=()=>document.getElementById('" + input + "').click();const r=b.getBoundingClientRect();return [(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio]})()"));
         int[] location = new int[2];
         runOnMainSync(() -> view.getLocationOnScreen(location));
         SystemClock.sleep(200);
