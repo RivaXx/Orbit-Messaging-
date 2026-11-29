@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-1.9.0-experience';
+const CACHE_NAME = 'orbit-1.10.0-reliability';
 const PRECACHE_URLS = [
     "./experience.css?v=experience-190",
     "./js/orbit-release.js?v=experience-190",
@@ -137,7 +137,7 @@ const PRECACHE_URLS = [
     "./js/chat-data.js?v=orbit-1.7.2",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
-    "./js/orbit-encryption.js?v=orbit-1.6.0",
+    "./js/orbit-encryption.js?v=orbit-1.10.0",
     "./encryption.css?v=orbit-1.6.0",
     "./js/e2ee-core.mjs",
     "./js/e2ee-core.mjs?v=orbit-1.6.0",
@@ -176,15 +176,16 @@ const PRECACHE_URLS = [
     "./chat-upgrades.css?v=orbit-1.6.0",
     "./photo-weather.css?v=orbit-1.7.2",
     "./messaging-experience.css?v=orbit-1.6.0",
+    "./clock-reliable.css?v=orbit-1.10.0",
     "./app-polish.css?v=orbit-1.6.0",
-    "./js/config.js?v=orbit-1.6.0",
+    "./js/config.js?v=orbit-1.10.0",
     "./js/rooms.js?v=orbit-1.6.0",
     "./js/chat-actions.js?v=orbit-1.6.0",
-    "./js/actions/media-lightbox.js?v=experience-190",
+    "./js/actions/media-lightbox.js?v=orbit-1.10.0",
     "./js/actions/media-preview.js?v=orbit-1.7.2",
     "./js/actions/file-viewer.js?v=orbit-1.7.3",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
-    "./js/actions/chat-extras.js?v=experience-190",
+    "./js/actions/chat-extras.js?v=orbit-1.10.0",
     "./js/messaging-notifications.js?v=orbit-1.6.0",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=orbit-1.6.0",
@@ -196,10 +197,10 @@ const PRECACHE_URLS = [
     "./js/chat/chat-realtime.js?v=orbit-1.6.0",
     "./js/chat.js?v=orbit-1.6.0",
     "./js/calculator.js?v=orbit-1.6.0",
-    "./js/tools.js?v=orbit-1.6.0",
+    "./js/tools.js?v=orbit-1.10.0",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=orbit-1.6.0",
-    "./js/ui/ui-navigation.js?v=stocks-180",
+    "./js/ui/ui-navigation.js?v=orbit-1.10.0",
     "./js/ui/ui-modals.js?v=experience-190",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
     "./js/ui.js?v=orbit-1.6.0",
@@ -209,6 +210,8 @@ const PRECACHE_URLS = [
     "./js/orbit-banner-weather.js?v=orbit-1.6.0",
     "./js/liquid-glass.js?v=orbit-1.6.0",
     "./js/messaging-experience.js?v=orbit-1.6.0",
+    "./js/clock-reliable.js?v=orbit-1.10.0",
+    "./js/notification-actions.js?v=orbit-1.10.0",
     "./js/call-experience.js?v=orbit-1.6.0",
     "./js/orbit-interface.js?v=experience-190"
 ];

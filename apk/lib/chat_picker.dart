@@ -273,8 +273,19 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
               )
               .take(180)
               .toList();
-    Widget symbol(String glyph, String label) =>
-        _tile(label, (widget.model['emojiFiles'] as Map?)?[glyph] != null ? Image.asset('assets/emoji/'+(widget.model['emojiFiles'] as Map)[glyph],width:34,height:34,errorBuilder:(_,error,stack)=>Text(glyph,style:const TextStyle(fontSize:28))) : _preview(null, glyph), () => _action('emoji', glyph));
+    Widget symbol(String glyph, String label) => _tile(
+      label,
+      (widget.model['emojiFiles'] as Map?)?[glyph] != null
+          ? Image.asset(
+              'assets/emoji/' + (widget.model['emojiFiles'] as Map)[glyph],
+              width: 34,
+              height: 34,
+              errorBuilder: (_, error, stack) =>
+                  Text(glyph, style: const TextStyle(fontSize: 28)),
+            )
+          : _preview(null, glyph),
+      () => _action('emoji', glyph),
+    );
     return [
       if (query.isEmpty)
         SizedBox(
@@ -532,6 +543,11 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
                           _ => 'Search emoji',
                         },
                         prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: IconButton(
+                          tooltip: 'Close emoji picker',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => Navigator.pop(context),
+                        ),
                         filled: true,
                         isDense: true,
                         border: OutlineInputBorder(

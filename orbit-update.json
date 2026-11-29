@@ -1,18 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.9.0",
-  "versionCode": 190,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.9.0/Orbit-Messenger-v1.9.0.apk",
-  "summary": "Emoji, photo editing, image copy and update experience improvements",
+  "versionName": "1.10.0",
+  "versionCode": 200,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.10.0/Orbit-Messenger-v1.10.0.apk",
+  "summary": "Photo recovery, emoji reopening, global news and native clock reliability",
   "changes": [
-    "Modern update review, native checks, fallback release source and scheduled update alerts",
-    "94 bundled 3D emoji and transparent emoji-only messages",
-    "Responsive GIF/sticker previews and circular photo controls",
-    "Android conversation notifications with private previews; app-closed push setup is still required",
-    "Smooth drawing with brush sizes and movable, resizable text, emoji and photo overlays",
-    "Reliable native image clipboard and improved album-arrow hit targets",
-    "Reuse conversation avatars to reduce repeated loading and flicker",
-    "Calculator verified for decimal, percentage, scientific and error cases"
+    "Reopen the native emoji picker reliably after inserting and closing",
+    "Home shows the current installed Orbit version",
+    "Keep current encrypted photos available and recover expired viewer URLs",
+    "Conversation message history with Reply, Mark as read and Mute actions; app-closed push setup is still required",
+    "Trending shows only world news with publisher links and a separate offline cache",
+    "Native Android alarms and timers with built-in tones, Snooze, Stop and reboot rescheduling; exact alarm permission required",
+    "Persistent stopwatch laps and timer controls with a refreshed interface and reduced background animation work"
   ],
-  "sha256": "03f4faa0d3c05d9ba79a47b4a335e39f18e3659f64f586a51a55bee2676ea4b4"
+  "sha256": "c2473bee57280d60a530b61f7d97ceb2e772b9b71d891c00c6cb5ddb21c4d519"
 }

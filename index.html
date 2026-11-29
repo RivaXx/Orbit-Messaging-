@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="chat-upgrades.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="photo-weather.css?v=orbit-1.7.2">
     <link rel="stylesheet" href="messaging-experience.css?v=orbit-1.6.0">
+    <link rel="stylesheet" href="clock-reliable.css?v=orbit-1.10.0">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="notes.css?v=notes-171">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
@@ -307,7 +308,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle">Solar OS V26.1</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.10.0</div>
                 </div>
             </div>
 
@@ -501,9 +502,8 @@
         <!-- Tab 6: Live search trends with external source links -->
         <div id="tab-trending" class="contact-feed hide">
             <div class="tab-sub-header">
-                <div><span style="font-size:11px; font-weight:800; color:var(--text-secondary); letter-spacing:1px;">🔥 LIVE TRENDS & TOPICS · INDIA</span><small id="trending-last-updated" class="feed-updated-label">Google Trends · latest-news fallback</small></div>
+                <div><span style="font-size:11px; font-weight:800; color:var(--text-secondary); letter-spacing:1px;">🌍 WORLD HEADLINES</span><small id="trending-last-updated" class="feed-updated-label">Global news · latest world headlines</small></div>
                 <div style="display:flex; align-items:center; gap:7px;">
-                    <a class="btn-refresh-pill touch-fix x-live-trends-link" href="https://x.com/explore/tabs/trending" target="_blank" rel="noopener noreferrer" title="Open live trends on X" aria-label="Open live trends on X"><i class="fa-brands fa-x-twitter"></i><span>Live on X</span></a>
                     <button class="btn-refresh-pill touch-fix" onclick="refreshTrendingFeed()">
                         <i id="trending-refresh-icon" class="fa-solid fa-rotate-right"></i> Refresh
                     </button>
@@ -2661,17 +2661,17 @@
 <script defer src="js/chat-viewport.js?v=orbit-1.6.0"></script>
 <script defer src="js/orbit-device.js?v=experience-190"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
-<script defer src="js/config.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-encryption.js?v=orbit-1.6.0"></script>
+<script defer src="js/config.js?v=orbit-1.10.0"></script>
+<script defer src="js/orbit-encryption.js?v=orbit-1.10.0"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
 <script defer src="js/rooms.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
-    <script defer src="js/actions/media-lightbox.js?v=experience-190"></script>
+    <script defer src="js/actions/media-lightbox.js?v=orbit-1.10.0"></script>
     <script defer src="js/media-source.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-preview.js?v=orbit-1.7.2"></script>
     <script defer src="js/actions/file-viewer.js?v=orbit-1.7.3"></script>
     <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
-    <script defer src="js/actions/chat-extras.js?v=experience-190"></script>
+    <script defer src="js/actions/chat-extras.js?v=orbit-1.10.0"></script>
     <script defer src="js/messaging-notifications.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-gestures.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-select.js?v=orbit-1.6.0"></script>
@@ -2683,10 +2683,10 @@
     <script defer src="js/chat/chat-realtime.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=orbit-1.6.0"></script>
-    <script defer src="js/tools.js?v=orbit-1.6.0"></script>
+    <script defer src="js/tools.js?v=orbit-1.10.0"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=orbit-1.6.0"></script>
-    <script defer src="js/ui/ui-navigation.js?v=stocks-180"></script>
+    <script defer src="js/ui/ui-navigation.js?v=orbit-1.10.0"></script>
     <script defer src="js/ui/ui-modals.js?v=experience-190"></script>
     <script defer src="js/ui/ui-notifications.js?v=orbit-1.7.1"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
@@ -2772,6 +2772,8 @@
 <script defer src="js/orbit-banner-weather.js?v=orbit-1.6.0"></script>
 <script defer src="js/liquid-glass.js?v=orbit-1.6.0"></script>
     <script defer src="js/messaging-experience.js?v=orbit-1.6.0"></script>
+    <script defer src="js/clock-reliable.js?v=orbit-1.10.0"></script>
+    <script defer src="js/notification-actions.js?v=orbit-1.10.0"></script>
 <script defer src="js/call-experience.js?v=orbit-1.6.0"></script>
 <script defer src="js/orbit-interface.js?v=experience-190"></script>
 <script defer src="js/orbit-note-store.js?v=notes-171"></script>

@@ -70,6 +70,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         }
     }
     private val work = Executors.newSingleThreadExecutor()
+    private val clockWork = Executors.newSingleThreadExecutor()
     private val updateWork = Executors.newSingleThreadExecutor()
     private val updater: OrbitUpdater by lazy { OrbitUpdater(this, updateWork) { updatePermission.launch(it) } }
     private val notifications by lazy { OrbitNotifications(this) }
@@ -120,6 +121,8 @@ class OrbitActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
+        notifications.capture(intent)
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-notification-action'))",null)
         if (savedInstanceState == null) captureShare(intent)
         runCatching { OrbitReleaseFeed.schedule(this) }
     }
@@ -129,6 +132,8 @@ class OrbitActivity : FlutterFragmentActivity() {
         setIntent(intent)
         captureShare(intent)
         handleCallIntent(intent)
+        notifications.capture(intent)
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-notification-action'))",null)
         OrbitNoteAlarms.noteLink(this, intent)?.let { pendingNote = it; openPendingNote() }
     }
 
@@ -143,11 +148,13 @@ class OrbitActivity : FlutterFragmentActivity() {
         callHandler.removeCallbacks(expireCall)
         work.shutdownNow()
         updateWork.shutdownNow()
+        clockWork.shutdownNow()
         super.onDestroy()
     }
 
     override fun onStart() {
         super.onStart()
+        clockWork.execute { runCatching { OrbitClock.reschedule(this) } }
         if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt >= 30000 && (unlocked || changingPin)) {
             changingPin = false
             lock()
@@ -247,7 +254,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         page?.let { view ->
             view.visibility = View.VISIBLE
             if (!pageStarted) startPage(view)
-            else view.evaluateJavascript("window.OrbitCrypto?.restoreTrusted(); window.dispatchEvent(new Event('orbit-android-share'))", null)
+            else view.evaluateJavascript("window.OrbitCrypto?.restoreTrusted(); window.dispatchEvent(new Event('orbit-android-share'));window.dispatchEvent(new Event('orbit-notification-action'))", null)
         }
         openPendingNote()
         if (answerOnUnlock) incoming?.let { handleCallAction(it.id, "answer") }
@@ -412,7 +419,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 if (!mainFrame || Uri.parse(view.url.orEmpty()).path != APP_PAGE) return@addWebMessageListener
                 val request = runCatching { JSONObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
                 val method = request.optString("method")
-                if ((!unlocked || changingPin) && method !in setOf("showNotification", "clearNotification", "incomingCall")) return@addWebMessageListener
+                if ((!unlocked || changingPin) && method !in setOf("showNotification", "clearNotification", "incomingCall", "takeNotificationAction")) return@addWebMessageListener
                 val answer = JSONObject().put("id", request.optInt("id"))
                 try {
                     if (method == "rememberNoteKey" || method == "unlockNoteKey") {
@@ -464,6 +471,26 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 }.onFailure { answer.put("error", it.message ?: "Android could not share this media.") }
                                 reply.postMessage(answer.toString())
                             }
+                        }
+                        return@addWebMessageListener
+                    }
+                    if (method == "openChatPicker") {
+                        val payload=request.getJSONObject("args").toString()
+                        check(payload.length<=1_500_000)
+                        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken,0)
+                        channel?.invokeMethod("openChatPicker",payload,object:MethodChannel.Result {
+                            override fun success(value:Any?){reply.postMessage(answer.put("value",value==true).toString())}
+                            override fun error(code:String,message:String?,details:Any?){reply.postMessage(answer.put("value",false).toString())}
+                            override fun notImplemented(){reply.postMessage(answer.put("value",false).toString())}
+                        }) ?: reply.postMessage(answer.put("value",false).toString())
+                        return@addWebMessageListener
+                    }
+                    if(method in setOf("clockSync","clockState","clockTimer","clockStopwatch")) {
+                        val args=request.optJSONObject("args")?:JSONObject()
+                        clockWork.execute {
+                            runCatching{when(method){"clockSync"->OrbitClock.sync(this@OrbitActivity,args.getJSONArray("alarms"));"clockTimer"->OrbitClock.timerAction(this@OrbitActivity,args);"clockStopwatch"->OrbitClock.stopwatch(this@OrbitActivity,args.getString("action"));else->OrbitClock.state(this@OrbitActivity)}}
+                                .onSuccess{value->runOnUiThread{reply.postMessage(answer.put("value",value).toString())}}
+                                .onFailure{failure->runOnUiThread{reply.postMessage(answer.put("error",failure.message).toString())}}
                         }
                         return@addWebMessageListener
                     }
@@ -587,6 +614,8 @@ class OrbitActivity : FlutterFragmentActivity() {
             "forget" -> vault.forget(account())
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
+            "versionName" -> installedPackage.versionName
+            "clockSettings" -> { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))); true }
             "changePin" -> {
                 changingPin = true
                 lock(notify = false)
@@ -638,14 +667,8 @@ class OrbitActivity : FlutterFragmentActivity() {
                 else Toast.makeText(this, "Incoming call display uses your notification settings.", Toast.LENGTH_SHORT).show()
             }
             "showNotification" -> notifications.show(args, unlocked && !changingPin)
+            "takeNotificationAction" -> if(unlocked && !changingPin)notifications.takeAction(args.getString("account"))else null
             "incomingCall" -> showIncomingCall(args)
-            "openChatPicker" -> {
-                val payload = args.toString()
-                check(payload.length <= 1_500_000) { "The picker list is too large." }
-                page?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
-                channel?.invokeMethod("openChatPicker", payload)
-                channel != null
-            }
             "clearNotification" -> {
                 val tag = args.getString("tag")
                 if (tag == "orbit-call-" + incoming?.id) clearIncomingCall() else notifications.clear(tag)

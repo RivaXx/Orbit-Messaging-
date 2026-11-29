@@ -88,6 +88,13 @@ test('attachment bytes and names are encrypted; only a verified parent enables d
  const wire=database.tables.messages.get(id);assert.ok(!JSON.stringify(wire).includes('private-photo.jpg'));assert.ok(!JSON.stringify(wire).includes('photo caption'));assert.ok(!wire.text.includes('blob:local-preview'));
  const received=(await b.client.from('messages').select('*').eq('id',id).single()).data;assert.equal(received._e2ee_media_pending,true);
  const opened=await b.crypto.materialize(received);assert.equal(await (await fetch(opened.attachments[0].url)).text(),'private image bytes');
+ // Routine history trimming must keep a current photo's decrypted URL alive.
+ b.crypto.forgetBefore(Date.now()-86400000);
+ assert.equal(await (await fetch(opened.attachments[0].url)).text(),'private image bytes');
+ URL.revokeObjectURL(opened.attachments[0].url);
+ const renewed=await b.crypto.renewMediaUrl(opened.attachments[0].url);
+ assert.notEqual(renewed,opened.attachments[0].url);
+ assert.equal(await (await fetch(renewed)).text(),'private image bytes');
  const bad={...received,attachments:[{...received.attachments[0],digest:'0'.repeat(64)}]};await assert.rejects(b.crypto.materialize(bad));
 });
 test('local media and drafts use encrypted storage and remain recoverable',async()=>{

@@ -1097,11 +1097,14 @@ async function requestNotificationPermission() {
     }
 }
 
-async function showNativeOrbitNotification(title, body, roomId, msgId) {
+async function showNativeOrbitNotification(title, body, roomId, msgId, senderId='') {
     if (window.OrbitDevice) {
         if(!notificationPreference('orbit_device_notifications',true))return false;
         const kind=String(msgId||'').startsWith('test-')?'test':'message';
-        return OrbitDevice('showNotification',{kind,tag:`orbit-${msgId||roomId||'message'}`.slice(0,100),title,
+        const room=typeof allRoomsMap!=='undefined'?allRoomsMap.get(roomId):null;
+        const group=!!room&&!room.is_direct&&!String(roomId).startsWith('dm_')&&!String(roomId).startsWith('self_');
+        return OrbitDevice('showNotification',{kind,tag:`orbit-${msgId||roomId||'message'}`.slice(0,100),title,room:roomId||'',account:currentUser?.id||'',
+            sender:senderId,group,conversation:group?room.name||'Group chat':'',
             body,preview:notificationPreference('orbit_notification_previews',true),
             silent:!notificationPreference('orbit_notification_sound',true)||!!_activeCallId}).catch(()=>false);
     }
@@ -1230,7 +1233,7 @@ function triggerMessageNotification(msg) {
     {
         const sender = msg.username || 'New message';
         const body = msg._e2ee_locked||msg._e2ee_error?'You have a new encrypted message.':msg.text || (msg.attachments?.length ? 'Sent an attachment' : 'You have a new message');
-        if (hidden || !document.hasFocus()) showNativeOrbitNotification(sender, body, msg.room, msg.id);
+        if (hidden || !document.hasFocus()) showNativeOrbitNotification(sender, body, msg.room, msg.id,msg.sender_id);
     }
 }
 

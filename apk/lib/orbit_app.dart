@@ -47,6 +47,7 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
   String? _error;
   Map<dynamic, dynamic>? _incoming;
   BuildContext? _pickerContext;
+  Future<void>? _pickerFuture;
   FlutterView? _window;
   int? _lastVisibleHeight;
   Timer? _webWarmup;
@@ -104,7 +105,7 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _handleDeviceEvent(MethodCall call) async {
+  Future<dynamic> _handleDeviceEvent(MethodCall call) async {
     if (!mounted) return;
     if (call.method == 'locked') {
       _dismissPicker();
@@ -118,13 +119,17 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
     if (call.method == 'incomingCallCleared') setState(() => _incoming = null);
     if (call.method == 'openChatPicker' &&
         _gate == _Gate.open &&
-        _incoming == null &&
-        _pickerContext == null) {
+        _incoming == null) {
       final model = Map<String, dynamic>.from(
         jsonDecode(call.arguments as String) as Map,
       );
-      if (!mounted) return;
-      await showModalBottomSheet<void>(
+      if (_pickerFuture != null) {
+        if (_pickerContext == null) await WidgetsBinding.instance.endOfFrame;
+        _dismissPicker();
+        await _pickerFuture;
+      }
+      if (!mounted || _gate != _Gate.open) return false;
+      _pickerFuture = showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -144,20 +149,27 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
           );
         },
       );
-      _pickerContext = null;
-      await _device.invokeMethod<bool>(
-        'pickerAction',
-        jsonEncode({'token': model['token'], 'action': 'closed'}),
-      );
+      _pickerFuture!.whenComplete(() async {
+        _pickerContext = null;
+        _pickerFuture = null;
+        if (!mounted) return;
+        await _device.invokeMethod<bool>(
+          'pickerAction',
+          jsonEncode({'token': model['token'], 'action': 'closed'}),
+        );
+      });
+      return true;
     }
+    if (call.method == 'openChatPicker') return false;
   }
 
   void _dismissPicker() {
     final sheet = _pickerContext;
     if (sheet != null &&
         sheet.mounted &&
-        ModalRoute.of(sheet)?.isCurrent == true)
+        ModalRoute.of(sheet)?.isCurrent == true) {
       Navigator.pop(sheet);
+    }
   }
 
   void _show(_Gate gate) {

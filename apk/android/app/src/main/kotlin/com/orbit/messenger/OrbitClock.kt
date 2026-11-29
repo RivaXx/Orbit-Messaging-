@@ -1,0 +1,137 @@
+package com.orbit.messenger
+
+import android.app.*
+import android.app.AlarmManager
+import android.content.*
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
+import android.graphics.Color
+import android.view.WindowManager
+import android.widget.*
+import androidx.core.app.NotificationCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
+
+internal object OrbitClock {
+    const val CHANNEL="orbit-clock-v2"
+    private fun prefs(c:Context)=c.getSharedPreferences("orbit-native-clock-v2",Context.MODE_PRIVATE)
+    private fun alarms(c:Context):List<JSONObject>{val a=JSONArray(prefs(c).getString("alarms","[]"));return (0 until a.length()).map{a.getJSONObject(it)}}
+    private fun boot(c:Context)=Settings.Global.getInt(c.contentResolver,"boot_count",0)
+    fun exact(c:Context)=Build.VERSION.SDK_INT<31||c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+    private fun token(c:Context,id:String,action:String="fire"):PendingIntent {
+        val i=Intent(c,OrbitClockReceiver::class.java).setAction(action).setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id)))
+        return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    fun open(c:Context,id:String):PendingIntent=PendingIntent.getActivity(c,0,Intent(c,OrbitClockRingActivity::class.java).setData(Uri.parse("orbit-clock://ring/"+Uri.encode(id))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    fun next(row:JSONObject,now:Long):Long? {
+        if(!row.optBoolean("enabled"))return null
+        if(row.optLong("snoozeAt")>now)return row.getLong("snoozeAt")
+        val parts=row.optString("time").split(':');if(parts.size!=2)return null
+        val days=row.optJSONArray("days");val allowed=days?.let{(0 until it.length()).map{n->it.getInt(n)}}
+        for(offset in 0..8){val candidate=Calendar.getInstance().apply{timeInMillis=now;add(Calendar.DAY_OF_YEAR,offset);set(Calendar.HOUR_OF_DAY,parts[0].toInt());set(Calendar.MINUTE,parts[1].toInt());set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)}
+            val day="${candidate.get(Calendar.YEAR)}-${candidate.get(Calendar.DAY_OF_YEAR)}"
+            if(candidate.timeInMillis>now&&(allowed.isNullOrEmpty()||candidate.get(Calendar.DAY_OF_WEEK)-1 in allowed)&&row.optString("lastDay")!=day)return candidate.timeInMillis
+        };return null
+    }
+    private fun schedule(c:Context,id:String,at:Long,elapsed:Boolean=false){
+        val manager=c.getSystemService(AlarmManager::class.java);val pi=token(c,id);manager.cancel(pi)
+        // Clock alarms and countdowns are explicitly requested, user-visible alarms.
+        // AlarmClock avoids the allow-while-idle quota delaying consecutive short timers.
+        val wallAt=if(elapsed)System.currentTimeMillis()+(at-SystemClock.elapsedRealtime()).coerceAtLeast(1)else at
+        val view=PendingIntent.getActivity(c,0,Intent(c,OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if(exact(c)){try{manager.setAlarmClock(AlarmManager.AlarmClockInfo(wallAt,view),pi);return}catch(_:SecurityException){}}
+        manager.setAndAllowWhileIdle(if(elapsed)AlarmManager.ELAPSED_REALTIME_WAKEUP else AlarmManager.RTC_WAKEUP,at,pi)
+    }
+    @Synchronized fun sync(c:Context,input:JSONArray):JSONObject {
+        require(input.length()<=64);val old=alarms(c).associateBy{it.getString("id")}
+        val rows=(0 until input.length()).map{i->val row=JSONObject(input.getJSONObject(i).toString());val id=row.getString("id");require(id.matches(Regex("[a-zA-Z0-9_-]{1,80}")));require(row.getString("time").matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]")))
+            row.put("label",row.optString("label","Alarm").take(80));val days=row.optJSONArray("days");if(days!=null)require((0 until days.length()).all{days.getInt(it) in 0..6});
+            old[id]?.let{prior->if(prior.optString("time")==row.optString("time")&&prior.optString("days")==row.optString("days")){row.put("lastDay",prior.optString("lastDay"));if(prior.optLong("snoozeAt")>System.currentTimeMillis())row.put("snoozeAt",prior.getLong("snoozeAt"))}};row}
+        val ids=rows.map{it.getString("id")}.toSet();old.keys.filter{it !in ids}.forEach{c.getSystemService(AlarmManager::class.java).cancel(token(c,it))}
+        check(prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit());reschedule(c);return state(c)
+    }
+    private fun timer(c:Context)=JSONObject(prefs(c).getString("timer","{}")!!)
+    private fun watch(c:Context)=JSONObject(prefs(c).getString("watch","{}")!!)
+    private fun remaining(c:Context,t:JSONObject):Long=if(!t.optBoolean("running"))t.optLong("remaining") else if(t.optInt("boot")==boot(c))t.optLong("elapsedAt")-SystemClock.elapsedRealtime() else t.optLong("at")-System.currentTimeMillis()
+    @Synchronized fun timerAction(c:Context,args:JSONObject):JSONObject {
+        val t=timer(c);val action=args.optString("action");val manager=c.getSystemService(AlarmManager::class.java)
+        when(action){
+            "start"->{val duration=args.optLong("duration",300000);require(duration in 1000..86400000);val ms=if(t.optBoolean("paused"))t.optLong("remaining").coerceAtLeast(1)else duration;t.put("duration",if(t.optBoolean("paused"))t.optLong("duration",duration)else duration).put("remaining",ms).put("running",true).put("paused",false).put("finished",false).put("at",System.currentTimeMillis()+ms).put("elapsedAt",SystemClock.elapsedRealtime()+ms).put("boot",boot(c));schedule(c,"timer",t.getLong("elapsedAt"),true)}
+            "pause"->{t.put("remaining",remaining(c,t).coerceAtLeast(0)).put("running",false).put("paused",true);manager.cancel(token(c,"timer"))}
+            "reset"->{t.put("running",false).put("paused",false).put("finished",false).put("remaining",t.optLong("duration",300000));manager.cancel(token(c,"timer"));if(ringing(c,"timer"))receive(c,Intent().setAction("stop").setData(Uri.parse("orbit-clock://alarm/timer")))}
+        }
+        prefs(c).edit().putString("timer",t.toString()).commit();return state(c)
+    }
+    private fun elapsed(c:Context,w:JSONObject):Long=w.optLong("elapsed")+if(w.optBoolean("running")){if(w.optInt("boot")==boot(c))(SystemClock.elapsedRealtime()-w.optLong("startElapsed")).coerceAtLeast(0)else(System.currentTimeMillis()-w.optLong("startWall")).coerceAtLeast(0)}else 0
+    @Synchronized fun stopwatch(c:Context,action:String):JSONObject {
+        val w=watch(c);val ms=elapsed(c,w)
+        when(action){
+            "start"->{if(!w.optBoolean("running"))w.put("running",true).put("startElapsed",SystemClock.elapsedRealtime()).put("startWall",System.currentTimeMillis()).put("boot",boot(c))}
+            "pause"->w.put("elapsed",ms).put("running",false)
+            "reset"->{w.put("elapsed",0).put("running",false).put("laps",JSONArray())}
+            "lap"->{val laps=w.optJSONArray("laps")?:JSONArray();if(w.optBoolean("running")&&laps.length()<100){laps.put(ms);w.put("laps",laps)}}
+        };prefs(c).edit().putString("watch",w.toString()).commit();return state(c)
+    }
+    @Synchronized fun state(c:Context):JSONObject {
+        val t=timer(c);t.put("remaining",remaining(c,t).coerceAtLeast(0));val w=watch(c);w.put("displayElapsed",elapsed(c,w))
+        return JSONObject().put("configured",prefs(c).contains("alarms")).put("alarms",JSONArray(alarms(c))).put("timer",t).put("watch",w).put("exact",exact(c)).put("notifications",androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled())
+    }
+    @Synchronized fun reschedule(c:Context){val now=System.currentTimeMillis();for(row in alarms(c)){val id=row.getString("id");val at=next(row,now);if(at==null)c.getSystemService(AlarmManager::class.java).cancel(token(c,id))else schedule(c,id,at)};val t=timer(c);if(t.optBoolean("running")){val ms=remaining(c,t);if(ms>0)schedule(c,"timer",SystemClock.elapsedRealtime()+ms,true)else{t.put("running",false).put("finished",true).put("remaining",0);prefs(c).edit().putString("timer",t.toString()).commit()}}}
+    @Synchronized fun receive(c:Context,intent:Intent){
+        val id=intent.data?.lastPathSegment?:return reschedule(c)
+        if(intent.action=="stop"||intent.action=="snooze"){
+            if(prefs(c).getString("ring",null)!=id)return
+            if(intent.action=="snooze"){if(id=="timer"){val t=timer(c);t.put("paused",true).put("duration",300000).put("remaining",300000);prefs(c).edit().putString("timer",t.toString()).commit();timerAction(c,JSONObject().put("action","start").put("duration",300000))}else{val rows=alarms(c);rows.find{it.optString("id")==id}?.put("snoozeAt",System.currentTimeMillis()+300000)?.put("enabled",true);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}}
+            prefs(c).edit().remove("ring").apply();c.stopService(Intent(c,OrbitClockRingService::class.java));c.getSystemService(NotificationManager::class.java).cancel(201);return
+        }
+        var label="Timer finished";var tone="orbit"
+        if(id=="timer"){val t=timer(c);if(!t.optBoolean("running")||remaining(c,t)>1500)return;t.put("running",false).put("finished",true).put("remaining",0).put("paused",false);prefs(c).edit().putString("timer",t.toString()).commit()}
+        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
+        prefs(c).edit().putString("ring",id).putString("ringLabel",label).apply()
+        val ring=Intent(c,OrbitClockRingService::class.java).putExtra("id",id).putExtra("label",label).putExtra("tone",tone)
+        try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(ring)else c.startService(ring)}catch(_:Exception){c.getSystemService(NotificationManager::class.java).notify(201,notification(c,id,label,true))}
+    }
+    fun notification(c:Context,id:String,label:String,fallback:Boolean=false):Notification {
+        val manager=c.getSystemService(NotificationManager::class.java)
+        val channel=if(fallback)"orbit-clock-fallback-v2" else CHANNEL
+        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(channel,"Alarms and timers",NotificationManager.IMPORTANCE_HIGH).apply{setSound(if(fallback)android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM) else null,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());enableVibration(true)})
+        val builder=NotificationCompat.Builder(c,channel).setSmallIcon(R.drawable.orbit_notification).setContentTitle(label).setContentText("Orbit Clock").setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true).setContentIntent(open(c,id)).setTimeoutAfter(120000)
+            .addAction(0,"Snooze 5 min",token(c,id,"snooze")).addAction(0,"Stop",token(c,id,"stop"))
+        if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id),true)
+        return builder.build()
+    }
+    fun ringing(c:Context,id:String)=prefs(c).getString("ring",null)==id
+    fun label(c:Context)=prefs(c).getString("ringLabel","Orbit alarm")!!
+}
+class OrbitClockReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){runCatching{OrbitClock.receive(context,intent)}}}
+class OrbitClockRingService:Service(){
+    private var player:MediaPlayer?=null;private var wake:PowerManager.WakeLock?=null;private val handler=Handler(Looper.getMainLooper());private var ringId=""
+    override fun onBind(intent:Intent?)=null
+    override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
+        val id=intent?.getStringExtra("id")?:return START_NOT_STICKY;if(!OrbitClock.ringing(this,id)){stopSelf();return START_NOT_STICKY};ringId=id
+        startForeground(201,OrbitClock.notification(this,id,intent.getStringExtra("label")?:"Orbit alarm"))
+        player?.release();player=null
+        if(wake?.isHeld==true)wake?.release();wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Orbit:alarm").apply{acquire(125000)}
+        runCatching{val tone=when(intent.getStringExtra("tone")){"gentle"->R.raw.alarm_gentle;"classic"->R.raw.alarm_classic;else->R.raw.alarm_orbit};player=MediaPlayer().apply{setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());resources.openRawResourceFd(tone).use{setDataSource(it.fileDescriptor,it.startOffset,it.length)};isLooping=true;prepare();start()}}
+        handler.removeCallbacksAndMessages(null);handler.postDelayed({OrbitClock.receive(this,Intent().setAction("stop").setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id))))},120000)
+        return START_NOT_STICKY
+    }
+    override fun onDestroy(){handler.removeCallbacksAndMessages(null);player?.release();if(wake?.isHeld==true)wake?.release();stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}
+}
+class OrbitClockRingActivity:Activity(){
+    private val handler=Handler(Looper.getMainLooper())
+    override fun onCreate(state:Bundle?){super.onCreate(state);val id=intent.data?.lastPathSegment?:return finish();if(!OrbitClock.ringing(this,id))return finish()
+        if(Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true)}else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
+        val layout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=android.view.Gravity.CENTER;setPadding(dp(24),dp(32),dp(24),dp(32));setBackgroundColor(Color.rgb(11,17,25))}
+        layout.addView(TextView(this).apply{text="ORBIT CLOCK";setTextColor(Color.YELLOW);textSize=14f})
+        layout.addView(TextView(this).apply{text=OrbitClock.label(this@OrbitClockRingActivity);setTextColor(Color.WHITE);textSize=32f;gravity=android.view.Gravity.CENTER;setPadding(0,dp(40),0,dp(60))})
+        for((action,title)in listOf("snooze" to "Snooze · 5 minutes","stop" to "Stop alarm")){layout.addView(Button(this).apply{text=title;setTextColor(if(action=="stop")Color.rgb(15,20,25)else Color.WHITE);backgroundTintList=android.content.res.ColorStateList.valueOf(if(action=="stop")Color.rgb(255,220,50)else Color.rgb(37,49,63));setOnClickListener{OrbitClock.receive(this@OrbitClockRingActivity,Intent().setAction(action).setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id))));finish()}},LinearLayout.LayoutParams(-1,dp(64)).apply{bottomMargin=dp(16)})};setContentView(ScrollView(this).apply{isFillViewport=true;addView(layout)})
+        val check=object:Runnable{override fun run(){if(!OrbitClock.ringing(this@OrbitClockRingActivity,id))finish()else handler.postDelayed(this,500)}};handler.post(check)
+    }
+    override fun onDestroy(){handler.removeCallbacksAndMessages(null);super.onDestroy()}
+}

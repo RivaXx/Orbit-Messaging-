@@ -5,6 +5,16 @@ let lightboxZoomLevel = 1.0;
 let currentLightboxIndex = 0;
 let _batchLightboxUrls = [];
 
+function orbitSetLightboxSource(img,url) {
+    delete img.dataset.mediaOriginal;delete img.dataset.mediaFallbackBusy;delete img.dataset.mediaFallbackCount;
+    img.parentElement?.querySelector('.media-load-fallback')?.remove();
+    img.style.display='block';img.onerror=()=>retryMediaPreview(img);img.src=url;
+}
+window.orbitReplaceRecoveredPhoto=(oldUrl,newUrl)=>{
+    _batchLightboxUrls=_batchLightboxUrls.map(url=>url===oldUrl?newUrl:url);
+    if(currentLightboxUrl===oldUrl)currentLightboxUrl=newUrl;
+};
+
 function orbitPhotoQualityBadge(photo) {
     const label = {hd:'HD',sd:'SD',original:'Original'}[photo?.quality];
     // Older messages did not record quality. Do not invent a label for them.
@@ -84,7 +94,7 @@ function openMediaLightbox(url, title = 'Media') {
         img.style.display = 'block';
         img.style.transform = 'scale(1)';
         img.onerror = () => retryMediaPreview(img);
-        img.src = url;
+        orbitSetLightboxSource(img,url);
     }
     if (counter) counter.innerText = '1 / 1';
     updateLightboxNavButtons();
@@ -112,7 +122,7 @@ function openBatchMediaLightbox(urlsArray, startIdx = 0) {
         singleImg.style.display = 'block';
         singleImg.style.transform = 'scale(1)';
         singleImg.onerror = () => retryMediaPreview(singleImg);
-        singleImg.src = currentLightboxUrl;
+        orbitSetLightboxSource(singleImg,currentLightboxUrl);
     }
 
     // Thumbnail filmstrip
@@ -157,7 +167,7 @@ function showLightboxImageAtIndex(idx) {
     if (singleImg) {
         singleImg.style.transform = 'scale(1)';
         singleImg.onerror = () => retryMediaPreview(singleImg);
-        singleImg.src = currentLightboxUrl;
+        orbitSetLightboxSource(singleImg,currentLightboxUrl);
     }
 
     const counter = document.getElementById('lightbox-counter');

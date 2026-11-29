@@ -54,10 +54,7 @@ let userAlarms = (() => {
                 (Number.isFinite(alarm.snoozeAt) || /^([01]\d|2[0-3]):[0-5]\d$/.test(alarm.time)));
         }
     } catch(e) {}
-    return [
-        { id: 'alm_1', time: '07:00', label: 'Morning Wakeup', enabled: true },
-        { id: 'alm_2', time: '13:30', label: 'Team Standup', enabled: false }
-    ];
+    return [];
 })();
 
 function initClockSuite() {

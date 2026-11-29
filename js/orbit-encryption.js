@@ -3,6 +3,7 @@
 (()=>{
  'use strict';
  const VERSION=1,contentFields=new Set(['text','type','attachments','reply_to','metadata']);
+ const blobRefs=new Map();
  const wires=new Map(),records=new Map(),blobs=new Map(),decoded=new Map(),pending=new Map(),drafts=new Map();
  let worker=null,sequence=0,epoch=0,owner=null,unlocked=false,rawClient=null,rawFrom=null,rawRpc=null,modalBusy=false,eventChannel=null,restoring=null;
  const uid=()=>typeof currentUser!=='undefined'?currentUser?.id:null;
@@ -16,7 +17,7 @@
   document.getElementById('orbit-security-modal')?.remove();
   if(eventChannel&&rawClient)rawClient.removeChannel(eventChannel).catch(()=>{});eventChannel=null;
   for(const task of pending.values()){clearTimeout(task.timer);task.reject(error('Encrypted chats were locked'));}pending.clear();
-  for(const value of blobs.values())URL.revokeObjectURL(value);blobs.clear();wires.clear();records.clear();decoded.clear();
+  for(const value of blobs.values())URL.revokeObjectURL(value);blobs.clear();blobRefs.clear();wires.clear();records.clear();decoded.clear();
   if(typeof messageCache!=='undefined')messageCache.clear();
   document.querySelectorAll('[data-e2ee-message]').forEach(el=>el.remove());
   document.querySelectorAll('[src^="blob:"]').forEach(el=>el.removeAttribute('src'));
@@ -271,6 +272,7 @@
     totalBytes+=blob.size;if(blob.size>51*1024*1024||totalBytes>100*1024*1024)throw error('This media batch is too large to open safely on this device.');
     const plain=await decryptAttachment(blob,attachment,message.sender_id);checkOwner(account);url=URL.createObjectURL(plain);blobs.set(cacheKey,url);
    }
+   blobRefs.set(url,{account,id:message.id,at:Date.parse(message.created_at),digest:attachment.digest});
    attachments.push({...attachment,url});
   }
   const next={...message,attachments,_e2ee_media_pending:false};
@@ -527,8 +529,14 @@
  function setupUI(){
   for(const [id,cls]of [['user-dropdown','dropdown-item'],['chat-options-dropdown','chat-option-item']]){const menu=document.getElementById(id);if(menu){const button=document.createElement('button');button.type='button';button.className=cls;button.textContent='🔒 Chat security';button.onclick=()=>{menu.classList.add('hide');void open();};menu.append(button);}}
  }
- function forgetBefore(cutoff){for(const [id,row]of wires)if(Date.parse(row.created_at)<cutoff)wires.delete(id);for(const [key,row]of decoded)if(Date.parse(row.created_at)<cutoff)decoded.delete(key);for(const url of blobs.values())URL.revokeObjectURL(url);blobs.clear();}
- window.OrbitCrypto={install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
+ function forgetBefore(cutoff){for(const [id,row]of wires)if(Date.parse(row.created_at)<cutoff)wires.delete(id);for(const [key,row]of decoded)if(Date.parse(row.created_at)<cutoff)decoded.delete(key);for(const [url,ref]of blobRefs)if(ref.at<cutoff){URL.revokeObjectURL(url);blobs.delete(ref.account+':'+ref.digest);blobRefs.delete(url);}}
+ async function renewMediaUrl(url){
+  const ref=blobRefs.get(url);if(!ref)return null;const account=await mustUnlock();if(ref.account!==account)throw error('Unlock the original account to open this photo.');
+  const wire=wires.get(ref.id);const message=wire?await decode(wire):[...decoded.values()].find(row=>row.id===ref.id);
+  if(!message)throw error('Open this conversation again to load the photo.');
+  blobs.delete(account+':'+ref.digest);const next=await materialize(message);const attachment=next.attachments.find(a=>a.digest===ref.digest);return attachment?.url||null;
+ }
+ window.OrbitCrypto={renewMediaUrl,install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
  install(typeof getSupabase==='function'?getSupabase():null);
  document.addEventListener('DOMContentLoaded',setupUI);
  window.addEventListener('pagehide',reset);

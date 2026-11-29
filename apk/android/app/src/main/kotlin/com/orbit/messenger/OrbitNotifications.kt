@@ -15,12 +15,54 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Color
+import java.util.UUID
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
 internal class OrbitNotifications(private val activity: Activity) {
     private val manager = activity.getSystemService(NotificationManager::class.java)
     private val prefs = activity.getSharedPreferences("orbit-notification-permission", Activity.MODE_PRIVATE)
+    private val threads = linkedMapOf<String, MutableList<Triple<String, Long, Person>>>()
+    private var pendingAction: JSONObject? = null
+
+    private fun messageTap(room: String, account: String, action: String): PendingIntent {
+        val key = "action-$room"
+        val existing = runCatching { JSONObject(prefs.getString(key, "")!!) }.getOrNull()
+        val token = if (existing?.optString("account") == account) existing.optString("token") else UUID.randomUUID().toString()
+        val saved=prefs.all.filterKeys{it.startsWith("action-")}.toList().sortedBy{runCatching{JSONObject(it.second as String).optLong("at")}.getOrDefault(0)}
+        if(saved.size>=50&&!prefs.contains(key))prefs.edit().remove(saved.first().first).apply()
+        prefs.edit().putString(key, JSONObject().put("token",token).put("room",room).put("account",account).put("at",System.currentTimeMillis()).toString()).apply()
+        val target=Intent(activity,OrbitActivity::class.java).setAction("com.orbit.messenger.MESSAGE")
+            .setData(Uri.parse("orbit-message://notification/"+Uri.encode(room)+"/"+action)).putExtra("orbit-message-token",token)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(activity,0,target,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+    fun capture(intent: Intent) {
+        if(intent.action!="com.orbit.messenger.MESSAGE")return
+        val uri=intent.data?:return
+        if(uri.scheme!="orbit-message"||uri.host!="notification"||uri.pathSegments.size!=2)return
+        val room=uri.pathSegments[0];val action=uri.pathSegments[1]
+        if(action !in setOf("open","reply","read","mute"))return
+        val saved=runCatching{JSONObject(prefs.getString("action-$room","")!!)}.getOrNull()?:return
+        if(saved.optString("token")!=intent.getStringExtra("orbit-message-token")||System.currentTimeMillis()-saved.optLong("at") !in 0..86400000)return
+        pendingAction=JSONObject(saved.toString()).put("action",action)
+    }
+    fun takeAction(account:String):JSONObject? {
+        val action=pendingAction?:return null
+        pendingAction=null
+        return if(action.optString("account")==account)action else null
+    }
+    private fun avatar(name:String):Bitmap {
+        val image=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);val canvas=Canvas(image)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG);paint.color=Color.rgb(49,72,91);canvas.drawCircle(48f,48f,48f,paint)
+        paint.color=Color.WHITE;paint.textSize=40f;paint.textAlign=Paint.Align.CENTER
+        val initial=name.codePoints().findFirst().orElse(79);canvas.drawText(String(Character.toChars(initial)).uppercase(),48f,62f,paint);return image
+    }
 
     fun enabled(): Boolean = NotificationManagerCompat.from(activity).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
@@ -45,8 +87,11 @@ internal class OrbitNotifications(private val activity: Activity) {
     fun show(args: JSONObject, unlocked: Boolean): Boolean {
         if (!enabled()) return false
         val kind = args.optString("kind")
-        val tag = args.getString("tag")
-        require(kind in setOf("message", "call", "reminder", "test") && tag.length in 1..100)
+        val suppliedTag = args.getString("tag")
+        val room=args.optString("room").take(160);val account=args.optString("account").take(80)
+        val conversation=kind=="message"&&room.matches(Regex("[a-zA-Z0-9_-]{1,160}"))&&account.isNotBlank()
+        val tag = if(conversation)"orbit-room-$room" else suppliedTag
+        require(kind in setOf("message", "call", "reminder", "test") && suppliedTag.length in 1..100)
         val silent = args.optBoolean("silent")
         val channel = if (silent) "orbit-silent-v1" else if (kind == "call") "orbit-calls-v1" else "orbit-messages-v1"
         if (Build.VERSION.SDK_INT >= 26) {
@@ -56,7 +101,7 @@ internal class OrbitNotifications(private val activity: Activity) {
             if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
         val launch = Intent(activity, OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val tap = PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val tap = if(conversation)messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val defaultText = if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
         val preview = unlocked && args.optBoolean("preview")
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
@@ -66,18 +111,30 @@ internal class OrbitNotifications(private val activity: Activity) {
             .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH).setContentIntent(tap)
         if (!silent && Build.VERSION.SDK_INT < 26) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
         if (kind == "message") {
-            val sender=Person.Builder().setName(if(preview)args.optString("title","Orbit").take(80) else "Orbit Messenger").build()
+            val name=if(preview)args.optString("title","Orbit").take(80) else "Orbit Messenger"
+            val icon=avatar(name)
+            val sender=Person.Builder().setName(name).setKey(if(preview)args.optString("sender",room) else "Orbit").setIcon(IconCompat.createWithBitmap(icon)).build()
+            val historyKey=account+":"+tag
+            if(!preview)threads.remove(historyKey)
+            val lines=threads.getOrPut(historyKey){mutableListOf()}
+            val body=if(preview)args.optString("body",defaultText).take(500) else defaultText
+            lines.add(Triple(body,System.currentTimeMillis(),sender));while(lines.size>6)lines.removeAt(0)
+            while(threads.size>32)threads.remove(threads.keys.first())
+            val style=NotificationCompat.MessagingStyle(Person.Builder().setName("You").build()).setGroupConversation(preview&&args.optBoolean("group"))
+            if(preview&&args.optBoolean("group"))style.setConversationTitle(args.optString("conversation","Group chat").take(80))
+            for((text,at,author) in lines)style.addMessage(text,at,author)
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE).setGroup("orbit-messages")
-                .setStyle(NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
-                    .addMessage(if(preview)args.optString("body",defaultText).take(500) else defaultText,System.currentTimeMillis(),sender))
+                .setLargeIcon(icon).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
+            if(conversation)for((action,title)in listOf("reply" to "Reply","read" to "Mark as read","mute" to "Mute"))
+                builder.addAction(0,title,messageTap(room,account,action))
         }
         if (kind == "call") builder.setCategory(NotificationCompat.CATEGORY_CALL).setTimeoutAfter(45000)
         try { manager.notify(tag, 0, builder.build()) } catch (_: SecurityException) { return false }
         return true
     }
 
-    fun clear(tag: String) = manager.cancel(tag, 0)
-    fun clearAll() = manager.cancelAll()
+    fun clear(tag: String) {manager.cancel(tag, 0);threads.keys.filter{it.endsWith(":"+tag)}.toList().forEach{threads.remove(it)};if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
+    fun clearAll() {threads.clear();pendingAction=null;manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
 
     fun incomingCall(id: String, caller: String, token: String, silent: Boolean, remaining: Long) {
         if (!enabled()) return

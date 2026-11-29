@@ -531,75 +531,18 @@ function shareCurrentNewsToChat() {
     }, 400);
 }
 
-async function refreshTrendingFeed() {
-    const icon = document.getElementById('trending-refresh-icon');
-    const list = document.getElementById('trending-feed-list');
-    if (icon) icon.classList.add('fa-spin');
-    if (list && !CURATED_TRENDING.length) list.innerHTML = '<div class="feed-state">Loading live search trends…</div>';
-    try {
-        const items = await fetchRssItems('https://trends.google.com/trending/rss?geo=IN', 20);
-        const liveTrends = items.map((item, index) => {
-            const title = cleanFeedText(item.title);
-            const pubDate = item.pubDate ? new Date(item.pubDate) : null;
-            if (!title || !pubDate || Number.isNaN(pubDate.getTime())) return null;
-            return { rank: index + 1, tag: title, category: cleanFeedText(item.category || 'Google Search'), pubDate: pubDate.toISOString(), link: item.link || `https://trends.google.com/trending?geo=IN&q=${encodeURIComponent(title)}` };
-        }).filter(Boolean).slice(0, 40);
-        if (!liveTrends.length) throw new Error('Google Trends returned no current search terms');
-        CURATED_TRENDING = liveTrends;
-        setFeedUpdatedAt('trending-last-updated');
-        try { localStorage.setItem('orbit_trending_live', JSON.stringify(CURATED_TRENDING)); } catch(e) {}
-    } catch(error) {
-        console.warn('[Orbit Trends] Live trend refresh failed:', error);
-        let savedTrends = [];
-        try { savedTrends = JSON.parse(localStorage.getItem('orbit_trending_live') || '[]'); } catch(e) {}
-        CURATED_TRENDING = Array.isArray(savedTrends) ? savedTrends : [];
-        try {
-            const headlines = await fetchGdeltNews('global');
-            if (headlines.length) {
-                CURATED_TRENDING = headlines.slice(0, 8).map((item, index) => ({
-                    rank: index + 1, tag: item.title, category: 'Live news topic', pubDate: item.pubDate,
-                    link: `https://trends.google.com/trending?geo=IN&q=${encodeURIComponent(item.title)}`
-                }));
-                try { localStorage.setItem('orbit_trending_live', JSON.stringify(CURATED_TRENDING)); } catch(e) {}
-                const status = document.getElementById('trending-last-updated');
-                if (status) status.textContent = `Live news topics · Google Trends unavailable · ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
-            } else if (CURATED_TRENDING.length) {
-                const status = document.getElementById('trending-last-updated');
-                if (status) status.textContent = 'Saved trends · live sources unavailable';
-            } else {
-                const status = document.getElementById('trending-last-updated');
-                if (status) status.textContent = 'Google Trends is live · feed connection unavailable';
-            }
-        } catch(fallbackError) {
-            console.warn('[Orbit Trends] Headline fallback unavailable:', fallbackError);
-            const status = document.getElementById('trending-last-updated');
-            if (status) status.textContent = CURATED_TRENDING.length ? 'Saved trends · live refresh unavailable' : 'Google Trends is live · feed connection unavailable';
-        }
-    }
-    loadTrendingTopics();
-    if (icon) icon.classList.remove('fa-spin');
+let orbitGlobalHeadlines=[];
+async function refreshTrendingFeed(){
+ const icon=document.getElementById('trending-refresh-icon');icon?.classList.add('fa-spin');
+ try{const origin=window.OrbitDevice?'https://orbit-messaging.vercel.app':location.origin;const response=await fetch(origin+'/api/news?category=global',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Global news unavailable');const data=await response.json();orbitGlobalHeadlines=(data.items||[]).filter(row=>row.category==='global'&&/^https?:/.test(row.link||'')).slice(0,40);if(!orbitGlobalHeadlines.length)throw Error('No world headlines');try{localStorage.setItem('orbit_global_headlines_v2',JSON.stringify(orbitGlobalHeadlines));}catch(_){}const label=document.getElementById('trending-last-updated');if(label)label.textContent='World headlines · Updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ }catch(_){const label=document.getElementById('trending-last-updated');if(label)label.textContent='Saved world headlines · refresh unavailable';}
+ finally{icon?.classList.remove('fa-spin');loadTrendingTopics();}
 }
-
-function loadTrendingTopics() {
-    const list = document.getElementById('trending-feed-list');
-    if (!list) return;
-    if (!CURATED_TRENDING.length) {
-        try { CURATED_TRENDING = JSON.parse(localStorage.getItem('orbit_trending_live') || '[]'); } catch(e) { CURATED_TRENDING = []; }
-    }
-    if (!CURATED_TRENDING.length) {
-        list.innerHTML = '<div class="feed-state">Live trend cards could not connect. <a href="https://trends.google.com/trending?geo=IN" target="_blank" rel="noopener noreferrer">Open Google Trends</a> to see current searches.</div>';
-        return;
-    }
-    list.innerHTML = CURATED_TRENDING.map(topic => `
-        <article class="trending-card-liquid">
-            <div class="trending-topic-info"><span class="trending-rank-num">#${topic.rank}</span><span class="trending-topic-copy">
-                <strong>${escapeHtml(topic.tag)}</strong><small>${escapeHtml(topic.category || 'Google Trends')} · ${escapeHtml(formatFeedTimestamp(topic.pubDate))}</small>
-            </span></div>
-            <div class="trending-topic-actions">
-                <a href="${escapeHtml(topic.link)}" target="_blank" rel="noopener noreferrer">Trends</a>
-                <a href="https://x.com/search?q=${encodeURIComponent(topic.tag)}" target="_blank" rel="noopener noreferrer">Search X</a>
-            </div>
-        </article>`).join('');
+function loadTrendingTopics(){
+ const list=document.getElementById('trending-feed-list');if(!list)return;
+ if(!orbitGlobalHeadlines.length)try{orbitGlobalHeadlines=JSON.parse(localStorage.getItem('orbit_global_headlines_v2')||'[]').filter(row=>row.category==='global'&&/^https?:/.test(row.link||''));}catch(_){}
+ list.replaceChildren();if(!orbitGlobalHeadlines.length){const empty=document.createElement('p');empty.className='feed-state';empty.textContent='World headlines are unavailable. Tap Refresh to try again.';list.append(empty);return;}
+ for(const story of orbitGlobalHeadlines){const article=document.createElement('article');article.className='trending-card-liquid';const copy=document.createElement('div');copy.className='trending-topic-info';const text=document.createElement('span');text.className='trending-topic-copy';const title=document.createElement('strong');title.textContent=cleanFeedText(story.title);const meta=document.createElement('small');meta.textContent=story.source+' · '+formatFeedTimestamp(story.pubDate);text.append(title,meta);copy.append(text);const link=document.createElement('a');link.href=story.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Read story ↗';link.className='orbit-world-story';article.append(copy,link);list.append(article);}
 }
 
 function shareTrendingToChat(tag) {

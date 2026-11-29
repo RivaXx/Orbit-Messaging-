@@ -314,14 +314,18 @@ async function resolveMediaUrlForAccess(urlOrPath) {
 async function retryMediaPreview(img) {
     if (!img || img.dataset.mediaFallbackBusy === 'true') return;
     img.dataset.mediaFallbackBusy = 'true';
+    const requestedSource = img.getAttribute('src') || img.src;
     const original = img.dataset.mediaOriginal || img.currentSrc || img.src;
     const mayRetrySignedUrl = img.dataset.mediaFallbackCount !== '1';
     img.dataset.mediaFallbackCount = '1';
-    const signed = mayRetrySignedUrl ? await getSignedOrbitMediaUrl(original) : null;
+    let signed=null;
+    try{signed=mayRetrySignedUrl&&original.startsWith('blob:')?await window.OrbitCrypto?.renewMediaUrl(original):mayRetrySignedUrl?await getSignedOrbitMediaUrl(original):null;}catch(error){console.warn('Photo recovery:',error.message);}
+    if ((img.getAttribute('src') || img.src) !== requestedSource) return;
     img.dataset.mediaFallbackBusy = 'false';
     if (signed && signed !== img.src) {
         img.dataset.mediaOriginal = original;
         img.style.display = '';
+        window.orbitReplaceRecoveredPhoto?.(original,signed);
         img.src = signed;
         img.closest('.wa-image-bunch-grid')?.classList.remove('media-preview-unavailable');
         img.parentElement?.querySelector('.media-load-fallback')?.remove();
@@ -340,7 +344,8 @@ async function retryMediaPreview(img) {
             img.dataset.mediaFallbackBusy = 'false';
             img.dataset.mediaFallbackCount = '0';
             img.style.display = '';
-            img.src = img.dataset.mediaOriginal || original;
+            img.parentElement?.querySelector('.media-load-fallback')?.remove();
+            void retryMediaPreview(img);
         };
         parent.appendChild(fallback);
     }
