@@ -497,7 +497,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 )
                 if (uri.path == APP_PAGE) response.responseHeaders = mapOf(
                     "Cache-Control" to "no-store", "X-Content-Type-Options" to "nosniff", "Referrer-Policy" to "no-referrer",
-                    "Content-Security-Policy" to "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' blob: https: wss:; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+                    "Content-Security-Policy" to "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' blob: https: wss:; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.openstreetmap.org https://www.tradingview-widget.com; object-src 'none'; base-uri 'self'; form-action 'self'"
                 )
                 return response
             }

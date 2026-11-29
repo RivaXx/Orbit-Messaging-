@@ -1,7 +1,10 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-1.7.3-gallery';
+const CACHE_NAME = 'orbit-1.8.0-markets';
 const PRECACHE_URLS = [
+    "./stocks.css?v=stocks-180",
+    "./js/orbit-stocks.js?v=stocks-180",
+    "./js/stocks-core.mjs",
     "./js/chat-animations.mjs?v=orbit-1.6.0",
     "./js/chat-animation-cache.mjs",
     "./js/sticker-packs.mjs",
@@ -98,7 +101,7 @@ const PRECACHE_URLS = [
     "./js/tools.js?v=orbit-1.6.0",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=orbit-1.6.0",
-    "./js/ui/ui-navigation.js?v=orbit-1.7.1",
+    "./js/ui/ui-navigation.js?v=stocks-180",
     "./js/ui/ui-modals.js?v=orbit-1.6.0",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
     "./js/ui.js?v=orbit-1.6.0",

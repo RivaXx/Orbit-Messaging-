@@ -51,6 +51,8 @@
     <link rel="stylesheet" href="messaging-experience.css?v=orbit-1.6.0">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="notes.css?v=notes-171">
+    <link rel="stylesheet" href="stocks.css?v=stocks-180">
+    <script defer src="js/orbit-stocks.js?v=stocks-180"></script>
 </head>
 <body>
 <script>try{document.body.classList.toggle('light-mode',localStorage.getItem('orbit_theme')==='light');}catch(_){}</script>
@@ -483,6 +485,12 @@
                 <button class="news-filter-chip touch-fix" onclick="filterNewsCategory('entertainment', this)">🎬 Entertainment</button>
                 <button class="news-filter-chip touch-fix" onclick="filterNewsCategory('sports', this)">⚽ Sports</button>
             </nav>
+            <section id="orbit-markets-entry" class="orbit-markets-entry" hidden aria-label="Stock research">
+                <small>ORBIT MARKETS · BSE END-OF-DAY</small>
+                <h2>Look beyond the headlines.</h2>
+                <p>Search companies, explore charts and financials, compare performance and build your watchlist.</p>
+                <button type="button" onclick="OrbitMarkets.open()" aria-label="Search stocks and open full-screen market research">⌕ Search a company or symbol <span aria-hidden="true">↗</span></button>
+            </section>
             <div id="news-feed-list" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
 
@@ -2674,7 +2682,7 @@
     <script defer src="js/tools.js?v=orbit-1.6.0"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=orbit-1.6.0"></script>
-    <script defer src="js/ui/ui-navigation.js?v=orbit-1.7.1"></script>
+    <script defer src="js/ui/ui-navigation.js?v=stocks-180"></script>
     <script defer src="js/ui/ui-modals.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-notifications.js?v=orbit-1.7.1"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>

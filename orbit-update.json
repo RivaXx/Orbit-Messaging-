@@ -1,14 +1,15 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.7.3",
-  "versionCode": 173,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.3/Orbit-Messenger-v1.7.3.apk",
-  "summary": "Fix Android Gallery selections missing from preview",
+  "versionName": "1.8.0",
+  "versionCode": 180,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.8.0/Orbit-Messenger-v1.8.0.apk",
+  "summary": "Orbit Markets: search and full-screen BSE company research",
   "changes": [
-    "Read photos returned by Android Gallery through ClipData and data URIs",
-    "Preserve multiple selected photos without duplicate entries",
-    "Show an error when Gallery returns no readable files",
-    "Open in-chat previews without waiting for thumbnail compression"
+    "Search BSE companies by name, stock symbol or exchange code",
+    "Full-screen interactive price charts, financials, technicals and company news",
+    "Save a watchlist and compare up to three companies",
+    "Free BSE end-of-day data with clear timing labels and Finology research links",
+    "Load charts on demand and release them when leaving or backgrounding the screen"
   ],
-  "sha256": "381133a6260d12cdaa1232f38a6f147f0e74f084fb39e076b605ecbcb230357d"
+  "sha256": "94a6653bbb6ce50d9be910786348ff2dcb17172dc0abb4e8d02eeb3abc4740bc"
 }

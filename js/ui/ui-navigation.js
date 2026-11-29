@@ -224,6 +224,8 @@ startLiveFeedAutoRefresh();
 function filterNewsCategory(cat, btn) {
     if (!['global', 'india', 'tech', 'finance', 'markets', 'entertainment', 'sports'].includes(cat)) return;
     currentNewsCategory = cat;
+    const marketEntry = document.getElementById('orbit-markets-entry');
+    if (marketEntry) marketEntry.hidden = cat !== 'markets';
     newsVisibleCount=20;
     document.querySelectorAll('#tab-news .news-filter-chip').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
