@@ -160,3 +160,5 @@
  #modal-orbit-weather :is(.orbit-weather-scene *,.orbit-weather-scene::after) { animation:none!important; }
  #modal-orbit-weather .orbit-weather-particle { display:none; }
 }
+
+#preview-recipient-status{margin:0;padding:6px 16px;background:#161c27;color:#fff;font-size:13px;flex-shrink:0;overflow-wrap:anywhere}

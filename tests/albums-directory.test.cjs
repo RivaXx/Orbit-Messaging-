@@ -144,3 +144,10 @@ test('an unreadable Gallery member never clears the picker or accepts a partial 
  assert.equal(input.value,'selected');assert.equal(queued.length,0);assert.equal(vm.runInContext('mediaPreviewList.length',c),0);
  assert.match(toasts.at(-1),/Could not read 2.png from Gallery/);
 });
+
+test('shared preview routes to the chosen chat on Send and preserves the photo after navigation failure',async()=>{
+ const {c,node,queued}=setup();let fail=true,calls=0;
+ c.openMediaPreviewScreen([{file:photo(1),name:'one.png',url:'blob:test',type:'image'}],{roomId:'self_me',userId:'me',title:'Note to Self',navigate:async()=>{calls++;if(fail)throw Error('Reconnect to open chat');c.currentRoom='self_me';return 'self_me';}});
+ assert.equal(calls,0);await c.sendPreviewMediaBatch();assert.equal(queued.length,0);assert.match(node('preview-recipient-status').textContent,/Reconnect/);assert.equal(vm.runInContext('mediaPreviewList.length',c),1);
+ fail=false;await c.sendPreviewMediaBatch();assert.equal(queued.length,1);assert.equal(queued[0][3].roomId,'self_me');assert.equal(calls,2);
+});

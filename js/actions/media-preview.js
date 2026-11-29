@@ -152,6 +152,7 @@ let mediaPreviewList = [];
 let currentPreviewIndex = 0;
 let mediaPreviewTargetRoom = null;
 let mediaPreviewTargetUser = null;
+let mediaPreviewDestination = null;
 
 function releaseMediaPreviewItem(item) {
     for (const url of [item?.url, item?.thumbUrl]) if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
@@ -170,27 +171,31 @@ async function prepareMediaPreviewItems(items, onProgress = () => {}, {fast=fals
     return prepared;
 }
 
-function openMediaPreviewScreen(items) {
+function openMediaPreviewScreen(items, destination = null) {
     if (!items || items.length === 0) return;
     const modal = document.getElementById('modal-media-preview');
-    if (!modal || !currentRoom || !currentUser?.id) return;
-    const append = modal.classList.contains('active') && mediaPreviewTargetRoom===currentRoom && mediaPreviewTargetUser===currentUser.id;
+    if (!modal || !currentUser?.id || (!currentRoom && !destination) || (destination && destination.userId !== currentUser.id)) return;
+    const append = !destination && !mediaPreviewDestination && modal.classList.contains('active') && mediaPreviewTargetRoom===currentRoom && mediaPreviewTargetUser===currentUser.id;
     if(append && mediaPreviewList[currentPreviewIndex])mediaPreviewList[currentPreviewIndex].caption=document.getElementById('media-preview-caption-input')?.value || '';
     const additions = items.map(item=>({file:item.file||null,url:item.url||'',thumbUrl:item.thumbUrl||'',previewFile:item.previewFile||null,name:item.name||'media',type:item.type||'image',rotation:0,caption:item.caption||'',originalQuality:!!item.originalQuality,viewOnce:!!item.viewOnce}));
     if(append){currentPreviewIndex=mediaPreviewList.length;mediaPreviewList.push(...additions);}
     else {
         mediaPreviewList.forEach(releaseMediaPreviewItem);
-        mediaPreviewTargetRoom=currentRoom;mediaPreviewTargetUser=currentUser.id;
+        mediaPreviewDestination=destination;
+        mediaPreviewTargetRoom=destination?.roomId || currentRoom;mediaPreviewTargetUser=currentUser.id;
         mediaPreviewList=additions;currentPreviewIndex=0;
         // Keep the draft in the composer until a queue entry is accepted. Cancel
         // and failed uploads must not discard what the user was typing.
-        const draft=document.getElementById('msg-input')?.value || '';
+        const draft=destination ? destination.caption || '' : document.getElementById('msg-input')?.value || '';
         if(draft.trim() && !mediaPreviewList[0].caption)mediaPreviewList[0].caption=draft;
         isPreviewHdQuality=false;isViewOnceActive=false;
         document.getElementById('preview-hd-toggle-btn')?.classList.remove('active');
         document.getElementById('preview-hd-check')?.classList.add('hide');
     }
     modal.classList.remove('hide');modal.classList.add('active');modal.setAttribute('aria-hidden','false');
+    let recipient = document.getElementById('preview-recipient-status');
+    if (!recipient) {recipient=document.createElement('p');recipient.id='preview-recipient-status';recipient.setAttribute('role','status');modal.querySelector('.media-preview-top-bar')?.after(recipient);}
+    recipient.textContent=destination ? 'To '+destination.title : '';
     renderPreviewCarousel();
     renderPreviewThumbStrip();
     if(typeof orbitLoadOriginalAllowance==='function')orbitLoadOriginalAllowance();
@@ -213,6 +218,7 @@ function closeMediaPreviewScreen() {
     currentPreviewIndex = 0;
     mediaPreviewTargetRoom = null;
     mediaPreviewTargetUser = null;
+    mediaPreviewDestination = null;
     isViewOnceActive = false;
     document.getElementById('btn-view-once-toggle')?.classList.remove('active');
 }
@@ -570,20 +576,30 @@ async function sendPreviewMediaBatch() {
     }
     const itemsToSend = mediaPreviewList.map(item => ({ ...item, viewOnce: !!item.viewOnce }));
     if(itemsToSend.length>1 && itemsToSend.some(item=>item.viewOnce)){showToast('Send view-once photos individually. Turn off view once to send an album.','info');return;}
-    if (itemsToSend.length === 0 || !currentRoom || !currentUser) return;
-    const uploadRoomId = mediaPreviewTargetRoom;
+    if (itemsToSend.length === 0 || (!currentRoom && !mediaPreviewDestination) || !currentUser) return;
+    let uploadRoomId = mediaPreviewTargetRoom;
+    const destination=mediaPreviewDestination;
     const uploadUserId = mediaPreviewTargetUser;
     isSendingPreviewMediaBatch = true;
     document.getElementById('modal-media-preview')?.classList.add('preview-sending');
     let combinedCaption = '';
     combinedCaption=[...new Set(itemsToSend.map(item=>item.caption?.trim()).filter(Boolean))].join('\n');
-    if (currentRoom !== uploadRoomId || currentUser?.id !== uploadUserId) {
+    if ((!destination && currentRoom !== uploadRoomId) || currentUser?.id !== uploadUserId) {
         isSendingPreviewMediaBatch = false;
         document.getElementById('modal-media-preview')?.classList.remove('preview-sending');
         showToast('Chat changed before the media was queued. Reopen the original chat and try again.', 'error');
         return;
     }
     try {
+        const status=document.getElementById('preview-recipient-status');
+        if(destination){
+            if(status)status.textContent='Opening '+destination.title+'…';
+            uploadRoomId=await destination.navigate();
+            if(mediaPreviewDestination!==destination || !document.getElementById('modal-media-preview')?.classList.contains('active'))return;
+            mediaPreviewTargetRoom=uploadRoomId;
+        }
+        if(currentUser?.id!==uploadUserId || currentRoom!==uploadRoomId)throw Error('The chat changed. Please choose the recipient again.');
+        if(status)status.textContent='Preparing photo for sending…';
         if (typeof queueMediaMessage !== 'function') throw new Error('Background media queue is unavailable.');
         await queueMediaMessage(itemsToSend, combinedCaption, null, {roomId:uploadRoomId,userId:uploadUserId});
         // The queue holds its own blob URLs now; release the editor previews.
@@ -591,7 +607,9 @@ async function sendPreviewMediaBatch() {
         closeMediaPreviewScreen();
         if(typeof orbitLoadOriginalAllowance==='function')orbitLoadOriginalAllowance();
     } catch (error) {
-        showToast(`Could not queue media: ${error.message || 'Please try again.'}`, 'error');
+        const status=document.getElementById('preview-recipient-status');
+        if(status)status.textContent='Could not send: '+(error.message || 'Please try again.');
+        showToast('Could not send: '+(error.message || 'Please try again.'),'error');
     } finally {
         hideChatMediaUploadProgress();
         isSendingPreviewMediaBatch = false;

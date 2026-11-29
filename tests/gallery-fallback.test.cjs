@@ -7,7 +7,7 @@ function setup(){
  const c=vm.createContext({File,Blob,URL,URLSearchParams,crypto,console,setTimeout,clearTimeout,queueMicrotask,location:{href:'https://orbit.example/'},history:{replaceState(){}},
   document:{body,createElement:element,getElementById:id=>ids.get(id)||null,addEventListener(){}},window:{},currentUser:{id:'owner'},currentRoom:null,
   allRoomsMap:new Map([['room',{id:'room',is_direct:true,participants:['owner','peer']}]]),globalUsersMap:new Map([['peer',{display_name:'Recipient'}]]),myFriendsSet:new Set(),
-  showToast:message=>toasts.push(message),resolveCanonicalRoomId:async()=> 'room',prepareMediaPreviewItems:async items=>items,releaseMediaPreviewItem(){},openMediaPreviewScreen:items=>{previews.push(items);previewActive=true;}});
+  showToast:message=>toasts.push(message),resolveCanonicalRoomId:async()=> 'room',prepareMediaPreviewItems:async items=>items,releaseMediaPreviewItem(){},openMediaPreviewScreen:(items,destination)=>{previews.push(items);c.previewDestination=destination;previewActive=true;}});
  c.openChatRoom=async (room,title,avatar,self,peer,options)=>{opened.push(room);openOptions.push(options);c.currentRoom=room};
  vm.runInContext(fs.readFileSync(path.join(root,'js/media-source.js'),'utf8'),c);
  vm.runInContext(fs.readFileSync(path.join(root,'js/chat-data.js'),'utf8'),c);
@@ -18,7 +18,7 @@ test('Gallery fallback captures files, asks for destination and opens preview wi
  const {c,input,buttons,previews,opened}=setup();c.window.OrbitChatData.openPhotoPicker();assert.equal(input.clicked,true);
  input.files=[new File(['one'],'one.jpg',{type:'image/jpeg'}),new File(['two'],'two.jpg',{type:'image/jpeg'})];input.value='selected';
  await c.window.OrbitChatData.photosPicked(input);assert.equal(input.value,'');assert.equal(previews.length,0);assert.equal(opened.length,0);
- await buttons().find(button=>button.attributes['aria-label']==='Recipient').onclick();assert.deepEqual(opened,['room']);assert.equal(previews.length,1);assert.equal(previews[0].length,2);assert.equal(await previews[0][1].file.text(),'two');
+ await buttons().find(button=>button.attributes['aria-label']==='Recipient').onclick();assert.deepEqual(opened,[]);assert.equal(previews.length,1);await c.previewDestination.navigate();assert.deepEqual(opened,['room']);assert.equal(previews[0].length,2);assert.equal(await previews[0][1].file.text(),'two');
 });
 test('Android Gallery notification is retried when it arrives during an empty inbox check',async()=>{
  const {c,buttons,previews}=setup();let resolveFirst,checks=0;
@@ -47,5 +47,12 @@ test('Gallery to Note to Self requests media navigation and reaches preview',asy
  input.files=[new File(['photo'],'self.png',{type:'image/png'})];
  await c.window.OrbitChatData.photosPicked(input);
  await buttons().find(button=>button.attributes['aria-label']==='Note to Self').onclick();
- assert.deepEqual(opened,['self_owner']);assert.equal(previews.length,1);assert.equal(openOptions[0].sharedMedia,true);assert.deepEqual(toasts,[]);
+ assert.deepEqual(opened,[]);assert.equal(previews.length,1);await c.previewDestination.navigate();assert.deepEqual(opened,['self_owner']);assert.equal(openOptions[0].sharedMedia,true);assert.deepEqual(toasts,[]);
+});
+
+test('Gallery preview opens even while chat navigation would never resolve',async()=>{
+ const {c,input,buttons,previews}=setup();c.openChatRoom=()=>new Promise(()=>{});
+ input.files=[new File(['image'],'photo.png',{type:'image/png'})];await c.window.OrbitChatData.photosPicked(input);
+ await buttons().find(button=>button.attributes['aria-label']==='Recipient').onclick();
+ assert.equal(previews.length,1);assert.equal(c.previewDestination.title,'Recipient');
 });

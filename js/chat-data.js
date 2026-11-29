@@ -177,25 +177,39 @@
      checkSelection();
      if(document.getElementById('modal-media-preview')?.classList.contains('active'))throw Error('Finish or cancel the current attachment preview first.');
      progress.textContent=`Opening ${target.title}…`;
-     let room=target.id;if(target.peer&&room.startsWith('dm_'))room=await resolveCanonicalRoomId(target.peer,target.title);checkSelection();
-     if(!room)throw Error('Could not open that conversation.');
-     await openChatRoom(room,target.title,null,!!target.isSelf,target.peer,{sharedMedia:true});checkSelection();
-     if(currentRoom!==room)throw Error('The selected chat could not open.');
-     const composer=document.getElementById('msg-input');if(composer&&text){composer.value=[composer.value,text].filter(Boolean).join('\n');composer.dispatchEvent(new Event('input',{bubbles:true}));}
+     const navigate=async()=>{
+      check(owner);
+      let room=target.id;
+      if(target.peer&&room.startsWith('dm_'))room=await resolveCanonicalRoomId(target.peer,target.title);
+      check(owner);
+      if(!room)throw Error('Could not open that conversation. Check your connection and retry.');
+      await openChatRoom(room,target.title,null,!!target.isSelf,target.peer,{sharedMedia:true});
+      check(owner);
+      const exact=currentRoom===room;
+      const samePeer=target.peer&&typeof activeChatPeerId!=='undefined'&&activeChatPeerId===target.peer;
+      if(!exact&&!samePeer)throw Error('The selected chat could not open. Retry or choose another recipient.');
+      return currentRoom;
+     };
+     if(!payload.files.length){
+      await navigate();checkSelection();
+      const composer=document.getElementById('msg-input');
+      if(composer&&text){composer.value=[composer.value,text].filter(Boolean).join('\n');composer.dispatchEvent(new Event('input',{bubbles:true}));}
+     }
      if(payload.files.length){
       const files=payload.load?await payload.load(checkSelection,progress):payload.files;
       checkSelection();
       const previews=await prepareMediaPreviewItems(files.map(file=>({file,name:file.name,type:file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'file'})),undefined,{fast:true});
       try{checkSelection();}catch(e){previews.forEach(releaseMediaPreviewItem);throw e;}
-      openMediaPreviewScreen(previews);
+      openMediaPreviewScreen(previews,{roomId:target.id,userId:owner,title:target.title,caption:text,navigate});
       if(!document.getElementById("modal-media-preview")?.classList.contains("active")) {
        previews.forEach(releaseMediaPreviewItem);
        throw Error("The attachment preview could not open. Your selection is kept. Please try again.");
       }
      }
      if(id){await OrbitShareInbox.remove(id);clearShareUrl();}
-     await discard?.();close();
-    }catch(e){if(epoch===selectionEpoch)progress.textContent=e.message;}finally{busy=false;void drainAndroidShare();}
+     close();
+     try{await discard?.();}catch(_){showToast('Photo is ready. Android could not clear the original selection.','info');}
+    }catch(e){if(epoch===selectionEpoch){progress.textContent=e.message;showToast(e.message,'error');}}finally{busy=false;void drainAndroidShare();}
    };
    let directory=targets(),limit=36;
    const render=()=>{
@@ -232,7 +246,7 @@
      await Promise.all(batch.files.slice(offset,offset+3).map(async(item,index)=>{
       checkSelection();const url=new URL(item.path,location.origin);
       if(url.origin!==location.origin||!/^\/_orbit-native-share\/[a-z0-9-]+$/i.test(url.pathname))throw Error('Invalid Android share attachment.');
-      const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('Share this photo again from Gallery.');
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Share this photo again from Gallery.');
       files[offset+index]=new File([await response.blob()],item.name,{type:item.type});
       checkSelection();progress.textContent=`Preparing ${++complete} of ${files.length}…`;
      }));

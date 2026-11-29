@@ -1,14 +1,14 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.7.1",
-  "versionCode": 171,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.1/Orbit-Messenger-v1.7.1.apk",
-  "summary": "Gallery previews, Notes navigation and Stock markets",
+  "versionName": "1.7.2",
+  "versionCode": 172,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.2/Orbit-Messenger-v1.7.2.apk",
+  "summary": "Gallery preview before chat loading",
   "changes": [
-    "Open Gallery photo previews for contacts and Note to Self without waiting for chat history",
-    "Fix Back in new Notes and reduce library redraws while editing",
-    "Show the cached main screen before restoring chat security",
-    "Add a Stock markets news category"
+    "Open shared photos in preview before loading the selected chat",
+    "Open the recipient conversation when Send is tapped",
+    "Keep photo and error details visible if sending fails",
+    "Avoid hiding preview behind Android selection cleanup"
   ],
-  "sha256": "079b0aed76dbb4456869bc76d26f1e55254cec71fd396a2f53baef4c0c659630"
+  "sha256": "f1ee79a0defd159768e7906c90d5bf818178514bf9483ac60b0fcbee953e6821"
 }
