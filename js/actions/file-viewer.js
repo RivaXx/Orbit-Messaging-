@@ -11,7 +11,7 @@ async function handleMediaSelection(input) {
             progress.textContent = 'Reading photo ' + index + ' of ' + count + ' from Gallery…';
         }, () => currentRoom === room && currentUser?.id === owner);
         const items = files.map(file => ({ file, name: file.name, type: file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'file', size: file.size }));
-        const previews = await prepareMediaPreviewItems(items, (index, count) => { progress.textContent = 'Preparing preview ' + index + ' of ' + count + '…'; });
+        const previews = await prepareMediaPreviewItems(items, (index, count) => { progress.textContent = 'Preparing preview ' + index + ' of ' + count + '…'; }, {fast:true});
         if (currentRoom !== room || currentUser?.id !== owner) { previews.forEach(releaseMediaPreviewItem); return; }
         input.value = '';
         openMediaPreviewScreen(previews);

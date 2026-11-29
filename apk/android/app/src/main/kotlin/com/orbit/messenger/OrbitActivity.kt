@@ -96,9 +96,14 @@ class OrbitActivity : FlutterFragmentActivity() {
     @Suppress("DEPRECATION")
     private fun installedVersionCode() = if (Build.VERSION.SDK_INT >= 28) installedPackage.longVersionCode else installedPackage.versionCode.toLong()
     private val chooseFile = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val files = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
-        picker?.onReceiveValue(files?.takeIf { it.all { uri -> uri.scheme == "content" && uri.authority?.startsWith(packageName) == false } })
+        val callback = picker
         picker = null
+        val selection = runCatching { OrbitFileSelection.read(result.resultCode, result.data, packageName) }
+        val files = selection.getOrNull()
+        if (result.resultCode == RESULT_OK && files == null) {
+            Toast.makeText(this, selection.exceptionOrNull()?.message ?: "Gallery returned no readable files. Select the photo again.", Toast.LENGTH_LONG).show()
+        }
+        callback?.onReceiveValue(files)
     }
     private val requestPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionResult?.invoke()
@@ -510,7 +515,10 @@ class OrbitActivity : FlutterFragmentActivity() {
                 if (!unlocked || !bundled(Uri.parse(view.url.orEmpty()))) return false
                 picker?.onReceiveValue(null)
                 picker = callback
-                try { chooseFile.launch(params.createIntent()) }
+                try { chooseFile.launch(params.createIntent().apply {
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+                }) }
                 catch (_: Exception) { picker = null; callback.onReceiveValue(null) }
                 return true
             }

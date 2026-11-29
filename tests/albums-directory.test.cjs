@@ -22,6 +22,15 @@ function setup(){
 }
 const photo=n=>new File(['photo bytes'],`${n}.png`,{type:'image/png'});
 
+test('Gallery reaches preview without waiting for thumbnail compression',async()=>{
+ const {c,node}=setup();
+ c.Image=function(){};
+ c.compressImageForUpload=()=>new Promise(()=>{});
+ await c.handleMediaSelection({files:[photo(1)],value:'selected'});
+ assert.equal(node('modal-media-preview').classList.contains('active'),true);
+ assert.equal(vm.runInContext('mediaPreviewList.length',c),1);
+});
+
 test('album gallery swipes navigate the complete batch and do not navigate during zoom or thumbnail scrolling',()=>{
  const {c,node,events}=setup();c.openBatchMediaLightbox(['https://example.com/1.jpg','https://example.com/2.jpg','https://example.com/3.jpg','https://example.com/4.jpg'],1);
  const start=(x,interactive=false)=>events['document:touchstart']({target:{closest:()=>interactive?{}:null},touches:[{clientX:x,clientY:200}]});

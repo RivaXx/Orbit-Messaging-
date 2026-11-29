@@ -1,14 +1,14 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.7.2",
-  "versionCode": 172,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.2/Orbit-Messenger-v1.7.2.apk",
-  "summary": "Gallery preview before chat loading",
+  "versionName": "1.7.3",
+  "versionCode": 173,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.7.3/Orbit-Messenger-v1.7.3.apk",
+  "summary": "Fix Android Gallery selections missing from preview",
   "changes": [
-    "Open shared photos in preview before loading the selected chat",
-    "Open the recipient conversation when Send is tapped",
-    "Keep photo and error details visible if sending fails",
-    "Avoid hiding preview behind Android selection cleanup"
+    "Read photos returned by Android Gallery through ClipData and data URIs",
+    "Preserve multiple selected photos without duplicate entries",
+    "Show an error when Gallery returns no readable files",
+    "Open in-chat previews without waiting for thumbnail compression"
   ],
-  "sha256": "f1ee79a0defd159768e7906c90d5bf818178514bf9483ac60b0fcbee953e6821"
+  "sha256": "381133a6260d12cdaa1232f38a6f147f0e74f084fb39e076b605ecbcb230357d"
 }
