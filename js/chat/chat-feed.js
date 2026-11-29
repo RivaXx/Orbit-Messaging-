@@ -1488,10 +1488,11 @@ function showQuickReactionPicker(rowNode, msg, coords) {
         },
         {
             icon: 'fa-regular fa-copy',
-            label: 'Copy',
+            label: rowNode.querySelector('.wa-image-bunch-grid img, .orbit-chat-sticker img') ? 'Copy photo' : 'Copy',
             action: async () => {
                 try {
-                    const textToCopy = msg.text || (Array.isArray(msg.attachments) && msg.attachments[0]?.url) || '';
+                    if (await copyOrbitMessageImage(msg,rowNode)) return;
+                    const textToCopy = msg.text || '';
                     if (textToCopy) {
                         await navigator.clipboard.writeText(textToCopy);
                         showToast('Copied to clipboard ✓', 'success');
@@ -2058,12 +2059,12 @@ function closeMsgContextModal(event) {
     document.getElementById('modal-msg-context')?.classList.remove('active');
 }
 
-function contextCopyMsg() {
-    if (contextActiveMessage && contextActiveMessage.text) {
-        if (typeof copyToClipboard === 'function') copyToClipboard(contextActiveMessage.text);
-        showToast('Message copied to clipboard');
-    }
+async function contextCopyMsg() {
+    const message=contextActiveMessage;
     closeMsgContextModal();
+    if(!message)return;
+    if(await copyOrbitMessageImage(message,document.getElementById('msg-'+message.id)))return;
+    if(message.text){try{await navigator.clipboard.writeText(message.text);showToast('Message copied to clipboard');}catch(_){showToast('Could not copy this message.','error');}}
 }
 
 function contextReplyMsg() {

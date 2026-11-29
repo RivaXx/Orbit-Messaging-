@@ -354,15 +354,24 @@ window.closeChatMediaGallery = closeChatMediaGallery;
 // ══════════════════════════════════════════════════════════════════════════
 // COPY CURRENT LIGHTBOX IMAGE TO CLIPBOARD (Issue 7)
 // ══════════════════════════════════════════════════════════════════════════
-async function copyCurrentLightboxMedia() {
- if(!currentLightboxUrl){showToast('Open a photo first.');return;}
- const png=(async()=>{const url=typeof resolveMediaUrlForAccess==='function'?await resolveMediaUrlForAccess(currentLightboxUrl):currentLightboxUrl;if(!url)throw Error('Unlock the chat to copy this photo.');const response=await fetch(url);if(!response.ok)throw Error('Photo download failed.');const blob=await response.blob();if(blob.size>49*1024*1024)throw Error('Photo is too large to copy.');const local=URL.createObjectURL(blob);try{const image=await orbitImage(local),canvas=document.createElement('canvas'),scale=Math.min(1,4096/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);return await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('Photo conversion failed.')),'image/png'));}finally{URL.revokeObjectURL(local);}})();
+async function copyOrbitImage(sourceUrl) {
+ if(!sourceUrl){showToast('Open a photo first.');return;}
+ const png=(async()=>{const url=typeof resolveMediaUrlForAccess==='function'?await resolveMediaUrlForAccess(sourceUrl):sourceUrl;if(!url)throw Error('Unlock the chat to copy this photo.');const response=await fetch(url);if(!response.ok)throw Error('Photo download failed.');const blob=await response.blob();if(blob.size>49*1024*1024)throw Error('Photo is too large to copy.');const local=URL.createObjectURL(blob);try{const image=await orbitImage(local),canvas=document.createElement('canvas'),scale=Math.min(1,4096/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);return await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('Photo conversion failed.')),'image/png'));}finally{URL.revokeObjectURL(local);}})();
  try{
   if(window.OrbitDevice){const file=await png;if(file.size>12*1024*1024)throw Error('Copied photo exceeds 12 MB. Save or share the original instead.');const id=await OrbitDevice('startStickerShare',{mime:'image/png',size:file.size});try{for(let offset=0;offset<file.size;offset+=48*1024){const bytes=new Uint8Array(await file.slice(offset,offset+48*1024).arrayBuffer());await OrbitDevice('writeStickerShare',{id,offset,data:btoa(String.fromCharCode(...bytes))});}await OrbitDevice('finishStickerCopy',{id});}finally{await OrbitDevice('cancelStickerShare',{id}).catch(()=>{});}}
   else if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined')await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
   else {await png;throw Error('This device does not support image clipboard. Use Save or Share.');}
   showToast('Photo copied. Paste it into another app.','success');
  }catch(error){await png.catch(()=>{});showToast(error.message||'Could not copy the photo.','error');}
+}
+function copyCurrentLightboxMedia(){return copyOrbitImage(currentLightboxUrl);}
+async function copyOrbitMessageImage(message,row){
+ if(message._e2ee_locked||message._e2ee_error||typeof orbitIsViewOnceMessage==='function'&&orbitIsViewOnceMessage(message)){showToast('This protected message cannot be copied.','error');return true;}
+ const image=row?.querySelector('.wa-image-bunch-grid img, .orbit-chat-sticker img');
+ if(image){await copyOrbitImage(image.currentSrc||image.src);return true;}
+ let attachments=message.attachments;try{if(typeof attachments==='string')attachments=JSON.parse(attachments);}catch(_){attachments=[];}
+ if(Array.isArray(attachments)&&attachments.some(item=>item?.type==='image'||item?.mime?.startsWith('image/'))){showToast('Wait for the photo to load, then copy it.','info');return true;}
+ return false;
 }
 window.copyCurrentLightboxMedia = copyCurrentLightboxMedia;
 
