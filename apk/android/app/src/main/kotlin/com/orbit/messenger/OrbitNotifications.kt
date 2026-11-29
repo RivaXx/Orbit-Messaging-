@@ -65,6 +65,12 @@ internal class OrbitNotifications(private val activity: Activity) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setOnlyAlertOnce(true).setSilent(silent)
             .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH).setContentIntent(tap)
         if (!silent && Build.VERSION.SDK_INT < 26) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
+        if (kind == "message") {
+            val sender=Person.Builder().setName(if(preview)args.optString("title","Orbit").take(80) else "Orbit Messenger").build()
+            builder.setCategory(NotificationCompat.CATEGORY_MESSAGE).setGroup("orbit-messages")
+                .setStyle(NotificationCompat.MessagingStyle(Person.Builder().setName("You").build())
+                    .addMessage(if(preview)args.optString("body",defaultText).take(500) else defaultText,System.currentTimeMillis(),sender))
+        }
         if (kind == "call") builder.setCategory(NotificationCompat.CATEGORY_CALL).setTimeoutAfter(45000)
         try { manager.notify(tag, 0, builder.build()) } catch (_: SecurityException) { return false }
         return true

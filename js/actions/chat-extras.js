@@ -1102,7 +1102,7 @@ async function showNativeOrbitNotification(title, body, roomId, msgId) {
         if(!notificationPreference('orbit_device_notifications',true))return false;
         const kind=String(msgId||'').startsWith('test-')?'test':'message';
         return OrbitDevice('showNotification',{kind,tag:`orbit-${msgId||roomId||'message'}`.slice(0,100),title,
-            body:kind==='test'?body:'You have a new message.',preview:notificationPreference('orbit_notification_previews',true),
+            body,preview:notificationPreference('orbit_notification_previews',true),
             silent:!notificationPreference('orbit_notification_sound',true)||!!_activeCallId}).catch(()=>false);
     }
     if (!('Notification' in window) || Notification.permission !== 'granted' ||
@@ -1229,7 +1229,7 @@ function triggerMessageNotification(msg) {
     updateTabUnreadBadges();
     {
         const sender = msg.username || 'New message';
-        const body = msg.text || (msg.attachments?.length ? 'Sent an attachment' : 'You have a new message');
+        const body = msg._e2ee_locked||msg._e2ee_error?'You have a new encrypted message.':msg.text || (msg.attachments?.length ? 'Sent an attachment' : 'You have a new message');
         if (hidden || !document.hasFocus()) showNativeOrbitNotification(sender, body, msg.room, msg.id);
     }
 }

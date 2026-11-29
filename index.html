@@ -52,6 +52,10 @@
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="notes.css?v=notes-171">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
+    <script defer src="js/emoji-art.js?v=experience-190"></script>
+    <script defer src="js/emoji-runtime.js?v=experience-190"></script>
+    <script defer src="js/orbit-release.js?v=experience-190"></script>
+    <link rel="stylesheet" href="experience.css?v=experience-190">
     <script defer src="js/orbit-stocks.js?v=stocks-180"></script>
 </head>
 <body>
@@ -2650,31 +2654,31 @@
     <p role="status"></p><button type="button" data-save class="glass-btn-primary">Save to My Stickers</button>
 </dialog>
 <link rel="stylesheet" href="orbit-picker.css?v=orbit-1.6.0">
-<script defer src="js/orbit-picker.js?v=orbit-1.6.0"></script>
+<script defer src="js/orbit-picker.js?v=experience-190"></script>
 <script defer type="module" src="js/rich-composer.mjs?v=orbit-1.6.0"></script>
 <script defer type="module" src="js/chat-animations.mjs?v=orbit-1.6.0"></script>
 <link rel="stylesheet" href="orbit-mobile.css?v=orbit-1.6.0">
 <script defer src="js/chat-viewport.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-device.js?v=notes-171"></script>
+<script defer src="js/orbit-device.js?v=experience-190"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=orbit-1.6.0"></script>
 <script defer src="js/orbit-encryption.js?v=orbit-1.6.0"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
 <script defer src="js/rooms.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
-    <script defer src="js/actions/media-lightbox.js?v=orbit-1.6.0"></script>
+    <script defer src="js/actions/media-lightbox.js?v=experience-190"></script>
     <script defer src="js/media-source.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-preview.js?v=orbit-1.7.2"></script>
     <script defer src="js/actions/file-viewer.js?v=orbit-1.7.3"></script>
     <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
-    <script defer src="js/actions/chat-extras.js?v=orbit-1.6.0"></script>
+    <script defer src="js/actions/chat-extras.js?v=experience-190"></script>
     <script defer src="js/messaging-notifications.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-gestures.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-select.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/message-controls.js?v=orbit-1.6.0"></script>
 <script defer src="js/chat/chat-history.js?v=orbit-1.7.1"></script>
-    <script defer src="js/chat/chat-feed.js?v=notes-171"></script>
+    <script defer src="js/chat/chat-feed.js?v=experience-190"></script>
     <script defer src="js/chat/chat-dispatcher.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/chat-realtime.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
@@ -2683,7 +2687,7 @@
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-navigation.js?v=stocks-180"></script>
-    <script defer src="js/ui/ui-modals.js?v=orbit-1.6.0"></script>
+    <script defer src="js/ui/ui-modals.js?v=experience-190"></script>
     <script defer src="js/ui/ui-notifications.js?v=orbit-1.7.1"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2713,13 +2717,13 @@
 <div id="modal-orbit-editor" class="media-viewer-modal">
  <div class="orbit-editor-header"><button type="button" onclick="closeOrbitMediaEditor()">Cancel</button><strong>Edit photo</strong><button type="button" onclick="applyOrbitMediaEdits()">Done</button></div>
  <div class="orbit-editor-tools"><button type="button" data-editor-mode="draw" onclick="setOrbitEditorMode('draw')">Draw</button><button type="button" data-editor-mode="text" onclick="setOrbitEditorMode('text')">Text</button><button type="button" data-editor-mode="sticker" onclick="setOrbitEditorMode('sticker')">Stickers</button><button type="button" data-editor-mode="filter" onclick="setOrbitEditorMode('filter')">Filters</button><button type="button" onclick="undoOrbitMediaEdit()">Undo</button><input id="orbit-editor-color" type="color" value="#ffd700" aria-label="Drawing and text color"></div>
- <p id="orbit-editor-help"></p><input id="orbit-editor-text" class="glass-input hide" type="text" maxlength="120" placeholder="Text to place on photo" aria-label="Photo overlay text">
+ <div class="orbit-editor-adjustments"><label>Brush <input type="range" id="orbit-editor-brush" min="1" max="32" value="5"></label><label>Layer size <input type="range" min="10" max="160" value="50" oninput="orbitResizeLayer(this.value)" onchange="orbitRememberEdit()"></label><button type="button" onclick="orbitRotateLayer()">Rotate layer</button><button type="button" onclick="orbitDeleteLayer()">Remove layer</button><button type="button" onclick="document.getElementById('orbit-overlay-image').click()">Add photo</button><input id="orbit-overlay-image" hidden type="file" accept="image/*" onchange="orbitAddOverlayImage(this)"></div><p id="orbit-editor-help"></p><input id="orbit-editor-text" class="glass-input hide" type="text" maxlength="120" placeholder="Text to place on photo" aria-label="Photo overlay text">
  <div id="orbit-editor-stickers" class="hide"><label>Sticker <select id="orbit-editor-emoji"><option>😀</option><option>❤️</option><option>🔥</option><option>⭐</option><option>👍</option><option>🎉</option><option>😎</option><option>🚀</option></select></label></div>
  <div id="orbit-editor-filters" class="hide"><button type="button" onclick="applyOrbitMediaFilter('vivid')">Vivid</button><button type="button" onclick="applyOrbitMediaFilter('mono')">Mono</button><button type="button" onclick="applyOrbitMediaFilter('warm')">Warm</button><button type="button" onclick="applyOrbitMediaFilter('bright')">Bright</button></div>
  <div class="orbit-editor-stage"><canvas id="orbit-editor-canvas"></canvas></div>
 </div>
 <script defer src="js/orbit-chat-services.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-media-editor.js?v=orbit-1.6.0"></script>
+<script defer src="js/orbit-media-editor.js?v=experience-190"></script>
 <div id="modal-orbit-weather" class="glass-modal-overlay orbit-weather-page" data-weather="idle" data-motion="live" data-phase="day">
  <div class="glass-modal-box orbit-forecast" role="dialog" aria-modal="true" aria-labelledby="orbit-weather-heading">
   <div class="orbit-weather-hero">
@@ -2769,7 +2773,7 @@
 <script defer src="js/liquid-glass.js?v=orbit-1.6.0"></script>
     <script defer src="js/messaging-experience.js?v=orbit-1.6.0"></script>
 <script defer src="js/call-experience.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-interface.js?v=orbit-1.6.0"></script>
+<script defer src="js/orbit-interface.js?v=experience-190"></script>
 <script defer src="js/orbit-note-store.js?v=notes-171"></script>
 <script defer src="js/orbit-note-lock.js?v=notes-171"></script>
 <script defer src="js/orbit-note-media.js?v=notes-171"></script>

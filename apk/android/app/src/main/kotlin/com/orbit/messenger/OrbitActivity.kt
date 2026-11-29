@@ -121,6 +121,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
         if (savedInstanceState == null) captureShare(intent)
+        runCatching { OrbitReleaseFeed.schedule(this) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -424,7 +425,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }
                         return@addWebMessageListener
                     }
-                    if (method in setOf("startStickerShare", "writeStickerShare", "finishStickerShare", "finishStickerPackExport", "finishNotesExport", "cancelStickerShare")) {
+                    if (method in setOf("finishStickerCopy", "startStickerShare", "writeStickerShare", "finishStickerShare", "finishStickerPackExport", "finishNotesExport", "cancelStickerShare")) {
                         val args = request.getJSONObject("args")
                         work.execute {
                             val result = runCatching {
@@ -432,6 +433,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 when (method) {
                                     "startStickerShare" -> stickerShare.start(args.getString("mime"), args.getLong("size"))
                                     "writeStickerShare" -> stickerShare.append(args.getString("id"), args.getLong("offset"), args.getString("data"))
+                                    "finishStickerCopy" -> stickerShare.copy(args.getString("id"))
                                     "finishStickerShare" -> stickerShare.finish(args.getString("id"))
                                     "finishStickerPackExport" -> stickerShare.takePack(args.getString("id"))
                                     "finishNotesExport" -> stickerShare.takePack(args.getString("id"),args.optString("mime","application/json"))
@@ -442,6 +444,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 runCatching {
                                     check(unlocked && !changingPin && !isDestroyed)
                                     val value = result.getOrThrow()
+                                    if (value is android.content.ClipData) getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(value)
                                     if (value is Intent) startActivity(value)
                                     if (value is java.io.File) {
                                         if (documentExport != null) { value.delete(); error("Finish the current export first.") }
@@ -461,6 +464,15 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 }.onFailure { answer.put("error", it.message ?: "Android could not share this media.") }
                                 reply.postMessage(answer.toString())
                             }
+                        }
+                        return@addWebMessageListener
+                    }
+                    if (method == "checkUpdate") {
+                        updateWork.execute {
+                            runCatching { OrbitReleaseFeed.read() }.onSuccess { release ->
+                                OrbitReleaseFeed.notify(this@OrbitActivity,release)
+                                runOnUiThread { reply.postMessage(answer.put("value",release).toString()) }
+                            }.onFailure { error -> runOnUiThread { reply.postMessage(answer.put("error",error.message).toString()) } }
                         }
                         return@addWebMessageListener
                     }

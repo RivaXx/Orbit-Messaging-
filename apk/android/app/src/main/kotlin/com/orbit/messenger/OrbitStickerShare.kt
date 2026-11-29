@@ -67,6 +67,15 @@ internal class OrbitStickerShare(private val activity: Activity) {
         return item.file
     }
 
+    @Synchronized fun copy(id: String): ClipData {
+        val file=takePack(id,"image/png")
+        val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+        android.graphics.BitmapFactory.decodeFile(file.path,bounds)
+        check(bounds.outWidth in 1..4096 && bounds.outHeight in 1..4096) { "Image dimensions exceed clipboard limits." }
+        val uri=FileProvider.getUriForFile(activity,activity.packageName+".updates",file)
+        return ClipData.newUri(activity.contentResolver,"Orbit photo",uri)
+    }
+
     @Synchronized fun cancel(id: String? = null) {
         val item = pending ?: return
         if (id != null && item.id != id) return

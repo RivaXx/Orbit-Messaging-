@@ -174,7 +174,7 @@
             if(active!==session||!same(session))return;
             session.stickers=custom;session.loops=loops.map(loop=>({...loop,url:localAsset(`assets/picker/${loop.id}.gif`),preview:localAsset(`assets/picker/${loop.id}.webp`)}));
             session.symbols=new Set(categories.flatMap(group=>group.items.map(item=>item[0])));
-            const payload={token:session.token,tab,categories,pack,packNames,packs,stickers:custom.map(({id,label,preview,glyph,favoriteOnly})=>({id,label,preview,glyph,favoriteOnly})),
+            const payload={emojiFiles:window.OrbitEmojiFiles||{},token:session.token,tab,categories,pack,packNames,packs,stickers:custom.map(({id,label,preview,glyph,favoriteOnly})=>({id,label,preview,glyph,favoriteOnly})),
                 recent:stored(key(session.account,'emoji')),stickersRecent:stored(key(session.account,'sticker')), favorites:stored(key(session.account,'fav')),
                 light:document.body.classList.contains('light-mode'),loops:session.loops};
             if(window.OrbitDevice){
@@ -315,7 +315,7 @@
         const call=(intent,id)=>action({token:model.token,action:intent,id});
         const appendButton=(parent,label,click,preview,hold)=>{
             const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label);
-            if(preview){const img=document.createElement('img');img.src=preview;img.alt='';img.loading='lazy';button.append(img);}else button.textContent=label;
+            if(preview){const img=document.createElement('img');img.src=preview;img.alt='';img.loading='lazy';button.append(img);}else if(window.OrbitEmoji?.files[label])button.innerHTML=OrbitEmoji.markup(label);else button.textContent=label;
             button.onclick=click;
             if(hold){let timer,held=false;
                 button.oncontextmenu=event=>{event.preventDefault();clearTimeout(timer);if(!held)hold();held=true;};

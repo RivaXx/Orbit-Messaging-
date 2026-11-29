@@ -838,6 +838,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
 
         // ── Text with Markdown, URLs & @Friend Mentions Formatting ──────
         let formattedTextHtml = '';
+        const emojiParts=(!images.length&&!files.length&&!msg.metadata?.orbit_sticker&&!msg.metadata?.orbit_gif&&!msg._e2ee_locked)?window.OrbitEmoji?.only(msg.text)||[]:[];
         const isMsgDeleted = msg.is_deleted || msg.text === '🚫 This message was deleted' || msg.text === '🚫 You deleted this message';
         if (isMsgDeleted) {
             const isOwnMsg = currentUser && msg.sender_id === currentUser.id;
@@ -867,7 +868,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
             );
 
             if (!isImagePlaceholder && !isFilePlaceholder) {
-                let text = formatOrbitMessageText(msg.text);
+                let text = emojiParts.length?emojiParts.map(window.OrbitEmoji.markup).join(''):formatOrbitMessageText(msg.text);
                 if (msg.is_edited) {
                     text += '<span class="msg-edited-badge">(edited)</span>';
                 }
@@ -912,7 +913,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
         row.innerHTML = `
             <div class="msg-bubble-wrap">
                 ${!isMsgDeleted ? '<div class="reply-slide-indicator"><i class="fa-solid fa-reply"></i></div>' : ''}
-                <div class="msg-bubble-card ${isMsgDeleted ? 'is-deleted-card' : ''}${stickerMessage && !hasViewOnce ? ' orbit-chat-sticker-card' : ''} anim-pop">
+                <div class="msg-bubble-card ${isMsgDeleted ? 'is-deleted-card' : emojiParts.length ? 'orbit-emoji-only' : ''}${stickerMessage && !hasViewOnce ? ' orbit-chat-sticker-card' : ''} anim-pop">
                     ${forwardedHtml}
                     ${replyHtml}
                     ${mediaGridHtml}

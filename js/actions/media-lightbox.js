@@ -355,52 +355,14 @@ window.closeChatMediaGallery = closeChatMediaGallery;
 // COPY CURRENT LIGHTBOX IMAGE TO CLIPBOARD (Issue 7)
 // ══════════════════════════════════════════════════════════════════════════
 async function copyCurrentLightboxMedia() {
-    if (!currentLightboxUrl) {
-        showToast('No image to copy');
-        return;
-    }
-    showToast('Copying image...', 'info');
-    try {
-        // Try Blob copy to system clipboard
-        const resp = await fetch(currentLightboxUrl);
-        const blob = await resp.blob();
-        
-        let pngBlob = blob;
-        if (blob.type !== 'image/png') {
-            // Convert to PNG via canvas for maximum browser clipboard compatibility
-            pngBlob = await new Promise((resolve, reject) => {
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = img.width;
-                    canvas.height = img.height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
-                    canvas.toBlob(b => resolve(b), 'image/png');
-                };
-                img.onerror = () => resolve(blob);
-                img.src = currentLightboxUrl;
-            });
-        }
-
-        if (navigator.clipboard && navigator.clipboard.write) {
-            await navigator.clipboard.write([
-                new ClipboardItem({ [pngBlob.type]: pngBlob })
-            ]);
-            showToast('Image copied to clipboard! ✓', 'success');
-            return;
-        }
-        throw new Error('ClipboardItem not supported');
-    } catch(err) {
-        // Fallback: copy media URL to clipboard
-        try {
-            await navigator.clipboard.writeText(currentLightboxUrl);
-            showToast('Image link copied to clipboard! ✓', 'success');
-        } catch(fallbackErr) {
-            showToast('Unable to copy image');
-        }
-    }
+ if(!currentLightboxUrl){showToast('Open a photo first.');return;}
+ const png=(async()=>{const url=typeof resolveMediaUrlForAccess==='function'?await resolveMediaUrlForAccess(currentLightboxUrl):currentLightboxUrl;if(!url)throw Error('Unlock the chat to copy this photo.');const response=await fetch(url);if(!response.ok)throw Error('Photo download failed.');const blob=await response.blob();if(blob.size>49*1024*1024)throw Error('Photo is too large to copy.');const local=URL.createObjectURL(blob);try{const image=await orbitImage(local),canvas=document.createElement('canvas'),scale=Math.min(1,4096/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);return await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('Photo conversion failed.')),'image/png'));}finally{URL.revokeObjectURL(local);}})();
+ try{
+  if(window.OrbitDevice){const file=await png;if(file.size>12*1024*1024)throw Error('Copied photo exceeds 12 MB. Save or share the original instead.');const id=await OrbitDevice('startStickerShare',{mime:'image/png',size:file.size});try{for(let offset=0;offset<file.size;offset+=48*1024){const bytes=new Uint8Array(await file.slice(offset,offset+48*1024).arrayBuffer());await OrbitDevice('writeStickerShare',{id,offset,data:btoa(String.fromCharCode(...bytes))});}await OrbitDevice('finishStickerCopy',{id});}finally{await OrbitDevice('cancelStickerShare',{id}).catch(()=>{});}}
+  else if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined')await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+  else {await png;throw Error('This device does not support image clipboard. Use Save or Share.');}
+  showToast('Photo copied. Paste it into another app.','success');
+ }catch(error){await png.catch(()=>{});showToast(error.message||'Could not copy the photo.','error');}
 }
 window.copyCurrentLightboxMedia = copyCurrentLightboxMedia;
 
