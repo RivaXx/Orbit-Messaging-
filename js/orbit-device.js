@@ -40,6 +40,7 @@
             window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
             return true;
         }
+        if (document.querySelector('#screen-dash.active #tab-notes:not(.hide)')) { switchTab('main-chats'); return true; }
         return false;
     };
 })();

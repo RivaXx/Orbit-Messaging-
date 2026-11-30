@@ -1,18 +1,16 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.11.0",
-  "versionCode": 210,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.11.0/Orbit-Messenger-v1.11.0.apk",
-  "summary": "Lighter glass rendering, richer notifications and Nova weather companion",
+  "versionName": "1.12.0",
+  "versionCode": 220,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.12.0/Orbit-Messenger-v1.12.0.apk",
+  "summary": "Full-screen Notes and sharing with view or edit access",
   "changes": [
-    "Adaptive rendering for smaller Android devices and bounded glass panels; heavy refraction stays in the settings preview",
-    "Lighter transitions, CSS button feedback and lazy inbox avatar decoding",
-    "Real sender DPs load asynchronously into a bounded private notification cache",
-    "Orbit-branded notification icons, clear photo/video/GIF/sticker/voice labels and captions",
-    "Subsequent messages can alert again; avatar-only updates stay silent and phone notification settings still apply",
-    "Meet Nova in Weather, with condition-based props, day/evening/night scenes and 13 date-based daily discoveries",
-    "Still/reduced-motion and background pause remain supported; automatic clock-state checks retry quietly",
-    "Reliable delivery after Android stops Orbit still needs Android push/backend setup"
+    "Dedicated full-screen Notes workspace with search, collection chips and two-column cards on phones",
+    "Share original notes with accepted Orbit friends using Can view or Can edit access",
+    "Shared with me collection, owner access controls and removal of collaborators",
+    "Shared text autosave, private local drafts, conflict protection and recoverable unsent edits",
+    "Private attachment reads respect note access; reminders and lock envelopes remain private",
+    "Improved Back navigation from Notes and its editors"
   ],
-  "sha256": "dc886d7b1516e2423c49f5890c1d87105e38a007055710fa73ae064248333d3f"
+  "sha256": "466a0e1072b47e84436e2d71c133207fb684833cdc64b2573b4ec1011fa7d89e"
 }

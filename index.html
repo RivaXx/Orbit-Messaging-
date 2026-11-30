@@ -53,7 +53,7 @@
     <link rel="stylesheet" href="smooth-ui.css?v=orbit-1.11.0">
     <link rel="stylesheet" href="weather-companion.css?v=orbit-1.11.0">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
-<link rel="stylesheet" href="notes.css?v=notes-171">
+<link rel="stylesheet" href="notes.css?v=notes-fullscreen-220">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
     <script defer src="js/emoji-art.js?v=experience-190"></script>
     <script defer src="js/emoji-runtime.js?v=experience-190"></script>
@@ -310,7 +310,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.11.0</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.12.0</div>
                 </div>
             </div>
 
@@ -516,7 +516,7 @@
 
         <!-- Tab 7: NOTES -->
         <div id="tab-notes" class="contact-feed hide">
-            <div class="notes-tab-heading"><h2>Notes</h2><button type="button" class="notes-create" onclick="openNewNoteModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> New note</button></div>
+            <div class="notes-tab-heading"><button type="button" class="notes-back" onclick="switchTab('main-chats')" aria-label="Back to Orbit"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button><div><small>ORBIT</small><h2>Notes</h2></div><button type="button" class="notes-create" onclick="openNewNoteModal()"><i class="fa-solid fa-plus" aria-hidden="true"></i> New note</button></div>
             <div id="notes-list"></div>
         </div>
 
@@ -2661,7 +2661,7 @@
 <script defer type="module" src="js/chat-animations.mjs?v=orbit-1.6.0"></script>
 <link rel="stylesheet" href="orbit-mobile.css?v=orbit-1.6.0">
 <script defer src="js/chat-viewport.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-device.js?v=experience-190"></script>
+<script defer src="js/orbit-device.js?v=notes-fullscreen-220"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=orbit-1.10.0"></script>
 <script defer src="js/orbit-encryption.js?v=orbit-1.10.0"></script>
@@ -2786,7 +2786,8 @@
 <script defer src="js/orbit-note-media.js?v=notes-171"></script>
 <script defer src="js/orbit-note-portability.js?v=notes-171"></script>
 <script defer src="js/orbit-note-media-ui.js?v=notes-171"></script>
-<script defer src="js/orbit-notes.js?v=notes-171"></script>
+<script defer src="js/orbit-note-sharing.js?v=notes-fullscreen-220"></script>
+<script defer src="js/orbit-notes.js?v=notes-fullscreen-220"></script>
 <link rel="stylesheet" href="chat-data.css?v=orbit-1.6.0">
 <script defer src="js/share-inbox.js"></script>
 <script defer src="js/chat-data.js?v=orbit-1.7.2"></script>

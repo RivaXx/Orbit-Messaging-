@@ -61,8 +61,17 @@ const OrbitNotes = (() => {
         state.owner = owner;
         const current = {owner, client:null, channel:null, syncing:null, timer:null, nextRetry:3000};
         session = current;
+        OrbitNoteSharing.start({owner,account:() => account(owner),dialog,
+            sync:async id => {
+                await current.ready;await synchronize(current);
+                let record = (await store.list(owner)).find(item => item.id === id);
+                if (record?.op) {await synchronize(current);record = (await store.list(owner)).find(item => item.id === id);}
+                if (!account(owner)) throw Error('Account changed. Reopen Notes.');
+                if (!record?.base?.revision || record.op) throw Error('This note is saved on this device. Finish syncing before sharing it.');
+            },
+            copy:async values => {if (!account(owner)) throw Error('Account changed.');await store.save(owner,store.id(),values);await changed(owner);}});
         const reset = Object.fromEntries(Object.keys(filters).map(key => [key,'']));
-        Object.assign(state, reset, {query:'', filter:'all', sort:'updated', layout:'list', visible:60});
+        Object.assign(state, reset, {query:'', filter:'all', sort:'updated', layout:'grid', visible:60});
         el('notes-search').value = '';
         if (typeof BroadcastChannel !== 'undefined') {
             tabChannel = new BroadcastChannel('orbit-notes-' + owner);
@@ -203,18 +212,19 @@ const OrbitNotes = (() => {
         toolbar.id = 'notes-toolbar';
         toolbar.className = 'notes-toolbar';
         toolbar.innerHTML = '<div class="notes-search-row"><label class="notes-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="notes-search" type="search" placeholder="Search notes" aria-label="Search notes"></label><button type="button" class="notes-icon" id="notes-open-filters" aria-label="Filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button><button type="button" class="notes-icon" id="notes-open-menu" aria-label="More Notes options"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button></div><div class="notes-filters" role="group" aria-label="Note collections">' +
-            [['all','Notes'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
+            [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
             '</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
         el('notes-search').oninput = event => {
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => {state.query = event.target.value; resetWindow();}, 120);
+            searchTimer = setTimeout(() => {state.query = event.target.value; OrbitNoteSharing.search(); resetWindow();}, 120);
         };
         toolbar.onclick = event => {
             const button = event.target.closest('button');
             if (!button) return;
             if (button.dataset.noteFilter) {
                 state.filter = button.dataset.noteFilter;
+                OrbitNoteSharing.show(state.filter === 'shared');
                 state.selected.clear();
                 resetWindow();
             }
@@ -385,7 +395,7 @@ const OrbitNotes = (() => {
     }
     function render() {
         if (!el('notes-toolbar')) return;
-        const rows = visibleRows();
+        const rows = state.filter === 'shared' ? [] : visibleRows();
         el('notes-toolbar').querySelectorAll('[data-note-filter]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.noteFilter === state.filter)));
         el('notes-chips').innerHTML = Object.keys(filters).filter(key => !['layout','sort'].includes(key) && state[key]).map(key =>
             '<button type="button" data-clear-note-filter="' + key + '" aria-label="Clear ' + filters[key] + ' filter">' + filters[key] + ' · ' + esc(state[key]) + ' <span aria-hidden="true">×</span></button>').join('');
@@ -640,7 +650,7 @@ const OrbitNotes = (() => {
         const sheet = dialog(rows ? 'Share or export note' : 'Export notes',
             '<div class="notes-menu">' + (stateEditor?.lock ? '<p>Exported copies can be read without your recovery passphrase.</p>' :
                 !rows && state.rows.some(row => row.lockbox) ? '<p>To export a locked note, unlock it and open Share.</p>' : '') +
-            (choices.length === 1 ? '<button type="button" data-note-export="share">Share text</button>' : '') +
+            (choices.length === 1 ? (!stateEditor?.lock && !choices[0].lockbox ? '<button type="button" data-note-export="collaborate">Collaborate · view or edit access</button>' : '') + '<button type="button" data-note-export="share">Share text copy</button>' : '') +
             Object.entries({txt:'Text (TXT)',md:'Markdown (MD)',pdf:'PDF (print layout)',json:'JSON (note text and settings)',zip:'ZIP (notes and attachments)'})
                 .map(([format,label]) => '<button type="button" data-note-export="' + format + '">' + label + '</button>').join('') +
             '<p data-export-status role="status"></p></div>');
@@ -652,7 +662,11 @@ const OrbitNotes = (() => {
             buttons.forEach(button => button.disabled = true);
             status.textContent = 'Preparing export…';
             try {
-                if (format === 'share') await shareNote(choices[0]);
+                if (format === 'collaborate') {
+                    if (stateEditor && !await persist(stateEditor)) throw Error('Please wait for the note to finish saving.');
+                    sheet.close();
+                    return OrbitNoteSharing.manage(stateEditor ? {...stateEditor.values,id:stateEditor.id} : choices[0]);
+                } else if (format === 'share') await shareNote(choices[0]);
                 else {
                     const blob = await OrbitNotePortability.exportFile(format,choices,(asset) =>
                         media.read(owner,asset,() => ensureSupabase(),stateEditor?.lock));
@@ -691,8 +705,14 @@ const OrbitNotes = (() => {
         } catch (error) {if (account(owner)) showToast(error.message,'error');}
     }
 
-    function lockSheet(row) {
+    async function lockSheet(row) {
         const owner = state.owner;
+        try {
+            const {data,error} = await (await ensureSupabase()).rpc('orbit_note_collaborators',{target_id:row.id});
+            if (!account(owner)) return;
+            if (error) throw error;
+            if (data?.length) {showToast('Remove collaborators from Share before locking this note.','error');return;}
+        } catch (_) {showToast('Connect to Orbit to check sharing before locking this note.','error');return;}
         const sheet = dialog('Lock note','<form class="notes-sheet-fields"><p>Keep a recovery passphrase to open this note on other devices.</p><label>Recovery passphrase<input name="recovery" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label><label>Confirm passphrase<input name="confirm" type="password" autocomplete="new-password" required></label>' +
             (window.OrbitDevice ? '<label class="note-check-option"><input name="device" type="checkbox"> Use biometrics on this phone</label>' : '') +
             '<div class="notes-sheet-actions"><button class="notes-accent" type="submit">Lock note</button></div><p role="status" data-note-auth-status></p></form>');
@@ -1104,7 +1124,10 @@ const OrbitNotes = (() => {
                     current.base = record.row;
                     current.lastValues = persisted;
                 }
-                if (editor === current && !current.dirty) el('note-draft-status').textContent = 'Saved on this device';
+                if (editor === current) {
+                    el('note-export-single').hidden = false;
+                    if (!current.dirty) el('note-draft-status').textContent = 'Saved on this device';
+                }
                 // Storage committed before rendering/sync. A presentation error cannot invalidate the save.
                 void changed(current.owner).catch(error => console.error('Notes refresh',error));
                 return true;
@@ -1173,6 +1196,7 @@ const OrbitNotes = (() => {
         window.orbitPendingNote = null;
     }
     function stop() {
+        OrbitNoteSharing.stop();
         clearTimeout(session?.timer);
         clearTimeout(editor?.timer);
         clearTimeout(searchTimer);
