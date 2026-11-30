@@ -1,17 +1,18 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.10.0",
-  "versionCode": 200,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.10.0/Orbit-Messenger-v1.10.0.apk",
-  "summary": "Photo recovery, emoji reopening, global news and native clock reliability",
+  "versionName": "1.11.0",
+  "versionCode": 210,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.11.0/Orbit-Messenger-v1.11.0.apk",
+  "summary": "Lighter glass rendering, richer notifications and Nova weather companion",
   "changes": [
-    "Reopen the native emoji picker reliably after inserting and closing",
-    "Home shows the current installed Orbit version",
-    "Keep current encrypted photos available and recover expired viewer URLs",
-    "Conversation message history with Reply, Mark as read and Mute actions; app-closed push setup is still required",
-    "Trending shows only world news with publisher links and a separate offline cache",
-    "Native Android alarms and timers with built-in tones, Snooze, Stop and reboot rescheduling; exact alarm permission required",
-    "Persistent stopwatch laps and timer controls with a refreshed interface and reduced background animation work"
+    "Adaptive rendering for smaller Android devices and bounded glass panels; heavy refraction stays in the settings preview",
+    "Lighter transitions, CSS button feedback and lazy inbox avatar decoding",
+    "Real sender DPs load asynchronously into a bounded private notification cache",
+    "Orbit-branded notification icons, clear photo/video/GIF/sticker/voice labels and captions",
+    "Subsequent messages can alert again; avatar-only updates stay silent and phone notification settings still apply",
+    "Meet Nova in Weather, with condition-based props, day/evening/night scenes and 13 date-based daily discoveries",
+    "Still/reduced-motion and background pause remain supported; automatic clock-state checks retry quietly",
+    "Reliable delivery after Android stops Orbit still needs Android push/backend setup"
   ],
-  "sha256": "c2473bee57280d60a530b61f7d97ceb2e772b9b71d891c00c6cb5ddb21c4d519"
+  "sha256": "dc886d7b1516e2423c49f5890c1d87105e38a007055710fa73ae064248333d3f"
 }

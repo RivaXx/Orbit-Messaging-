@@ -84,12 +84,12 @@ test('whole UI glass controls persist, support zero values and master disable',(
  restored.context.window.setOrbitGlassControl('enabled',1);
  assert.equal(restored.body.classList.contains('orbit-glass-enabled'),true);
 });
-test('Safari fallback keeps full blur; reduced motion retains static glass',()=>{
+test('Safari fallback bounds panel blur; reduced motion retains static glass',()=>{
  const fallback=glass({safari:true,saved:{orbit_pref_blur:'18'}});
- assert.equal(fallback.properties.get('--liquid-surface-blur'),'18px');
+ assert.equal(fallback.properties.get('--liquid-surface-blur'),'8px');
  assert.doesNotMatch(fallback.properties.get('--liquid-backdrop'),/url\(/);
  const still=glass({reduced:true});assert.equal(still.frames.length,0);
- assert.equal(still.body.classList.contains('orbit-water-glass'),true);
+ assert.equal(still.body.classList.contains('orbit-water-glass'),false);
 });
 test('glass appearance stays identical through scrolling and idle while noise animation pauses',()=>{
  const g=glass();g.events.pointermove();assert.equal(g.frames.length,0);
@@ -97,7 +97,8 @@ test('glass appearance stays identical through scrolling and idle while noise an
  g.events.scroll();assert.equal(g.body.classList.contains('orbit-glass-scrolling'),false);
  assert.equal(g.properties.get('--liquid-backdrop'),backdrop);
  [...g.timers.values()].forEach(fn=>fn());assert.equal(g.properties.get('--liquid-backdrop'),backdrop);
- g.context.window.setOrbitGlassQuality('full');g.events.pointermove();assert.equal(g.frames.length,1);
+ g.context.window.setOrbitGlassQuality('full');g.events.pointermove();assert.equal(g.frames.length,0);
+ assert.doesNotMatch(g.properties.get('--liquid-backdrop'),/url\(/);assert.match(g.properties.get('--liquid-preview-backdrop'),/url\(/);
  g.context.window.setOrbitGlassQuality('fast');assert.doesNotMatch(g.properties.get('--liquid-backdrop'),/url\(/);
  assert.equal(glass({saved:Object.fromEntries(g.store)}).controls['glass-quality'].value,'fast');
 });

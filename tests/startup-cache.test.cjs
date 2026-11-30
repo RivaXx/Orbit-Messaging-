@@ -1,5 +1,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..');
+test('bundled branding images are served offline without caching contact photo URLs',async()=>{
+ const handlers={};let response,calls=0;
+ const c=vm.createContext({importScripts(){},URL,Response,Promise,fetch:()=>{calls++;throw Error('offline');},self:{registration:{scope:'https://orbit.example/'},location:{origin:'https://orbit.example'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>({match:async request=>String(request.url||request).includes('?')?null:new Response('cached brand image')})}});
+ vm.runInContext(fs.readFileSync(path.join(root,'sw.js'),'utf8'),c);
+ handlers.fetch({request:{method:'GET',url:'https://orbit.example/assets/brand/orbit.png'},respondWith:v=>response=v,waitUntil(){}});assert.equal(await (await response).text(),'cached brand image');assert.equal(calls,0);
+ handlers.fetch({request:{method:'GET',url:'https://orbit.example/assets/brand/orbit.png?v=orbit-1.11.0'},respondWith:v=>response=v,waitUntil(){}});assert.equal(await (await response).text(),'cached brand image');assert.equal(calls,0);
+ response=null;handlers.fetch({request:{method:'GET',url:'https://dhtbiggamuwoqurguhib.supabase.co/storage/v1/object/public/avatars/private.jpg'},respondWith:v=>response=v});assert.equal(response,null);
+});
 test('cached navigation stays usable when an online network request never responds',async()=>{
  const handlers={},cached=new Response('cached Orbit shell');let response;
  const c=vm.createContext({importScripts:()=>{},URL,Response,Promise,fetch:()=>new Promise(()=>{}),setTimeout:()=>{throw Error('Cached startup must not wait for a timeout');},

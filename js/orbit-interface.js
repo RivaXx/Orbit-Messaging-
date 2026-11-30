@@ -29,6 +29,7 @@ function orbitPaintAvatar(container, title, urls, group = false, lazy = false) {
  if (!sources.length) return;
  const image = document.createElement('img');
  image.alt = ''; image.decoding = 'async'; image.dataset.orbitAvatar = 'true';
+ image.width=96;image.height=96;
  if(lazy)image.loading='lazy';
  let source = sources.shift(), triedSigned = false;
  image.onerror = async () => {
@@ -55,7 +56,7 @@ function orbitRenderConversationCard(card,item){
  const oldAvatar=card.querySelector('.c-av-wrap');const avatarKey=JSON.stringify([item.title,globalUsersMap.get(item.peerUserId)?.dp_url,item.dp_url,item.isGroup]);
  card.innerHTML=`<div class="c-av-wrap"></div><div class="c-info-wrap"><div class="c-top-row"><span class="c-name">${escapeHtml(item.title)}</span><span class="c-time">${escapeHtml(item.timeDisplay||'')}</span></div><div class="c-preview-row"><span class="c-last-msg">${escapeHtml(item.msgPreview||'Message')}</span><span class="orbit-chat-markers">${muted?'<i class="fa-solid fa-bell-slash" title="Muted"></i>':''}${item.isPinned?'<i class="fa-solid fa-thumbtack" title="Pinned"></i>':''}<span class="orbit-chat-count${isUnread?'':' hide'}" aria-label="${count?`${count} unread messages`:'Unread messages'}">${count?count>99?'99+':count:'•'}</span></span></div><div class="c-presence-line${presence==='Online'?' is-online':''}">${escapeHtml(presence)}</div></div>`;
  const slot=card.querySelector('.c-av-wrap');
- if(oldAvatar?.dataset?.sourceKey===avatarKey&&typeof slot?.replaceWith==='function')slot.replaceWith(oldAvatar);else{orbitPaintAvatar(slot,item.title,[globalUsersMap.get(item.peerUserId)?.dp_url,item.dp_url],item.isGroup,false);if(slot?.dataset)slot.dataset.sourceKey=avatarKey;}
+ if(oldAvatar?.dataset?.sourceKey===avatarKey&&typeof slot?.replaceWith==='function')slot.replaceWith(oldAvatar);else{orbitPaintAvatar(slot,item.title,[globalUsersMap.get(item.peerUserId)?.dp_url,item.dp_url],item.isGroup,true);if(slot?.dataset)slot.dataset.sourceKey=avatarKey;}
 }
 function orbitRefreshChatPresence(){
  if(document.hidden)return;
@@ -63,7 +64,7 @@ function orbitRefreshChatPresence(){
   if(card.dataset.group==='true')return;const status=card.querySelector('.c-presence-line');if(!status)return;
   const item=orbitConversationItems.get(card.dataset.roomId), photo=globalUsersMap.get(card.dataset.peerId)?.dp_url;
   if(item&&photo&&item.dp_url!==photo){
-   orbitPaintAvatar(card.querySelector('.c-av-wrap'),item.title,[photo,item.dp_url]);
+   orbitPaintAvatar(card.querySelector('.c-av-wrap'),item.title,[photo,item.dp_url],item.isGroup,true);
    item.dp_url=photo;
   }
   const text=orbitChatPresence(card.dataset.peerId)||(localStorage.getItem('orbit_privacy_last_seen')==='nobody'?'Last seen hidden':'Last seen unavailable');

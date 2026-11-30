@@ -1,0 +1,17 @@
+/* Shared chrome provides glass. Repeated/nested content stays on inexpensive surfaces. */
+body.orbit-glass-enabled :is(#app-viewport,.glass-modal-overlay,dialog) :is(.contact-glass-card,.msg-bubble-card,.news-card-liquid,.trending-card-liquid,.settings-card-group,.settings-account-card,.admin-account-card,.note-card,.glass-icon-btn,.chat-circle-action-btn,.news-filter-chip,.user-chip,.input-glass-pill,.calc-btn,.reaction-badge,.feed-date-badge span,.chat-date-separator-pill,.media-bubble-floating-meta,.msg-carousel-badge,.msg-carousel-btn,.location-card-bubble,.poll-card-bubble,.clock-sub-nav,.orbit-weather-pill){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:inset 0 1px 0 #ffffff12!important}
+body.orbit-glass-enabled #modal-settings .orbit-liquid-preview-lens{backdrop-filter:var(--liquid-preview-backdrop,var(--liquid-backdrop))!important;-webkit-backdrop-filter:var(--liquid-preview-backdrop,var(--liquid-backdrop))!important}
+body.orbit-glass-enabled :is(.dash-header,.chat-nav-bar,.chat-input-bar,.liquid-glass-pod,.glass-modal-box,.attachment-sheet-box,.glass-dropdown){isolation:isolate}
+body.orbit-glass-enabled :is(.contact-glass-card,.news-card-liquid,.note-card){transition:background-color .15s,border-color .15s;transform:none}
+body.orbit-device-low :is(.ambient-glow,.ambient-glow-2,.orbit-weather-glow){display:none!important}
+body.orbit-device-low :is(.orbit-brand-satellite,.dash-title,.online-indicator,.orbit-weather-symbol){animation:none!important}
+body.orbit-device-low #app-viewport :is(.glass-modal-overlay,.chat-input-bar,.chat-nav-bar,.media-preview-top-bar,.media-preview-bottom-bar){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.orbit-device-low :is(.contact-glass-card,.msg-bubble-card,.glass-modal-box,.search-glass-inner,.calc-btn,.liquid-glass-pod){box-shadow:inset 0 1px 0 #ffffff12!important}
+body.orbit-device-low :is(#modal-settings,#modal-add-alarm,#modal-media-lightbox,#modal-media-preview,#modal-note,#modal-orbit-weather,.glass-modal-overlay){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.orbit-device-low .screen{transition:opacity .12s ease;will-change:auto}body.orbit-device-low .screen:not(.active){visibility:hidden}
+body.orbit-device-low{--liquid-tint-alpha:.72!important}
+body.orbit-document-hidden *,body.orbit-document-hidden *::before,body.orbit-document-hidden *::after{animation-play-state:paused!important}
+body .chat-circle-action-btn.spring-control,body .chat-nav-bar .glass-icon-btn.spring-control{transform:none!important;will-change:auto;transition:background-color .12s}
+body .chat-circle-action-btn.spring-control:active,body .chat-nav-bar .glass-icon-btn.spring-control:active{transform:scale(.97)!important}
+#glass-render-status{font-size:12px;line-height:1.5;color:var(--text-secondary)}
+@media(prefers-reduced-motion:reduce){body .chat-circle-action-btn.spring-control:active,body .chat-nav-bar .glass-icon-btn.spring-control:active{transform:none!important}}

@@ -1,0 +1,45 @@
+package com.orbit.smoke;
+import android.app.*;
+import android.content.*;
+import android.graphics.Rect;
+import android.os.*;
+import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.webkit.WebView;
+import org.json.*;
+import java.lang.reflect.*;
+import java.util.concurrent.*;
+
+/** Disposable emulator only. Exercises real native notifications and the owned public emoji fixture. */
+public class OrbitSmoothTest extends Instrumentation {
+ @Override public void onCreate(Bundle data){super.onCreate(data);start();}
+ @Override public void onStart(){Bundle result=new Bundle();try{
+  Context context=getTargetContext();UiAutomation ui=getUiAutomation();ui.executeShellCommand("pm grant com.orbit.messenger android.permission.POST_NOTIFICATIONS").close();
+  ClassLoader loader=context.getClassLoader();Class<?> vaultType=loader.loadClass("com.orbit.messenger.DeviceVault");Object vault=vaultType.getConstructor(Context.class).newInstance(context);vaultType.getMethod("setPin",String.class).invoke(vault,"4836");
+  Activity activity=startActivitySync(context.getPackageManager().getLaunchIntentForPackage(context.getPackageName()));Rect bounds=new Rect();waitNode(ui,"android.widget.EditText",null).getBoundsInScreen(bounds);tap(bounds);SystemClock.sleep(300);sendStringSync("4836");SystemClock.sleep(300);waitNode(ui,null,"Unlock").getBoundsInScreen(bounds);tap(bounds);
+  Field field=activity.getClass().getDeclaredField("page");field.setAccessible(true);Field started=activity.getClass().getDeclaredField("pageStarted");started.setAccessible(true);for(int i=0;i<100&&(field.get(activity)==null||!started.getBoolean(activity));i++)SystemClock.sleep(200);WebView view=(WebView)field.get(activity);require(view!=null,"Missing WebView");SystemClock.sleep(4500);waitJs(view,"!!window.OrbitRender&&!!window.OrbitNotificationContent&&!!window.OrbitWeatherCompanion");
+  require("\"1.11.0\"".equals(js(view,"document.getElementById('orbit-current-version').textContent")),"Wrong bundled version");
+  js(view,"window.__profile=null;OrbitDevice('renderProfile').then(v=>window.__profile=v);true");waitJs(view,"!!window.__profile");require("true".equals(js(view,"__profile.accelerated")),"Android window is not hardware accelerated");require("true".equals(js(view,"OrbitRender.state.low&&document.body.classList.contains('orbit-device-low')")),"Small Android profile not applied");
+  require("\"Sticker\"".equals(js(view,"OrbitNotificationContent.preview({metadata:{orbit_sticker:{image:'test'}}})")),"Sticker label missing");
+  Method getter=activity.getClass().getDeclaredMethod("getNotifications");getter.setAccessible(true);Object alerts=getter.invoke(activity);Class<?> type=alerts.getClass();
+  JSONObject args=new JSONObject().put("kind","message").put("tag","orbit-smooth").put("room","smooth-210").put("account","synthetic-account").put("sender","synthetic-sender").put("title","Orbit test friend").put("body","First message").put("preview",true).put("silent",false);
+  type.getMethod("show",JSONObject.class,boolean.class).invoke(alerts,args,true);var manager=context.getSystemService(NotificationManager.class);Notification n=waitNotification(manager,"First message");require((n.flags&Notification.FLAG_ONLY_ALERT_ONCE)==0,"First message forced to alert only once");require(manager.getNotificationChannel(n.getChannelId()).getSound()!=null,"Message channel has no sound");
+  String avatar="https://orbit-messaging.vercel.app/assets/emoji/1f600.png";
+  args.put("body","Photo · A caption").put("avatar",avatar);SystemClock.sleep(1200);type.getMethod("show",JSONObject.class,boolean.class).invoke(alerts,args,true);
+  Field cacheField=type.getDeclaredField("avatars");cacheField.setAccessible(true);Object cache=cacheField.get(alerts);Class<?> cacheType=cache.getClass();
+  require(!(boolean)cacheType.getMethod("allowed",String.class).invoke(cache,"http://127.0.0.1/private.png"),"Private avatar URL accepted");require(!(boolean)cacheType.getMethod("allowed",String.class).invoke(cache,"https://dhtbiggamuwoqurguhib.supabase.co.evil.example/storage/v1/object/public/avatars/x.jpg"),"Spoofed avatar host accepted");
+  android.graphics.Bitmap photo=null;for(int i=0;i<100&&photo==null;i++){photo=(android.graphics.Bitmap)cacheType.getMethod("cached",String.class,String.class).invoke(cache,"synthetic-account",avatar);if(photo==null)SystemClock.sleep(100);}require(photo!=null&&photo.getWidth()==96,"DP did not load into the bounded cache");
+  boolean decorated=false;for(int i=0;i<60&&!decorated;i++){n=waitNotification(manager,"Photo · A caption");var drawable=n.getLargeIcon().loadDrawable(context);decorated=drawable instanceof android.graphics.drawable.BitmapDrawable&&((android.graphics.drawable.BitmapDrawable)drawable).getBitmap().sameAs(photo);if(!decorated)SystemClock.sleep(100);}require(decorated,"Downloaded DP did not appear in the actual notification");require((n.flags&Notification.FLAG_ONLY_ALERT_ONCE)!=0,"DP refresh was not silent");
+  SystemClock.sleep(1200);args.put("body","Sticker");type.getMethod("show",JSONObject.class,boolean.class).invoke(alerts,args,true);n=waitNotification(manager,"Sticker");require((n.flags&Notification.FLAG_ONLY_ALERT_ONCE)==0,"Third message still suppresses sound");require(n.extras.getParcelableArray("android.messages").length==3,"Conversation history lost media labels");require(n.getSmallIcon().getResId()==context.getResources().getIdentifier("orbit_notification","drawable",context.getPackageName()),"Orbit small logo missing");
+  ui.executeShellCommand("cmd statusbar expand-notifications").close();SystemClock.sleep(700);var image=ui.takeScreenshot();if(image!=null){try(var out=new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null),"orbit-notification-210.png"))){image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}image.recycle();}ui.executeShellCommand("cmd statusbar collapse").close();
+  Method lock=activity.getClass().getDeclaredMethod("lock",boolean.class);lock.setAccessible(true);runOnMainSync(()->{try{lock.invoke(activity,false);}catch(Exception e){throw new RuntimeException(e);}});args.put("body","Private secret");type.getMethod("show",JSONObject.class,boolean.class).invoke(alerts,args,false);n=waitNotification(manager,"You have a new message.");require(!n.extras.toString().contains("Private secret"),"Locked preview leaked content");require(cacheType.getMethod("cached",String.class,String.class).invoke(cache,"synthetic-account",avatar)==null,"Lock retained private avatar cache");type.getMethod("clearAll").invoke(alerts);
+  result.putString("stream","PASS Smooth: hardware acceleration, native small-device policy, media labels, real downloaded DP in notification, silent avatar refresh, subsequent message alert flags, Orbit logo, bounded URL policy/cache and locked privacy.\n");finish(Activity.RESULT_OK,result);
+ }catch(Throwable e){result.putString("stream",android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}}
+ private Notification waitNotification(NotificationManager manager,String text)throws Exception{for(int i=0;i<100;i++){for(var row:manager.getActiveNotifications())if("orbit-room-smooth-210".equals(row.getTag())&&text.equals(String.valueOf(row.getNotification().extras.getCharSequence("android.text"))))return row.getNotification();SystemClock.sleep(100);}throw new AssertionError("Notification did not show "+text);}
+ private void waitJs(WebView view,String expression)throws Exception{for(int i=0;i<100;i++){try{if("true".equals(js(view,expression)))return;}catch(AssertionError e){if(!e.getMessage().contains("callback"))throw e;}SystemClock.sleep(200);}throw new AssertionError("Timed out: "+expression);}
+ private AccessibilityNodeInfo waitNode(UiAutomation ui,String kind,String name)throws Exception{for(int i=0;i<80;i++){var n=find(ui.getRootInActiveWindow(),kind,name);if(n!=null)return n;SystemClock.sleep(200);}throw new AssertionError("Missing control "+kind+" "+name);}
+ private AccessibilityNodeInfo find(AccessibilityNodeInfo node,String kind,String name){if(node==null)return null;if((kind==null||kind.contentEquals(node.getClassName()))&&(name==null||name.equals(String.valueOf(node.getText()))||name.equals(String.valueOf(node.getContentDescription()))))return node;for(int i=0;i<node.getChildCount();i++){var n=find(node.getChild(i),kind,name);if(n!=null)return n;}return null;}
+ private void tap(Rect bounds){long now=SystemClock.uptimeMillis();sendPointerSync(MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),0));sendPointerSync(MotionEvent.obtain(now,now+30,MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),0));}
+ private String js(WebView view,String expression)throws Exception{CountDownLatch done=new CountDownLatch(1);String[] result=new String[1];runOnMainSync(()->view.evaluateJavascript(expression,value->{result[0]=value;done.countDown();}));require(done.await(10,TimeUnit.SECONDS),"WebView callback timeout");return result[0];}
+ private void require(boolean value,String message){if(!value)throw new AssertionError(message);}
+}

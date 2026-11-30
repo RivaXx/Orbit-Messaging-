@@ -144,6 +144,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        notifications.close()
         richContent.clear()
         callHandler.removeCallbacks(expireCall)
         work.shutdownNow()
@@ -239,6 +240,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     @Volatile private var changingPin = false
 
     private fun lock(notify: Boolean = true) {
+        notifications.clearPrivateAvatars()
         unlocked = false
         stickerShare.cancel()
         (page as? OrbitComposerWebView)?.composerToken = null
@@ -259,6 +261,8 @@ class OrbitActivity : FlutterFragmentActivity() {
         openPendingNote()
         if (answerOnUnlock) incoming?.let { handleCallAction(it.id, "answer") }
     }
+
+    internal fun notificationPreviewAllowed()=unlocked&&!changingPin&&!isDestroyed
 
     private fun startPage(view: WebView) {
         pageStarted = true
@@ -615,6 +619,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
+            "renderProfile" -> {val manager=getSystemService(android.app.ActivityManager::class.java);val info=android.app.ActivityManager.MemoryInfo();manager.getMemoryInfo(info);JSONObject().put("lowRam",manager.isLowRamDevice).put("cores",Runtime.getRuntime().availableProcessors()).put("memoryMb",info.totalMem/1048576).put("heapMb",manager.memoryClass).put("accelerated",window.decorView.isHardwareAccelerated)}
             "clockSettings" -> { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))); true }
             "changePin" -> {
                 changingPin = true

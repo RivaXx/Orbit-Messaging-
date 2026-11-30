@@ -29,6 +29,12 @@ internal class OrbitNotifications(private val activity: Activity) {
     private val prefs = activity.getSharedPreferences("orbit-notification-permission", Activity.MODE_PRIVATE)
     private val threads = linkedMapOf<String, MutableList<Triple<String, Long, Person>>>()
     private var pendingAction: JSONObject? = null
+    private val avatars=OrbitNotificationAvatars()
+    private val revisions=mutableMapOf<String,Long>()
+    private var revision=0L
+    private val logo by lazy { android.graphics.BitmapFactory.decodeResource(activity.resources,R.mipmap.ic_launcher) }
+    fun clearPrivateAvatars(){avatars.clear();revisions.clear()}
+    fun close(){avatars.close()}
 
     private fun messageTap(room: String, account: String, action: String): PendingIntent {
         val key = "action-$room"
@@ -107,12 +113,14 @@ internal class OrbitNotifications(private val activity: Activity) {
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
             .setContentTitle(if (preview || kind == "test") args.optString("title", "Orbit").take(80) else "Orbit Messenger")
             .setContentText(if (preview || kind == "test") args.optString("body", defaultText).take(160) else defaultText)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setOnlyAlertOnce(true).setSilent(silent)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setOnlyAlertOnce(false).setSilent(silent)
             .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH).setContentIntent(tap)
         if (!silent && Build.VERSION.SDK_INT < 26) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
         if (kind == "message") {
             val name=if(preview)args.optString("title","Orbit").take(80) else "Orbit Messenger"
-            val icon=avatar(name)
+            val photo=if(preview)args.optString("avatar")else ""
+            val cached=avatars.cached(account,photo)
+            val icon=cached?:avatar(name)
             val sender=Person.Builder().setName(name).setKey(if(preview)args.optString("sender",room) else "Orbit").setIcon(IconCompat.createWithBitmap(icon)).build()
             val historyKey=account+":"+tag
             if(!preview)threads.remove(historyKey)
@@ -124,17 +132,28 @@ internal class OrbitNotifications(private val activity: Activity) {
             if(preview&&args.optBoolean("group"))style.setConversationTitle(args.optString("conversation","Group chat").take(80))
             for((text,at,author) in lines)style.addMessage(text,at,author)
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE).setGroup("orbit-messages")
-                .setLargeIcon(icon).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
+                .setLargeIcon(cached?:logo).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
             if(conversation)for((action,title)in listOf("reply" to "Reply","read" to "Mark as read","mute" to "Mute"))
                 builder.addAction(0,title,messageTap(room,account,action))
+            val version=++revision;revisions[tag]=version
+            while(revisions.size>32)revisions.remove(revisions.keys.first())
+            if(preview&&cached==null)avatars.request(account,photo){bitmap->
+                if(revisions[tag]!=version||(activity as? OrbitActivity)?.notificationPreviewAllowed()!=true||!enabled())return@request
+                for(i in lines.indices){val row=lines[i];if(row.third.key==sender.key)lines[i]=Triple(row.first,row.second,row.third.toBuilder().setIcon(IconCompat.createWithBitmap(bitmap)).build())}
+                val updated=NotificationCompat.MessagingStyle(Person.Builder().setName("You").build()).setGroupConversation(args.optBoolean("group"))
+                if(args.optBoolean("group"))updated.setConversationTitle(args.optString("conversation","Group chat").take(80))
+                for((text,at,author)in lines)updated.addMessage(text,at,author)
+                // An avatar arriving later is a visual update, never a second alert.
+                runCatching{manager.notify(tag,0,builder.setStyle(updated).setLargeIcon(bitmap).setOnlyAlertOnce(true).setSilent(true).build())}
+            }
         }
         if (kind == "call") builder.setCategory(NotificationCompat.CATEGORY_CALL).setTimeoutAfter(45000)
         try { manager.notify(tag, 0, builder.build()) } catch (_: SecurityException) { return false }
         return true
     }
 
-    fun clear(tag: String) {manager.cancel(tag, 0);threads.keys.filter{it.endsWith(":"+tag)}.toList().forEach{threads.remove(it)};if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
-    fun clearAll() {threads.clear();pendingAction=null;manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
+    fun clear(tag: String) {revisions.remove(tag);manager.cancel(tag, 0);threads.keys.filter{it.endsWith(":"+tag)}.toList().forEach{threads.remove(it)};if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
+    fun clearAll() {threads.clear();pendingAction=null;clearPrivateAvatars();manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
 
     fun incomingCall(id: String, caller: String, token: String, silent: Boolean, remaining: Long) {
         if (!enabled()) return

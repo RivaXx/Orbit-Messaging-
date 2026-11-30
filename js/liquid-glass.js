@@ -19,7 +19,8 @@
   const enabled = preference('orbit_pref_glass_enabled', 1) !== 0;
   try { quality = localStorage.getItem('orbit_pref_glass_quality') || (window.OrbitDevice ? 'fast' : 'balanced'); } catch (_) {}
   if (!['balanced','full','fast'].includes(quality)) quality = 'balanced';
-  const refract = canRefract && quality !== 'fast';
+  const requested=quality;quality=window.OrbitRender?.effective(quality)||quality;
+  const refract = canRefract && quality === 'full';
   intensity = Math.max(0, Math.min(100, preference('orbit_pref_refraction', 55) || 0));
   speed = Math.max(0, Math.min(100, preference('orbit_pref_glass_speed', 50) || 0));
   const saturation = Math.max(0, Math.min(200, preference('orbit_pref_glass_saturation', 155) || 0));
@@ -28,11 +29,13 @@
   const tint = Math.max(0, Math.min(100, preference('orbit_pref_opacity', 50) || 0));
   const root = document.documentElement;
   root.style.setProperty('--liquid-refraction-filter', intensity && refract ? 'url("#orbit-water-refraction")' : '');
-  root.style.setProperty('--liquid-surface-blur', `${intensity && refract ? blur / 3 : Math.min(blur, quality === 'fast' ? 6 : 45)}px`);
+  const boundedBlur=Math.min(blur,quality==='fast'?3:quality==='balanced'?8:12);
+  root.style.setProperty('--liquid-surface-blur', `${boundedBlur}px`);
   root.style.setProperty('--liquid-tint-alpha', String(tint / 100));
   root.style.setProperty('--liquid-highlight-alpha', String(highlight / 100));
   root.style.setProperty('--liquid-saturation', `${saturation}%`);
-  root.style.setProperty('--liquid-backdrop', `${intensity && refract ? 'url("#orbit-water-refraction") ' : ''}blur(${intensity && refract ? blur / 3 : Math.min(blur, quality === 'fast' ? 6 : 45)}px) saturate(${saturation}%)`);
+  root.style.setProperty('--liquid-backdrop', quality==='fast'?'none':`blur(${boundedBlur}px) saturate(${Math.min(saturation,170)}%)`);
+  root.style.setProperty('--liquid-preview-backdrop', quality==='fast'?'none':`${intensity && refract ? 'url("#orbit-water-refraction") ' : ''}blur(${boundedBlur}px) saturate(${saturation}%)`);
   if (lastScale !== intensity * 0.75) { lastScale = intensity * 0.75; displacement.setAttribute('scale', String(lastScale)); }
   document.body.classList.toggle('orbit-glass-enabled', enabled);
   document.body.classList.toggle('orbit-water-glass', enabled && intensity > 0 && refract);
@@ -42,13 +45,14 @@
   const toggle = document.getElementById('glass-enabled');
   if (toggle) toggle.checked = enabled;
   const qualityInput = document.getElementById('glass-quality');
-  if (qualityInput) qualityInput.value = quality;
+  if (qualityInput) qualityInput.value = requested;
+  const status=document.getElementById('glass-render-status');if(status)status.textContent=requested!==quality?'Lighter rendering is active to keep this device responsive. Your appearance choices are saved.':'Glass is shared by the main panels. Animated refraction runs only in this preview.';
   for (const [name, value] of Object.entries({speed, saturation, highlight})) {
    const input = document.getElementById(`glass-${name}`), label = document.getElementById(`glass-${name}-value`);
    if (input) input.value = String(value);
    if (label) label.textContent = name === 'speed' && value === 0 ? 'Still' : `${value}%`;
   }
-  if (!enabled || !intensity || !speed || reduced.matches || quality !== 'full') { cancelAnimationFrame(frame); frame = 0; }
+  if (!enabled || !intensity || !speed || reduced.matches || quality !== 'full' || window.OrbitRender?.state.background) { cancelAnimationFrame(frame); frame = 0; }
  }
  function animate(now) {
   frame = 0;
@@ -60,7 +64,8 @@
   }
   if (now < until) frame = requestAnimationFrame(animate);
  }
- function wake() {
+ function wake(event) {
+  if(!event?.target?.closest?.('.orbit-liquid-preview-lens')||!document.getElementById('modal-settings')?.classList.contains('active'))return;
   if (document.hidden || reduced.matches || !intensity || !speed || !canRefract || quality !== 'full' || scrolling || !document.body.classList.contains('orbit-glass-enabled')) return;
   until = performance.now() + 350;
   if (!frame) frame = requestAnimationFrame(animate);
@@ -96,38 +101,11 @@
  refresh();
 })();
 
-/* Damped spring motion with pointer capture and reduced-motion support. */
+// CSS handles button press feedback; no per-button spring loops or pointer capture.
 (() => {
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- document.querySelectorAll('.chat-circle-action-btn,.chat-nav-bar .glass-icon-btn').forEach(el=>{
-  let x=0,y=0,scale=1,vx=0,vy=0,vs=0,tx=0,ty=0,ts=1,frame=0,last=0,origin=null;
-  function step(now){const dt=Math.min((now-last)/1000||1/60,.032);last=now;
-   vx+=(220*(tx-x)-24*vx)*dt;vy+=(220*(ty-y)-24*vy)*dt;vs+=(260*(ts-scale)-22*vs)*dt;
-   x+=vx*dt;y+=vy*dt;scale+=vs*dt;
-   el.style.setProperty('--spring-x',x+'px');el.style.setProperty('--spring-y',y+'px');el.style.setProperty('--spring-scale',scale);
-   if(Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(scale-ts)+Math.abs(vx)+Math.abs(vy)+Math.abs(vs)>.002)frame=requestAnimationFrame(step);else{frame=0;last=0;}
-  }
-  function run(){if(!frame)frame=requestAnimationFrame(step);}
-  el.classList.add('spring-control');
-  el.addEventListener('pointerdown',e=>{if(reduced.matches||e.button!==0)return;origin=[e.clientX,e.clientY];ts=.9;el.setPointerCapture(e.pointerId);run();});
-  el.addEventListener('pointermove',e=>{if(!origin)return;tx=Math.max(-5,Math.min(5,(e.clientX-origin[0])*.16));ty=Math.max(-5,Math.min(5,(e.clientY-origin[1])*.16));run();});
-  function release(){origin=null;tx=ty=0;ts=1;run();}
-  ['pointerup','pointercancel','lostpointercapture'].forEach(type=>el.addEventListener(type,release));
- });
- // Measure chrome so messages scroll beneath the frost without hiding the newest message.
- const screen=document.getElementById('screen-chat'),feed=document.getElementById('chat-feed');
- if(screen&&feed){
-  const header=screen.querySelector('.chat-nav-bar'),composer=screen.querySelector('.chat-input-bar');
-  const measure=()=>{if(header?.offsetHeight)screen.style.setProperty('--chrome-top',header.offsetHeight+'px');if(composer?.offsetHeight)screen.style.setProperty('--chrome-bottom',composer.offsetHeight+'px');};
-  if(window.ResizeObserver){const observer=new ResizeObserver(measure);if(header)observer.observe(header);if(composer)observer.observe(composer);}measure();
-  let energy=0,velocity=0,target=0,frame=0,last=0,lastScroll=feed.scrollTop,lastEvent=performance.now();
-  function settle(now){const dt=Math.min((now-last)/1000||1/60,.032);last=now;if(now-lastEvent>80)target=0;
-   velocity+=(125*(target-energy)-23*velocity)*dt;energy+=velocity*dt;
-   screen.style.setProperty('--glass-energy',Math.max(0,Math.min(1,energy)).toFixed(3));
-   if(Math.abs(energy-target)+Math.abs(velocity)>.003)frame=requestAnimationFrame(settle);else{frame=0;last=0;}
-  }
-  feed.addEventListener('scroll',()=>{const now=performance.now(),delta=Math.abs(feed.scrollTop-lastScroll);lastScroll=feed.scrollTop;
-   if(reduced.matches||!document.body.classList.contains('orbit-glass-full'))return;target=Math.min(1,delta/Math.max(16,now-lastEvent)/2);lastEvent=now;if(!frame)frame=requestAnimationFrame(settle);
-  },{passive:true});
- }
+ document.querySelectorAll('.chat-circle-action-btn,.chat-nav-bar .glass-icon-btn').forEach(el=>el.classList.add('spring-control'));
+ const screen=document.getElementById('screen-chat');if(!screen)return;
+ const header=screen.querySelector('.chat-nav-bar'),composer=screen.querySelector('.chat-input-bar');let top=0,bottom=0;
+ const measure=()=>{const h=header?.offsetHeight||0,b=composer?.offsetHeight||0;if(h&&h!==top){top=h;screen.style.setProperty('--chrome-top',h+'px');}if(b&&b!==bottom){bottom=b;screen.style.setProperty('--chrome-bottom',b+'px');}};
+ if(window.ResizeObserver){const observer=new ResizeObserver(measure);if(header)observer.observe(header);if(composer)observer.observe(composer);}measure();
 })();

@@ -1098,13 +1098,15 @@ async function requestNotificationPermission() {
 }
 
 async function showNativeOrbitNotification(title, body, roomId, msgId, senderId='') {
+    const room=typeof allRoomsMap!=='undefined'?allRoomsMap.get(roomId):null;
+    const photo=senderId?((typeof globalUsersMap!=='undefined'?globalUsersMap.get(senderId)?.dp_url:'')||(room?.is_direct?room.dp_url:'')):'';
+    const avatar=photo?formatMediaUrl(photo):'';
     if (window.OrbitDevice) {
         if(!notificationPreference('orbit_device_notifications',true))return false;
         const kind=String(msgId||'').startsWith('test-')?'test':'message';
-        const room=typeof allRoomsMap!=='undefined'?allRoomsMap.get(roomId):null;
         const group=!!room&&!room.is_direct&&!String(roomId).startsWith('dm_')&&!String(roomId).startsWith('self_');
         return OrbitDevice('showNotification',{kind,tag:`orbit-${msgId||roomId||'message'}`.slice(0,100),title,room:roomId||'',account:currentUser?.id||'',
-            sender:senderId,group,conversation:group?room.name||'Group chat':'',
+            sender:senderId,group,conversation:group?room.name||'Group chat':'',avatar,
             body,preview:notificationPreference('orbit_notification_previews',true),
             silent:!notificationPreference('orbit_notification_sound',true)||!!_activeCallId}).catch(()=>false);
     }
@@ -1113,8 +1115,8 @@ async function showNativeOrbitNotification(title, body, roomId, msgId, senderId=
     const showPreview = notificationPreference('orbit_notification_previews', true);
     const options = {
         body: showPreview ? body : 'You have a new message.',
-        icon: new URL('./orbit-icon.svg', location.href).href,
-        badge: new URL('./orbit-icon.svg', location.href).href,
+        icon: showPreview&&avatar?avatar:new URL('./assets/brand/orbit.png', location.href).href,
+        badge: new URL('./assets/brand/badge.png', location.href).href,
         tag: msgId ? `orbit-message-${msgId}` : `orbit-room-${roomId || 'chat'}`,
         renotify: false,
         silent: !notificationPreference('orbit_notification_sound',true) || !!_activeCallId || !document.hidden,
@@ -1232,7 +1234,7 @@ function triggerMessageNotification(msg) {
     updateTabUnreadBadges();
     {
         const sender = msg.username || 'New message';
-        const body = msg._e2ee_locked||msg._e2ee_error?'You have a new encrypted message.':msg.text || (msg.attachments?.length ? 'Sent an attachment' : 'You have a new message');
+        const body = window.OrbitNotificationContent?.preview(msg)||(msg._e2ee_locked||msg._e2ee_error?'You have a new encrypted message.':msg.text || (msg.attachments?.length ? 'Sent an attachment' : 'You have a new message'));
         if (hidden || !document.hasFocus()) showNativeOrbitNotification(sender, body, msg.room, msg.id,msg.sender_id);
     }
 }

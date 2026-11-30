@@ -639,7 +639,7 @@ function updateLiquidPodThumb(tabKey) {
             liquidPodSpring.width = liquidPodSpring.targetWidth;
             liquidPodSpring.initialized = true;
         }
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.body?.classList.contains('orbit-device-low') || document.body?.classList.contains('orbit-battery-saver')) {
             liquidPodSpring.x = liquidPodSpring.targetX;
             liquidPodSpring.width = liquidPodSpring.targetWidth;
             liquidPodSpring.vx = liquidPodSpring.vw = 0;

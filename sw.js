@@ -1,7 +1,14 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-1.10.0-reliability';
+const CACHE_NAME = 'orbit-1.11.0-smooth';
 const PRECACHE_URLS = [
+    "./smooth-ui.css?v=orbit-1.11.0",
+    "./weather-companion.css?v=orbit-1.11.0",
+    "./js/render-policy.js?v=orbit-1.11.0",
+    "./js/notification-content.js?v=orbit-1.11.0",
+    "./js/weather-companion.js?v=orbit-1.11.0",
+    "./assets/brand/orbit.png",
+    "./assets/brand/badge.png",
     "./experience.css?v=experience-190",
     "./js/orbit-release.js?v=experience-190",
     "./js/emoji-art.js?v=experience-190",
@@ -185,7 +192,7 @@ const PRECACHE_URLS = [
     "./js/actions/media-preview.js?v=orbit-1.7.2",
     "./js/actions/file-viewer.js?v=orbit-1.7.3",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
-    "./js/actions/chat-extras.js?v=orbit-1.10.0",
+    "./js/actions/chat-extras.js?v=orbit-1.11.0",
     "./js/messaging-notifications.js?v=orbit-1.6.0",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=orbit-1.6.0",
@@ -200,7 +207,7 @@ const PRECACHE_URLS = [
     "./js/tools.js?v=orbit-1.10.0",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=orbit-1.6.0",
-    "./js/ui/ui-navigation.js?v=orbit-1.10.0",
+    "./js/ui/ui-navigation.js?v=orbit-1.11.0",
     "./js/ui/ui-modals.js?v=experience-190",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
     "./js/ui.js?v=orbit-1.6.0",
@@ -208,12 +215,12 @@ const PRECACHE_URLS = [
     "./js/orbit-media-editor.js?v=experience-190",
     "./js/orbit-private-photos.js?v=orbit-1.6.0",
     "./js/orbit-banner-weather.js?v=orbit-1.6.0",
-    "./js/liquid-glass.js?v=orbit-1.6.0",
+    "./js/liquid-glass.js?v=orbit-1.11.0",
     "./js/messaging-experience.js?v=orbit-1.6.0",
-    "./js/clock-reliable.js?v=orbit-1.10.0",
+    "./js/clock-reliable.js?v=orbit-1.11.0",
     "./js/notification-actions.js?v=orbit-1.10.0",
     "./js/call-experience.js?v=orbit-1.6.0",
-    "./js/orbit-interface.js?v=experience-190"
+    "./js/orbit-interface.js?v=orbit-1.11.0"
 ];
 
 self.addEventListener('install', event => {
@@ -257,14 +264,15 @@ self.addEventListener('fetch', event => {
     const navigation = local && (request.mode === 'navigate' || url.pathname.endsWith('.html'));
     const entryPath=new URL('./',self.registration?.scope||self.location.origin+'/').pathname;
     const appEntry=navigation&&(url.pathname===entryPath||url.pathname===entryPath+'index.html');
-    const shellAsset = local && /\.(m?js|css|json|svg|woff2?)$/i.test(url.pathname);
+    const staticArt = local && /^assets\/(brand|emoji|picker|weather)\/[^/]+\.(png|webp|gif|svg)$/i.test(url.pathname.slice(entryPath.length));
+    const shellAsset = local && (/\.(m?js|css|json|svg|woff2?)$/i.test(url.pathname) || staticArt);
     const library = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname);
     if (!navigation && !shellAsset && !library) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(request) || (appEntry ? await cache.match('./index.html') : null);
+        const cached = await cache.match(request) || (staticArt ? await cache.match(url.pathname) : null) || (appEntry ? await cache.match('./index.html') : null);
         // Release-tagged assets are immutable until the next worker version.
-        if(cached && shellAsset && url.searchParams.has("v"))return cached;
+        if(cached && shellAsset && (url.searchParams.has("v") || staticArt))return cached;
         const network = fetch(request).then(response => {
             if (response.ok || response.type === 'opaque') {
                 event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
@@ -309,7 +317,7 @@ self.addEventListener('push', event => {
   const previews=preferences.previews!==false&&!states.some(state=>state.previews===false),silent=!!data.ended||(isCall?preferences.callSilent:preferences.messageSilent)||states.some(state=>state.silent===true);
   await self.registration.showNotification(previews?(data.title||'Orbit Messenger'):'Orbit Messenger',{
    body:isCall?(data.ended?(data.body||'Voice call ended'):'Incoming voice call · Open Orbit to answer'):previews?(data.body||'You have a new message'):'You have a new message',
-   icon:'./orbit-icon.svg',badge:'./orbit-icon.svg',tag,renotify:false,requireInteraction:isCall&&!data.ended,
+   icon:'./assets/brand/orbit.png',badge:'./assets/brand/badge.png',tag,renotify:false,requireInteraction:isCall&&!data.ended,
    silent,vibrate:silent?[]:isCall?[300,150,300,150,300]:[150,80,150],timestamp:Number(data.timestamp)||Date.now(),
    data:{url:self.registration.scope,roomId:data.roomId||null,msgId:isCall?null:(data.msgId||null),callId,noteId:data.noteId||null,ended:!!data.ended,timestamp:data.timestamp||Date.now()},
    actions:[{action:'open',title:isCall?'View call':data.noteId?'Open note':'Open chat'},{action:'dismiss',title:'Dismiss alert'}]

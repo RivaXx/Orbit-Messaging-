@@ -3,7 +3,7 @@
  const native=()=>!!window.OrbitDevice;
  const mono=()=>performance.now();
  let watch={running:false,elapsed:0,laps:[]},timer={running:false,paused:false,remaining:300000,duration:300000,finished:false};
- let alarmLane=Promise.resolve(),refreshTask=null;
+ let alarmLane=Promise.resolve(),refreshTask=null,refreshRetry=0,refreshFailures=0;
  let watchAnchor=mono(),timerAnchor=mono(),frame=0,busy=false,generation=0,ready=false,lastPaint=0,expiry=0;
  const el=id=>document.getElementById(id);
  const finite=(n,fallback=0)=>Number.isFinite(Number(n))?Math.max(0,Number(n)):fallback;
@@ -18,9 +18,9 @@
   const status=el('orbit-clock-readiness');if(status){status.textContent=!state.notifications?'Allow clock notifications and alarm controls':state.exact?'Android alarms ready · rings with the app closed':'Allow exact alarms for reliable timing';status.classList.toggle('needs-permission',!state.exact||!state.notifications);}
   save();paint(true);run();
  }
- async function request(method,args={}){if(busy)return null;busy=true;paint(true);try{return await OrbitDevice(method,args);}catch(error){showToast(error.message||'Clock action could not be saved.','error');return null;}finally{busy=false;paint(true);}}
+ async function request(method,args={},quiet=false){if(busy)return null;busy=true;paint(true);try{return await OrbitDevice(method,args);}catch(error){if(!quiet)showToast(error.message||'Clock action could not be saved.','error');return null;}finally{busy=false;paint(true);}}
  function syncAlarms(){if(!native())return Promise.resolve();alarmLane=alarmLane.catch(()=>{}).then(async()=>{const epoch=++generation;try{const state=await OrbitDevice('clockSync',{alarms:userAlarms});if(state&&epoch===generation)apply(state);}catch(error){showToast(error.message||'Alarm scheduling failed.','error');}});return alarmLane;}
- async function refresh(){if(!native()){paint(true);run();return;}if(refreshTask)return refreshTask;refreshTask=(async()=>{const epoch=++generation;const state=await request('clockState');if(!state||epoch!==generation)return;if(!state.configured){ready=true;await syncAlarms();}else{ready=true;apply(state);}})();try{await refreshTask;}finally{refreshTask=null;}}
+ async function refresh(){if(!native()){paint(true);run();return;}if(refreshTask)return refreshTask;refreshTask=(async()=>{const epoch=++generation;const state=await request('clockState',{},true);if(!state){if(++refreshFailures<=1){clearTimeout(refreshRetry);refreshRetry=setTimeout(()=>{if(!document.hidden&&!window.OrbitAndroidBackground)void refresh();},1200);}return;}if(epoch!==generation)return;refreshFailures=0;clearTimeout(refreshRetry);if(!state.configured){ready=true;await syncAlarms();}else{ready=true;apply(state);}})();try{await refreshTask;}finally{refreshTask=null;}}
  const oldSave=saveNewAlarm,oldToggle=toggleAlarm,oldDelete=deleteAlarm,oldTrigger=checkTriggerAlarms;
  window.saveNewAlarm=function(){oldSave();if(el('modal-add-alarm')?.classList.contains('active'))return;void syncAlarms();};
  window.toggleAlarm=function(id,on){oldToggle(id,on);void syncAlarms();};window.deleteAlarm=function(id,event){oldDelete(id,event);void syncAlarms();};
