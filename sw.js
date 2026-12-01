@@ -1,9 +1,9 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-activity-notes-230';
+const CACHE_NAME = 'orbit-firebase-240';
 const PRECACHE_URLS = [
     "./activity.css?v=activity-230",
-    "./js/orbit-activity.js?v=activity-230",
+    "./js/orbit-activity.js?v=firebase-240",
     "./js/orbit-note-sharing.js?v=notes-fullscreen-220",
     "./smooth-ui.css?v=orbit-1.11.0",
     "./weather-companion.css?v=orbit-1.11.0",
@@ -138,7 +138,7 @@ const PRECACHE_URLS = [
     "./assets/picker/sparkle.gif",
     "./assets/picker/wave.gif",
     "./orbit-mobile.css?v=orbit-1.6.0",
-    "./js/orbit-device.js?v=notes-fullscreen-220",
+    "./js/orbit-device.js?v=firebase-240",
     "./js/orbit-stickers.js?v=orbit-1.6.0",
     "./assets/orbit-invite-qr.png",
     "./assets/weather/orbit-valley.webp",
@@ -195,8 +195,8 @@ const PRECACHE_URLS = [
     "./js/actions/media-preview.js?v=orbit-1.7.2",
     "./js/actions/file-viewer.js?v=orbit-1.7.3",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
-    "./js/actions/chat-extras.js?v=activity-230",
-    "./js/messaging-notifications.js?v=orbit-1.6.0",
+    "./js/actions/chat-extras.js?v=firebase-240",
+    "./js/messaging-notifications.js?v=firebase-240",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=orbit-1.6.0",
     "./js/chat-share.js?v=orbit-1.6.0",

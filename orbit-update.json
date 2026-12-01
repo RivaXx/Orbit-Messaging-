@@ -1,18 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.13.0",
-  "versionCode": 230,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.13.0/Orbit-Messenger-v1.13.0.apk",
-  "summary": "Notification inbox, friend-request fixes and redesigned Notes",
+  "versionName": "1.14.0",
+  "versionCode": 240,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.14.0/Orbit-Messenger-v1.14.0.apk",
+  "summary": "Firebase background notifications for Android",
   "changes": [
-    "New notification inbox with unread counts, message/reaction/friend/alert filters and person search",
-    "Fixed the username/email friend form and checked Accept/Decline results; duplicate requests are handled on the server",
-    "Remove friends with activity notices for both accounts and fresh friend lists",
-    "Send short personal alerts by username, with blocking, retry protection and sending limits",
-    "Modern Notes cards, collection counts, quick grid/list controls and larger touch targets",
-    "Fixed filter reset, template creation, contextual New template and notes hidden by an active search",
-    "Notification taps open the authenticated inbox; locked previews keep personal activity private",
-    "Android live alerts require Orbit to stay connected; missed activity is available when reopening"
+    "Native Firebase notifications can arrive after Android closes Orbit",
+    "Branded Android message alerts with guarded Reply, Mark as read and Mute actions",
+    "Friend requests, reactions and personal alerts open the notification inbox",
+    "Account-bound device registration, immediate local sign-out protection and duplicate prevention",
+    "Notification settings show Firebase connection and retry status",
+    "Locked background alerts hide private message text; existing browser notifications remain supported",
+    "Install this APK, open Orbit and allow notifications to activate Firebase delivery"
   ],
-  "sha256": "18578289685ca607d604eb5c1916c45eb0fc834474a185ac53997cfebb248c72"
+  "sha256": "045c721b4e4edad3b72288d11145483b4bf3c32fd8897011812b2fa33fbeb5ba"
 }

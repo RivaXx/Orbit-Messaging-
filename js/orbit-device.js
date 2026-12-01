@@ -18,7 +18,7 @@
         const timer = setTimeout(() => {
             waiting.delete(id);
             reject(new Error('Android did not respond. Try again.'));
-        }, method==='requestNotifications'?120000:method==='checkUpdate'?45000:10000);
+        }, method==='requestNotifications'?120000:method==='checkUpdate'?45000:method==='pushRegistration'?25000:10000);
         waiting.set(id, {resolve, reject, timer});
         bridge.postMessage(JSON.stringify({id, method, args}));
     });

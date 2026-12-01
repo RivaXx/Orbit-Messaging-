@@ -1,10 +1,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{stripTypeScriptTypes}=require('node:module');
-function fixture(kind='call'){
+function fixture(kind='call',options={}){
  const now=new Date().toISOString(),id='11111111-1111-4111-8111-111111111111',event={id,kind,source_id:kind==='note'?'19':id,user_id:'callee',version:now},sent=[],writes=[];let handler,attempts=0,transient=false,allow=true;
  const rows={orbit_calls:{id,room:'room',caller_id:'caller',callee_id:'callee',caller_name:'Alex',state:'ringing',created_at:now},messages:{id,room:'room',sender_id:'caller',username:'Alex',type:'text',created_at:now},orbit_notification_deliveries:[],secure_notes:{id:'19',user_id:'callee',title:'Secret note',reminder_at:now},orbit_push_subscriptions:[{endpoint:'https://fcm.googleapis.com/test',subscription:{endpoint:'https://fcm.googleapis.com/test'},previews:true,muted_rooms:[]}]};
  const db={rpc:async(name)=>({data:name==='orbit_claim_notification'?[event]:name==='orbit_push_call_recipient'?(allow?[{user_id:'callee'}]:[]):name==='orbit_pair_blocked'?false:[{user_id:'callee'}]}),from(table){const q={select(){return q;},eq(){return q;},in(){return q;},single:async()=>({data:rows[table]}),maybeSingle:async()=>({data:rows[table]}),upsert(patch){writes.push({table,patch});return q;},update(patch){writes.push({table,patch});return q;},delete(){return q;},then(resolve){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve);}};return q;}};
  let src=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/orbit-message-push/index.ts'),'utf8').replace(/^import .*;\r?\n/gm,'');src=stripTypeScriptTypes(src,{mode:'transform'});
- const c=vm.createContext({console,Date,JSON,URL,Request,Response,setTimeout:fn=>{fn();return 1;},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
+ const c=vm.createContext({console,Date,JSON,URL,Request,Response,URLSearchParams,TextEncoder,Uint8Array,AbortSignal,atob,btoa,crypto:require('node:crypto').webcrypto,fetch:options.fetch,setTimeout:fn=>{fn();return 1;},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':options.env?.[key]??'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
  const request=(body,secret='secret')=>handler(new Request('https://edge.example',{method:'POST',headers:{'x-orbit-webhook-secret':secret,'Content-Type':'application/json'},body:JSON.stringify(body)}));
  return {request,event,id,rows,sent,writes,setTransient:v=>transient=v,setAllowed:v=>allow=v};
 }
@@ -37,4 +37,34 @@ test('activity push routes to inbox, masks private text and skips read or resolv
  const g=fixture('activity');g.rows.orbit_activity={...f.rows.orbit_activity,kind:'alert',body:'Private alert'};g.rows.user_presence={display_name:'Alex'};g.rows.orbit_push_subscriptions[0].previews=false;await g.request({eventId:g.id});assert.equal(g.sent[0].body.body,'New Orbit activity');
  const h=fixture('activity');h.rows.orbit_activity={...f.rows.orbit_activity,target:{resolved:true}};await h.request({eventId:h.id});assert.equal(h.sent.length,0);
  const i=fixture('activity');i.rows.orbit_activity={...f.rows.orbit_activity,read_at:new Date().toISOString()};await i.request({eventId:i.id});assert.equal(i.sent.length,0);
+});
+
+async function androidFixture(kind='message',failures=[]){
+ const {privateKey}=require('node:crypto').generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
+ const config={private_key:privateKey,private_key_id:'test-key',client_email:'push@example.test',project_id:'orbit-test'};
+ const calls=[],env={ORBIT_FCM_PROJECT_ID:'orbit-test',ORBIT_FCM_SERVICE_ACCOUNT_BASE64:Buffer.from(JSON.stringify(config)).toString('base64')};
+ const f=fixture(kind,{env,fetch:async(url,options)=>{
+  calls.push({url,body:String(options.body)});
+  if(url.includes('oauth2'))return Response.json({access_token:'test-access',expires_in:3600});
+  const error=failures.shift();return error?Response.json({error},{status:error.code}):Response.json({name:'projects/orbit-test/messages/test'});
+ }});
+ f.rows.orbit_android_push_devices=[{installation_id:'22222222-2222-4222-8222-222222222222',binding:'33333333-3333-4333-8333-333333333333',user_id:'callee',token:'fcm-test-device',updated_at:new Date().toISOString(),muted_rooms:[]}];
+ return {...f,calls};
+}
+test('native data push hides content, signs OAuth, records independent delivery and retries without duplicating browser push',async()=>{
+ const f=await androidFixture();await f.request({eventId:f.id});
+ const calls=f.calls.filter(c=>c.url.includes('fcm.googleapis'));assert.equal(calls.length,1);
+ const payload=JSON.parse(calls[0].body);assert.equal(payload.message.notification,undefined);assert.equal(payload.message.data.kind,'message');assert.equal(payload.message.data.account,'callee');assert.equal(payload.message.android.priority,'high');
+ assert.ok(!calls[0].body.includes('Alex'));assert.ok(!calls[0].body.includes('private_key'));assert.ok(!calls[0].body.includes('test-access'));
+ const receipt=f.writes.find(w=>w.table==='orbit_notification_deliveries'&&w.patch.endpoint.startsWith('android:'));assert.ok(receipt);
+ f.rows.orbit_notification_deliveries=[{endpoint:receipt.patch.endpoint},{endpoint:f.rows.orbit_push_subscriptions[0].endpoint}];await f.request({eventId:f.id});assert.equal(f.calls.filter(c=>c.url.includes('fcm.googleapis')).length,1);assert.equal(f.sent.length,1);
+});
+test('native push respects mute and revokes only a confirmed unregistered token; transient failures stay retryable',async()=>{
+ const f=await androidFixture();f.rows.orbit_android_push_devices[0].muted_rooms=['room'];await f.request({eventId:f.id});assert.equal(f.calls.length,0);
+ const g=await androidFixture('message',[{code:404,details:[{'@type':'type.googleapis.com/google.firebase.fcm.v1.FcmError',errorCode:'UNREGISTERED'}]}]);await g.request({eventId:g.id});assert.ok(g.writes.some(w=>w.patch.sent_at));
+ const h=await androidFixture('message',[{code:503},{code:503}]);const response=await h.request({eventId:h.id});assert.equal((await response.json()).failed,1);assert.ok(!h.writes.some(w=>w.table==='orbit_notification_outbox'&&w.patch.sent_at));
+});
+test('native transport works independently of VAPID configuration and activity routes to inbox',async()=>{
+ const f=await androidFixture('activity');f.rows.orbit_push_subscriptions=[];f.rows.orbit_activity={id:f.id,user_id:'callee',kind:'alert',body:'Personal information',created_at:new Date().toISOString(),target:{}};
+ await f.request({eventId:f.id});const payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);assert.equal(payload.message.data.kind,'activity');assert.ok(!JSON.stringify(payload).includes('Personal information'));
 });

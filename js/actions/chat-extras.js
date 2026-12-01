@@ -972,9 +972,10 @@ function updateNotificationSettingsUI() {
         OrbitDevice('notificationStatus').then(allowed=>{
             const enabled=allowed && notificationPreference('orbit_device_notifications',true);
             if(device)device.checked=enabled;
-            status.textContent=enabled?'Android notifications are allowed. Live alerts require Orbit to stay connected. Background alerts after Android closes Orbit are not yet available.':'Allow Android notifications to receive alerts while Orbit is connected.';
-            enableButton.textContent=enabled?'Android alerts enabled':'Allow Android notifications';
-            enableButton.disabled=enabled;
+            status.textContent=enabled?(typeof orbitPushStatus!=='undefined'&&orbitPushStatus?orbitPushStatus:'Android permission allowed. Connect Firebase background alerts below.'):'Allow Android notifications to receive Orbit alerts.';
+            const connected=enabled&&typeof orbitPushStatus!=='undefined'&&orbitPushStatus.startsWith('Background notifications connected');
+            enableButton.textContent=connected?'Reconnect background alerts':enabled?'Connect background alerts':'Allow Android notifications';
+            enableButton.disabled=false;
         }).catch(()=>{});
         return;
     }
@@ -1063,7 +1064,7 @@ async function requestNotificationPermission() {
             localStorage.setItem('orbit_device_notifications','true');
             const allowed=await OrbitDevice('requestNotifications');
             updateNotificationSettingsUI();
-            if(allowed)showToast('Android notification permission allowed.','info');
+            if(allowed){await enableOrbitBackgroundPush(true);showToast(orbitPushStatus||'Android notification permission allowed.','info');}
             return allowed;
         } catch(error) {showToast(error.message,'error');return false;}
     }
@@ -1105,7 +1106,7 @@ async function showNativeOrbitNotification(title, body, roomId, msgId, senderId=
         if(!notificationPreference('orbit_device_notifications',true))return false;
         const kind=String(msgId||'').startsWith('test-')?'test':'message';
         const group=!!room&&!room.is_direct&&!String(roomId).startsWith('dm_')&&!String(roomId).startsWith('self_');
-        return OrbitDevice('showNotification',{kind,tag:`orbit-${msgId||roomId||'message'}`.slice(0,100),title,room:roomId||'',account:currentUser?.id||'',
+        return OrbitDevice('showNotification',{kind,tag:`orbit-message-${msgId||roomId||'message'}`.slice(0,100),title,room:roomId||'',account:currentUser?.id||'',
             sender:senderId,group,conversation:group?room.name||'Group chat':'',avatar,
             body,preview:notificationPreference('orbit_notification_previews',true),
             silent:!notificationPreference('orbit_notification_sound',true)||!!_activeCallId}).catch(()=>false);

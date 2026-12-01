@@ -65,7 +65,7 @@ function enableOrbitBackgroundPush(prompt=false){
     orbitPushConnectPromise=pending;return pending;
 }
 async function orbitConnectBackgroundPush(prompt = false) {
-    if(window.OrbitDevice){updateNotificationSettingsUI();return false;}
+    if(window.OrbitDevice)return orbitConnectAndroidPush();
     if (!currentUser || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return false;
     const owner = currentUser.id,epoch=orbitPushEpoch;
     try {
@@ -92,7 +92,17 @@ async function orbitConnectBackgroundPush(prompt = false) {
 }
 async function disableOrbitBackgroundPush() {
     orbitPushEpoch++;
-    if(window.OrbitDevice){await OrbitDevice('clearNotifications').catch(()=>{});return true;}
+    if(window.OrbitDevice){
+        // Disable locally first: old-account pushes are rejected even offline.
+        let previous;try{previous=await OrbitDevice('pushDisable');}catch(error){
+            if(!/Unknown|Unsupported|not supported|not implemented/i.test(error.message))return false;
+            await OrbitDevice('clearNotifications').catch(()=>{});return true;
+        }
+        if(previous?.installation&&previous.account===currentUser?.id&&navigator.onLine){
+            try{const client=await ensureSupabase();await orbitAwaitPushQuery(client.rpc('orbit_unregister_android_push',{p_installation:previous.installation,p_proof:previous.proof,p_revision:previous.revision}));}catch(_){}
+        }
+        orbitPushStatus='';return true;
+    }
     try {
         if(orbitPushConnectPromise)await orbitPushConnectPromise;
         const registration = await navigator.serviceWorker.getRegistration();
@@ -114,6 +124,40 @@ window.addEventListener('focus', () => { if (isOrbitChatVisible(currentRoom)) ma
 
 function orbitAlertPreferences(){return {previews:notificationPreference('orbit_notification_previews',true),callSilent:localStorage.getItem('orbit_call_ringtone')==='silent',messageSilent:!notificationPreference('orbit_notification_sound',true)};}
 async function syncOrbitAlertPreferences(registration){
+    if(window.OrbitDevice){if(currentUser&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();return;}
     try{registration=registration||await navigator.serviceWorker?.getRegistration();registration?.active?.postMessage({type:'ORBIT_ALERT_PREFERENCES',preferences:orbitAlertPreferences()});}catch(_){}
 }
 window.addEventListener('online',()=>{if(currentUser&&notificationPreference('orbit_device_notifications',true))enableOrbitBackgroundPush();});
+
+async function orbitConnectAndroidPush(){
+    if(!currentUser?.id||!notificationPreference('orbit_device_notifications',true))return false;
+    const owner=currentUser.id,epoch=orbitPushEpoch;
+    try{
+        if(!await OrbitDevice('notificationStatus'))throw Error('Allow Android notifications to connect background alerts.');
+        const registration=await OrbitDevice('pushRegistration',{account:owner});
+        if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
+        const muted=[...new Set((window.OrbitChatSelect?.getMutedRooms()||[]).flatMap(room=>[room,...resolveRoomAliases(room)]))];
+        const silent=!notificationPreference('orbit_notification_sound',true);
+        const client=await ensureSupabase();
+        if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
+        const result=await orbitAwaitPushQuery(client.rpc('orbit_register_android_push',{
+            p_installation:registration.installation,p_proof:registration.proof,p_binding:registration.binding,
+            p_token:registration.token,p_revision:registration.revision,p_silent:silent,p_muted:muted
+        }));
+        if(result.error||result.data!==true)throw Error('Background notifications could not register. Check your connection and retry.');
+        if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
+        await OrbitDevice('pushActivate',{...registration,silent,muted,callSilent:localStorage.getItem('orbit_call_ringtone')==='silent'});
+        orbitPushStatus='Background notifications connected with Firebase. Locked Orbit alerts hide private message text. Delivery depends on your connection and Android settings.';
+        return true;
+    }catch(error){
+        if(currentUser?.id===owner&&epoch===orbitPushEpoch)orbitPushStatus=/Unknown|Unsupported|not supported|not implemented/i.test(error.message)?'Install the latest APK to enable Firebase background notifications.':error.message;
+        return false;
+    }finally{updateNotificationSettingsUI();}
+}
+if(window.OrbitDevice){
+    const heartbeat=()=>{if(currentUser?.id&&!document.hidden&&!window.OrbitAndroidBackground)void OrbitDevice('pushHeartbeat').catch(()=>{});};
+    setInterval(heartbeat,10000);
+    setInterval(()=>{if(currentUser?.id&&!document.hidden&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();},300000);
+    window.addEventListener('orbit-android-resume',()=>{heartbeat();if(currentUser?.id&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();});
+    window.addEventListener('online',heartbeat);
+}

@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "516556759382",
+    "project_id": "orbit-messenger-ce20c"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:516556759382:android:0d557c63dcfe81a6b576f7",
+        "android_client_info": {
+          "package_name": "com.orbit.messenger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPdPZF_S6uBejQX03XCaymSGubbzKdbYw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

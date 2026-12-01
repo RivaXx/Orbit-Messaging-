@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -24,7 +25,7 @@ import java.util.UUID
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
-internal class OrbitNotifications(private val activity: Activity) {
+internal class OrbitNotifications(private val activity: Context) {
     private val manager = activity.getSystemService(NotificationManager::class.java)
     private val prefs = activity.getSharedPreferences("orbit-notification-permission", Activity.MODE_PRIVATE)
     private val threads = linkedMapOf<String, MutableList<Triple<String, Long, Person>>>()
@@ -74,9 +75,10 @@ internal class OrbitNotifications(private val activity: Activity) {
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
     fun request(launcher: (String) -> Unit, done: (Boolean) -> Unit) {
+        val foreground = activity as? Activity ?: return done(false)
         when {
             enabled() -> done(true)
-            Build.VERSION.SDK_INT >= 33 && (!prefs.getBoolean("requested", false) || activity.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) -> {
+            Build.VERSION.SDK_INT >= 33 && (!prefs.getBoolean("requested", false) || foreground.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) -> {
                 prefs.edit().putBoolean("requested", true).apply()
                 launcher(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -106,8 +108,9 @@ internal class OrbitNotifications(private val activity: Activity) {
             manager.createNotificationChannel(NotificationChannel(channel, name, importance))
             if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
+        if (!OrbitNotificationDelivery.claim(activity, account, suppliedTag)) return true
         val launch = Intent(activity, OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val tap = if(kind=="activity")messageTap("activity",account,"activity") else if(conversation)messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val tap = if(kind=="activity")messageTap("activity",account,"activity") else if(room.matches(Regex("[a-zA-Z0-9_-]{1,160}"))&&account.isNotBlank())messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val defaultText = if(kind=="activity")"New Orbit activity" else if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
         val preview = unlocked && args.optBoolean("preview")
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
@@ -202,5 +205,21 @@ internal class OrbitNotifications(private val activity: Activity) {
         base.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", decline)
             .addAction(android.R.drawable.sym_action_call, "Answer", answer)
         manager.notify(tag, 0, base.build())
+    }
+}
+
+/** Persist bounded delivery identities across the WebView/FCM race and process death. */
+internal object OrbitNotificationDelivery {
+    @Synchronized fun claim(context: Context, account: String, event: String): Boolean {
+        if(account.isBlank() || event.startsWith("orbit-test-")) return true
+        val prefs=context.getSharedPreferences("orbit-notification-delivery",Context.MODE_PRIVATE)
+        val raw=java.security.MessageDigest.getInstance("SHA-256").digest((account+":"+event).toByteArray())
+        val key=raw.joinToString(""){"%02x".format(it)}
+        val now=System.currentTimeMillis()
+        if(now-prefs.getLong(key,0L) in 0..86_400_000L) return false
+        val edit=prefs.edit()
+        prefs.all.entries.sortedBy{it.value as? Long ?: 0L}.take((prefs.all.size-255).coerceAtLeast(0)).forEach{edit.remove(it.key)}
+        edit.putLong(key,now).commit()
+        return true
     }
 }

@@ -138,12 +138,14 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onStop() {
+        OrbitPush.foreground = false
         stoppedAt = SystemClock.elapsedRealtime()
         page?.evaluateJavascript("window.OrbitAndroidBackground=true;window.dispatchEvent(new Event('orbit-android-pause'))", null)
         super.onStop()
     }
 
     override fun onDestroy() {
+        OrbitPush.foreground = false
         notifications.close()
         richContent.clear()
         callHandler.removeCallbacks(expireCall)
@@ -155,6 +157,7 @@ class OrbitActivity : FlutterFragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        OrbitPush.foreground = true
         clockWork.execute { runCatching { OrbitClock.reschedule(this) } }
         if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt >= 30000 && (unlocked || changingPin)) {
             changingPin = false
@@ -507,6 +510,19 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }
                         return@addWebMessageListener
                     }
+                    if (method == "pushRegistration") {
+                        val account = request.getJSONObject("args").getString("account")
+                        val binding = OrbitPush.begin(this@OrbitActivity, account)
+                        com.google.firebase.messaging.FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                            try {
+                                check(unlocked && !changingPin && !isDestroyed) { "Unlock Orbit to connect notifications." }
+                                check(task.isSuccessful) { "Google Play services could not connect. Check your connection and try again." }
+                                answer.put("value", OrbitPush.prepare(this@OrbitActivity, account, task.result, binding))
+                            } catch (error: Exception) { answer.put("error",error.message) }
+                            reply.postMessage(answer.toString())
+                        }
+                        return@addWebMessageListener
+                    }
                     if (method == "requestNotifications") {
                         check(notificationPermissionResult == null) { "Android is already checking notification permission." }
                         notifications.request({ permission ->
@@ -666,6 +682,10 @@ class OrbitActivity : FlutterFragmentActivity() {
                 if (Build.VERSION.SDK_INT >= 31) startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
                 true
             }
+            "pushStatus" -> OrbitPush.status(this)
+            "pushActivate" -> OrbitPush.activate(this, args)
+            "pushDisable" -> OrbitPush.disable(this)
+            "pushHeartbeat" -> { OrbitPush.webHeartbeat = SystemClock.elapsedRealtime(); true }
             "notificationStatus" -> notifications.enabled()
             "fullScreenCallSettings" -> {
                 if (Build.VERSION.SDK_INT >= 34) startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
