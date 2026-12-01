@@ -1069,7 +1069,7 @@ document.addEventListener('click', () => document.getElementById('user-dropdown'
 
 
 
-function openNewNoteModal(){OrbitNotes.open();}
+function openNewNoteModal(){OrbitNotes.create();}
 function closeNoteModal(){OrbitNotes.close();}
 async function savePersonalNote(){await OrbitNotes.save();}
 

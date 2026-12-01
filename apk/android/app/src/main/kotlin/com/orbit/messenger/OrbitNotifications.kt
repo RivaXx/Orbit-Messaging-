@@ -53,7 +53,7 @@ internal class OrbitNotifications(private val activity: Activity) {
         val uri=intent.data?:return
         if(uri.scheme!="orbit-message"||uri.host!="notification"||uri.pathSegments.size!=2)return
         val room=uri.pathSegments[0];val action=uri.pathSegments[1]
-        if(action !in setOf("open","reply","read","mute"))return
+        if(action !in setOf("open","reply","read","mute","activity"))return
         val saved=runCatching{JSONObject(prefs.getString("action-$room","")!!)}.getOrNull()?:return
         if(saved.optString("token")!=intent.getStringExtra("orbit-message-token")||System.currentTimeMillis()-saved.optLong("at") !in 0..86400000)return
         pendingAction=JSONObject(saved.toString()).put("action",action)
@@ -97,7 +97,7 @@ internal class OrbitNotifications(private val activity: Activity) {
         val room=args.optString("room").take(160);val account=args.optString("account").take(80)
         val conversation=kind=="message"&&room.matches(Regex("[a-zA-Z0-9_-]{1,160}"))&&account.isNotBlank()
         val tag = if(conversation)"orbit-room-$room" else suppliedTag
-        require(kind in setOf("message", "call", "reminder", "test") && suppliedTag.length in 1..100)
+        require(kind in setOf("message", "call", "reminder", "test", "activity") && suppliedTag.length in 1..100)
         val silent = args.optBoolean("silent")
         val channel = if (silent) "orbit-silent-v1" else if (kind == "call") "orbit-calls-v1" else "orbit-messages-v1"
         if (Build.VERSION.SDK_INT >= 26) {
@@ -107,8 +107,8 @@ internal class OrbitNotifications(private val activity: Activity) {
             if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
         val launch = Intent(activity, OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val tap = if(conversation)messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val defaultText = if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
+        val tap = if(kind=="activity")messageTap("activity",account,"activity") else if(conversation)messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val defaultText = if(kind=="activity")"New Orbit activity" else if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
         val preview = unlocked && args.optBoolean("preview")
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
             .setContentTitle(if (preview || kind == "test") args.optString("title", "Orbit").take(80) else "Orbit Messenger")
@@ -147,6 +147,7 @@ internal class OrbitNotifications(private val activity: Activity) {
                 runCatching{manager.notify(tag,0,builder.setStyle(updated).setLargeIcon(bitmap).setOnlyAlertOnce(true).setSilent(true).build())}
             }
         }
+        if (kind == "activity") builder.setCategory(NotificationCompat.CATEGORY_SOCIAL).setLargeIcon(logo).setStyle(NotificationCompat.BigTextStyle().bigText(if(preview)args.optString("body").take(300)else defaultText))
         if (kind == "call") builder.setCategory(NotificationCompat.CATEGORY_CALL).setTimeoutAfter(45000)
         try { manager.notify(tag, 0, builder.build()) } catch (_: SecurityException) { return false }
         return true

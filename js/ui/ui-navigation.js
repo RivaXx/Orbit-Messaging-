@@ -46,6 +46,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     document.documentElement.classList.remove('orbit-restoring');
     // Give the cached chat list its first frame before optional suites start.
     const launchOwner=currentUser.id;
+    setTimeout(()=>{if(currentUser?.id===launchOwner)window.OrbitActivity?.start(launchOwner);},0);
     setTimeout(()=>{
         if(currentUser?.id!==launchOwner)return;
         window.OrbitChatData?.receiveShare();
@@ -86,7 +87,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
             if(!result.error&&!result.data?.session&&currentUser?.id===owner){
                 window.OrbitCrypto?.lock();
                 await window.OrbitTrustedDevice?.forget(owner).catch(()=>{});
-                currentUser=null;userProfile=null;
+                window.OrbitActivity?.stop();currentUser=null;userProfile=null;
                 document.querySelectorAll('.screen.active').forEach(node=>node.classList.remove('active'));
                 document.getElementById('screen-auth').classList.add('active');
                 if(typeof disposeOrbitTyping==='function')disposeOrbitTyping();
@@ -101,6 +102,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         initPresenceRealtime(),
         (typeof loadMainChats === 'function' ? loadMainChats() : Promise.resolve()),
         loadFriendRequestsCount(),
+
     ]);
     setTimeout(() => {
         if (window.OrbitDevice || isOrbitSlowConnection() || currentRoom) return;

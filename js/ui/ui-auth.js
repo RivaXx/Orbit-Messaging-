@@ -10,13 +10,14 @@ async function initServiceWorker() {
         orbitWorkerMessagesBound=true;
         navigator.serviceWorker.addEventListener('message',event=>{
             if(event.data?.type==='ORBIT_PUSH_VISIBLE_QUERY'){
-                const active=event.data.isCall?!!(_activeCallId===event.data.callId&&!document.hidden&&document.hasFocus()):isOrbitChatVisible(event.data.roomId);
+                const active=event.data.isCall?!!(_activeCallId===event.data.callId&&!document.hidden&&document.hasFocus()):event.data.activity?!!(window.OrbitActivity?.isOpen?.()&&!document.hidden&&document.hasFocus()):isOrbitChatVisible(event.data.roomId);
                 const silent=event.data.isCall?localStorage.getItem('orbit_call_ringtone')==='silent':!notificationPreference('orbit_notification_sound',true)||!!_activeCallId;
                 event.ports[0]?.postMessage({active,silent,previews:notificationPreference('orbit_notification_previews',true)});
             }
             if(event.data?.type==='ORBIT_CALL_PUSH')recoverOrbitIncomingCall().catch(()=>{});
             if(event.data?.type==='NOTIFICATION_NAVIGATE'){
-                if(event.data.noteId)orbitOpenNoteLink(event.data.noteId);
+                if(event.data.activity)window.OrbitActivity?.open();
+                else if(event.data.noteId)orbitOpenNoteLink(event.data.noteId);
                 else if(event.data.callId)orbitOpenCallNotification(event.data.callId);
                 else handleDeepLinkNavigation(event.data.roomId,event.data.msgId,event.data.timestamp);
             }
@@ -236,7 +237,7 @@ async function orbitRequireWeeklySignIn(id){
     window.OrbitCrypto?.lock();
     document.querySelectorAll('.screen.active').forEach(node=>node.classList.remove('active'));
     document.getElementById('screen-auth')?.classList.add('active');
-    currentUser=null;userProfile=null;
+    window.OrbitActivity?.stop();currentUser=null;userProfile=null;
     try{
         localStorage.setItem('orbit_weekly_signin','true');
         if(!window.OrbitDevice)await window.OrbitTrustedDevice?.forget(id);
@@ -619,6 +620,7 @@ async function signOut() {
             await OrbitNotes.clearNativeReminders();
             OrbitNotes.stop();
         }
+        window.OrbitActivity?.stop();
         stopOrbitWeather();closeViewOnceViewer();
         if(typeof disposeOrbitTyping==='function')disposeOrbitTyping();
         await stopOrbitChatServices();

@@ -1,16 +1,18 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.12.0",
-  "versionCode": 220,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.12.0/Orbit-Messenger-v1.12.0.apk",
-  "summary": "Full-screen Notes and sharing with view or edit access",
+  "versionName": "1.13.0",
+  "versionCode": 230,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.13.0/Orbit-Messenger-v1.13.0.apk",
+  "summary": "Notification inbox, friend-request fixes and redesigned Notes",
   "changes": [
-    "Dedicated full-screen Notes workspace with search, collection chips and two-column cards on phones",
-    "Share original notes with accepted Orbit friends using Can view or Can edit access",
-    "Shared with me collection, owner access controls and removal of collaborators",
-    "Shared text autosave, private local drafts, conflict protection and recoverable unsent edits",
-    "Private attachment reads respect note access; reminders and lock envelopes remain private",
-    "Improved Back navigation from Notes and its editors"
+    "New notification inbox with unread counts, message/reaction/friend/alert filters and person search",
+    "Fixed the username/email friend form and checked Accept/Decline results; duplicate requests are handled on the server",
+    "Remove friends with activity notices for both accounts and fresh friend lists",
+    "Send short personal alerts by username, with blocking, retry protection and sending limits",
+    "Modern Notes cards, collection counts, quick grid/list controls and larger touch targets",
+    "Fixed filter reset, template creation, contextual New template and notes hidden by an active search",
+    "Notification taps open the authenticated inbox; locked previews keep personal activity private",
+    "Android live alerts require Orbit to stay connected; missed activity is available when reopening"
   ],
-  "sha256": "466a0e1072b47e84436e2d71c133207fb684833cdc64b2573b4ec1011fa7d89e"
+  "sha256": "8f7a842ec63ab18fc2d0dcb55e06fd815b2ba935b94bd304430b365a3dac2ff8"
 }

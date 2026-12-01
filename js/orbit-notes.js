@@ -215,6 +215,8 @@ const OrbitNotes = (() => {
             [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
             '</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
+        const overview=document.createElement('div');overview.className='notes-overview';overview.innerHTML='<div><h3 id="notes-collection-title">Your notes</h3><p id="notes-collection-count"></p></div><div class="notes-view-switch" role="group" aria-label="Notes view"><button type="button" data-notes-view="grid" aria-label="Grid view"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button><button type="button" data-notes-view="list" aria-label="List view"><i class="fa-solid fa-list" aria-hidden="true"></i></button></div>';
+        el('notes-list').before(overview);overview.onclick=event=>{const layout=event.target.closest('[data-notes-view]')?.dataset.notesView;if(layout){state.layout=layout;savePreferences();resetWindow();}};
         el('notes-search').oninput = event => {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(() => {state.query = event.target.value; OrbitNoteSharing.search(); resetWindow();}, 120);
@@ -300,7 +302,10 @@ const OrbitNotes = (() => {
             '</div><div class="notes-sheet-actions"><button type="button" id="notes-reset-filters">Reset</button><button type="submit" class="notes-accent">Apply filters</button></div></form>');
         const form = sheet.querySelector('#notes-filter-form');
         for (const key of Object.keys(filters)) form.elements[key].value = state[key] || (key === 'sort' ? 'updated' : key === 'layout' ? 'list' : '');
-        sheet.querySelector('#notes-reset-filters').onclick = () => {for (const input of form.querySelectorAll('select')) input.selectedIndex = 0;};
+        sheet.querySelector('#notes-reset-filters').onclick = () => {
+            for(const key of Object.keys(filters))state[key]=key==='sort'?'updated':key==='layout'?'grid':'';
+            savePreferences();sheet.close();resetWindow();
+        };
         form.onsubmit = event => {
             event.preventDefault();
             for (const key of Object.keys(filters)) state[key] = form.elements[key].value;
@@ -396,6 +401,13 @@ const OrbitNotes = (() => {
     function render() {
         if (!el('notes-toolbar')) return;
         const rows = state.filter === 'shared' ? [] : visibleRows();
+        const shared=state.filter==='shared';
+        el('notes-open-filters').disabled=shared;el('notes-open-filters').title=shared?'Use search to filter shared notes':'Filter notes';
+        el('notes-chips').hidden=shared;
+        el('notes-collection-title').textContent=({all:'Your notes',shared:'Shared with you',pinned:'Pinned notes',archived:'Archive',trash:'Trash',templates:'Your templates'})[state.filter]||'Your notes';
+        el('notes-collection-count').textContent=shared?'Collaborate with your Orbit friends':rows.length+' '+(rows.length===1?'note':'notes')+' · Changes save automatically';
+        document.querySelectorAll('[data-notes-view]').forEach(button=>{button.disabled=shared;button.setAttribute('aria-pressed',String(button.dataset.notesView===state.layout));});
+        const createButton=document.querySelector('.notes-create');if(createButton)createButton.innerHTML='<i class="fa-solid fa-plus" aria-hidden="true"></i> '+(state.filter==='templates'?'New template':'New note');
         el('notes-toolbar').querySelectorAll('[data-note-filter]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.noteFilter === state.filter)));
         el('notes-chips').innerHTML = Object.keys(filters).filter(key => !['layout','sort'].includes(key) && state[key]).map(key =>
             '<button type="button" data-clear-note-filter="' + key + '" aria-label="Clear ' + filters[key] + ' filter">' + filters[key] + ' · ' + esc(state[key]) + ' <span aria-hidden="true">×</span></button>').join('');
@@ -517,7 +529,7 @@ const OrbitNotes = (() => {
         const row = state.rows.find(note => note.id === id);
         if (!row) return;
         const options = [['pin',row.pinned ? 'Unpin' : 'Pin'],['archive',row.archived ? 'Unarchive' : 'Archive'],
-            ['duplicate',row.is_template ? 'Create note from template' : 'Duplicate'],['share','Share text'],
+            ['duplicate',row.is_template ? 'Create note from template' : 'Duplicate'],['share','Share or collaborate'],
             ['up','Move up'],['down','Move down'],['trash','Move to Trash']];
         if (row.lockbox) {
             for (const kind of ['share','duplicate']) options.splice(options.findIndex(([key]) => key === kind),1);
@@ -586,9 +598,12 @@ const OrbitNotes = (() => {
         }
         try {
             if (kind === 'duplicate') {
-                await store.save(owner,store.id(),{title:row.is_template ? row.title : (row.title + ' (copy)').slice(0,180),
+                const duplicateId=store.id();
+                await store.save(owner,duplicateId,{title:row.is_template ? row.title : (row.title + ' (copy)').slice(0,180),
                     content:row.content,tags:row.tags,color:row.color,folder:row.folder,attachments:attachments(row)});
                 await changed(owner);
+                if(row.is_template&&account(owner)){state.filter='all';OrbitNoteSharing.show(false);resetWindow();await open(duplicateId);}
+                else showToast('Note duplicated.','success');
             } else if (kind === 'share') {
                 return exportSheet([row]);
             } else if (actionPatch(row,kind)) await applyRows([row],kind);
@@ -1242,6 +1257,14 @@ const OrbitNotes = (() => {
         if (document.hidden) {if (editor?.lock) void close();else if (editor) void persist(editor);}
         else if (session) schedule(session,0);
     });
-    return {load,open,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
+    function create(){
+        const template=state.filter==='templates';
+        for(const key of ['tag','color','type','date','reminder','image','folder'])state[key]='';
+        state.query='';el('notes-search').value='';state.selected.clear();
+        if(!template){state.filter='all';OrbitNoteSharing.show(false);state.selected.clear();resetWindow();}
+        else resetWindow();
+        return open(null,{is_template:template});
+    }
+    return {load,open,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
 })();
 window.orbitOpenNoteLink = id => OrbitNotes.openLink(id);

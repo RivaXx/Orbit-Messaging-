@@ -1,7 +1,9 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-notes-fullscreen-220';
+const CACHE_NAME = 'orbit-activity-notes-230';
 const PRECACHE_URLS = [
+    "./activity.css?v=activity-230",
+    "./js/orbit-activity.js?v=activity-230",
     "./js/orbit-note-sharing.js?v=notes-fullscreen-220",
     "./smooth-ui.css?v=orbit-1.11.0",
     "./weather-companion.css?v=orbit-1.11.0",
@@ -153,7 +155,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=orbit-1.6.0",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=notes-fullscreen-220",
+    "./notes.css?v=activity-230",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",
@@ -165,7 +167,7 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=notes-fullscreen-220",
+    "./js/orbit-notes.js?v=activity-230",
     "./",
     "./index.html",
     "./intro.css?v=orbit-1.6.0",
@@ -187,13 +189,13 @@ const PRECACHE_URLS = [
     "./clock-reliable.css?v=orbit-1.10.0",
     "./app-polish.css?v=orbit-1.6.0",
     "./js/config.js?v=orbit-1.10.0",
-    "./js/rooms.js?v=orbit-1.6.0",
+    "./js/rooms.js?v=activity-230",
     "./js/chat-actions.js?v=orbit-1.6.0",
     "./js/actions/media-lightbox.js?v=orbit-1.10.0",
     "./js/actions/media-preview.js?v=orbit-1.7.2",
     "./js/actions/file-viewer.js?v=orbit-1.7.3",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
-    "./js/actions/chat-extras.js?v=orbit-1.11.0",
+    "./js/actions/chat-extras.js?v=activity-230",
     "./js/messaging-notifications.js?v=orbit-1.6.0",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=orbit-1.6.0",
@@ -207,9 +209,9 @@ const PRECACHE_URLS = [
     "./js/calculator.js?v=orbit-1.6.0",
     "./js/tools.js?v=orbit-1.10.0",
     "./js/celestial.js?v=orbit-1.6.0",
-    "./js/ui/ui-auth.js?v=orbit-1.6.0",
-    "./js/ui/ui-navigation.js?v=orbit-1.11.0",
-    "./js/ui/ui-modals.js?v=experience-190",
+    "./js/ui/ui-auth.js?v=activity-230",
+    "./js/ui/ui-navigation.js?v=activity-230",
+    "./js/ui/ui-modals.js?v=activity-230",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
     "./js/ui.js?v=orbit-1.6.0",
     "./js/orbit-chat-services.js?v=orbit-1.6.0",
@@ -219,7 +221,7 @@ const PRECACHE_URLS = [
     "./js/liquid-glass.js?v=orbit-1.11.0",
     "./js/messaging-experience.js?v=orbit-1.6.0",
     "./js/clock-reliable.js?v=orbit-1.11.0",
-    "./js/notification-actions.js?v=orbit-1.10.0",
+    "./js/notification-actions.js?v=activity-230",
     "./js/call-experience.js?v=orbit-1.6.0",
     "./js/orbit-interface.js?v=orbit-1.11.0"
 ];
@@ -309,7 +311,7 @@ self.addEventListener('push', event => {
   const states=await Promise.all(windows.map(client=>new Promise(resolve=>{
    const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();resolve({});},500);
    channel.port1.onmessage=reply=>{clearTimeout(timer);channel.port1.close();resolve(reply.data||{});};
-   client.postMessage({type:'ORBIT_PUSH_VISIBLE_QUERY',roomId:data.roomId,isCall,callId},[channel.port2]);
+   client.postMessage({type:'ORBIT_PUSH_VISIBLE_QUERY',roomId:data.roomId,isCall,callId,activity:!!data.activity},[channel.port2]);
   })));
   if(!data.ended&&states.some(state=>state.active===true))return;
   const existing=await self.registration.getNotifications({tag});
@@ -320,14 +322,15 @@ self.addEventListener('push', event => {
    body:isCall?(data.ended?(data.body||'Voice call ended'):'Incoming voice call · Open Orbit to answer'):previews?(data.body||'You have a new message'):'You have a new message',
    icon:'./assets/brand/orbit.png',badge:'./assets/brand/badge.png',tag,renotify:false,requireInteraction:isCall&&!data.ended,
    silent,vibrate:silent?[]:isCall?[300,150,300,150,300]:[150,80,150],timestamp:Number(data.timestamp)||Date.now(),
-   data:{url:self.registration.scope,roomId:data.roomId||null,msgId:isCall?null:(data.msgId||null),callId,noteId:data.noteId||null,ended:!!data.ended,timestamp:data.timestamp||Date.now()},
-   actions:[{action:'open',title:isCall?'View call':data.noteId?'Open note':'Open chat'},{action:'dismiss',title:'Dismiss alert'}]
+   data:{url:self.registration.scope,roomId:data.roomId||null,msgId:isCall?null:(data.msgId||null),callId,noteId:data.noteId||null,activity:!!data.activity,ended:!!data.ended,timestamp:data.timestamp||Date.now()},
+   actions:[{action:'open',title:isCall?'View call':data.noteId?'Open note':data.activity?'View activity':'Open chat'},{action:'dismiss',title:'Dismiss alert'}]
   });
  })());
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();if(event.action==='dismiss')return;
  const data=event.notification.data||{},target=new URL(self.registration.scope);
+ if(data.activity)target.searchParams.set('activity','1');
  if(data.noteId)target.searchParams.set('noteId',data.noteId);
  if(data.roomId)target.searchParams.set('openRoom',data.roomId);
  if(data.callId)target.searchParams.set('callId',data.callId);
@@ -336,7 +339,7 @@ self.addEventListener('notificationclick',event=>{
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const client=windows.find(client=>new URL(client.url).origin===self.location.origin&&client.focused)||windows.find(client=>new URL(client.url).origin===self.location.origin);
-  if(client){client.postMessage({type:'NOTIFICATION_NAVIGATE',roomId:data.roomId,msgId:data.msgId,callId:data.callId,noteId:data.noteId,timestamp:data.timestamp});return client.focus();}
+  if(client){client.postMessage({type:'NOTIFICATION_NAVIGATE',roomId:data.roomId,msgId:data.msgId,callId:data.callId,noteId:data.noteId,activity:!!data.activity,timestamp:data.timestamp});return client.focus();}
   if(self.clients.openWindow)return self.clients.openWindow(target.href);
  })());
 });

@@ -635,6 +635,7 @@ async function loadFriends() {
         });
 
         if (friendIds.length === 0) {
+            localStorage.removeItem('orbit_friends_cache_' + currentUser.id);
             list.innerHTML = '<div style="text-align:center; padding:30px; color:#888;">No friends added yet. Connect with other users in the Global tab!</div>';
             return;
         }
@@ -733,13 +734,16 @@ function renderFriendsListDOM(friendsArray, list) {
                 <i class="fa-solid fa-comment-dots"></i> Chat
             </button>
         `;
+        const remove=document.createElement('button');remove.type='button';remove.className='friend-remove';remove.title='Remove friend';remove.setAttribute('aria-label','Remove '+name+' from friends');remove.innerHTML='<i class="fa-solid fa-user-minus" aria-hidden="true"></i>';
+        remove.onclick=event=>{event.stopPropagation();void window.OrbitActivity?.unfriend(u.user_id,name);};card.append(remove);
         list.appendChild(card);
     });
 }
 
 async function loadFriendRequestsCount() {
     try {
-        const { count, error } = await sb
+        const owner=currentUser?.id;if(!owner)return;
+        const { count, error } = await (await ensureSupabase())
             .from('friends')
             .select('*', { count: 'exact', head: true })
             .eq('friend_id', currentUser.id)
@@ -747,6 +751,7 @@ async function loadFriendRequestsCount() {
 
         if (error) throw error;
 
+        if(currentUser?.id!==owner)return;
         const badge = document.getElementById('friend-requests-badge');
         if (badge) {
             if (count > 0) {
@@ -762,6 +767,7 @@ async function loadFriendRequestsCount() {
 }
 
 async function openFriendRequestsModal() {
+    const owner=currentUser?.id;if(!owner)return;
     const modal = document.getElementById('modal-friend-requests');
     const feed = document.getElementById('friend-requests-feed');
     if (!modal || !feed) return;
@@ -770,13 +776,14 @@ async function openFriendRequestsModal() {
     feed.innerHTML = '<div style="text-align:center; padding:20px; color:#888;"><i class="fa-solid fa-spinner fa-spin"></i> Loading requests...</div>';
 
     try {
-        const { data, error } = await sb
+        const { data, error } = await (await ensureSupabase())
             .from('friends')
             .select('id, user_id, created_at')
-            .eq('friend_id', currentUser.id)
+            .eq('friend_id', owner)
             .eq('status', 'pending');
 
         if (error) throw error;
+        if(currentUser?.id!==owner||!modal.classList.contains('active'))return;
 
         if (!data || data.length === 0) {
             feed.innerHTML = '<div style="text-align:center; padding:20px; color:#888;">No pending friend requests.</div>';
@@ -800,6 +807,7 @@ async function openFriendRequestsModal() {
             }
         });
 
+        if(currentUser?.id!==owner||!modal.classList.contains('active'))return;
         feed.innerHTML = '';
         data.forEach(req => {
             const sender = userMap.get(req.user_id) || { display_name: 'Unknown User', email: '' };
@@ -833,20 +841,13 @@ function closeFriendRequestsModal() {
 }
 
 async function respondFriendRequest(requestId, status) {
+    const owner=currentUser?.id;if(!owner)return;
     try {
-        if (status === 'accepted') {
-            await sb.from('friends').update({ status: 'accepted' }).eq('id', requestId);
-            showToast('Friend request accepted!', 'success');
-        } else {
-            await sb.from('friends').delete().eq('id', requestId);
-            showToast('Friend request declined.', 'info');
-        }
-        openFriendRequestsModal();
-        loadFriendRequestsCount();
-        loadFriends();
-    } catch(err) {
-        showToast(`Action failed: ${err.message}`, 'error');
-    }
+        const client=await ensureSupabase();const result=await client.rpc('orbit_friend_action',{action:status==='accepted'?'accept':'decline',request_id:requestId});
+        if(result.error)throw result.error;if(currentUser?.id!==owner)return;
+        showToast(status==='accepted'?'Friend request accepted.':'Friend request declined.','success');
+        await openFriendRequestsModal();void loadFriendRequestsCount();void loadFriends();void window.OrbitActivity?.refresh(false);
+    }catch(error){if(currentUser?.id===owner)showToast('Action failed: '+error.message,'error');}
 }
 
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -949,61 +950,17 @@ function openAddFriendModal() { document.getElementById('modal-add-friend').clas
 function closeAddFriendModal() { document.getElementById('modal-add-friend').classList.remove('active'); }
 
 async function submitFriendRequest() {
-    const input = document.getElementById('input-add-friend-email');
-    const email = input?.value.trim().toLowerCase();
-    if (!email) return;
-
+    const input=document.getElementById('friend-email-input');const query=input?.value.trim();const owner=currentUser?.id;
+    if(!query||!owner)return;
     try {
-        let user = null;
-        try {
-            const { data } = await sb
-                .from('user_presence')
-                .select('user_id, email, display_name')
-                .ilike('email', email)
-                .maybeSingle();
-            if (data) user = data;
-        } catch(e) {}
-
-        if (!user && typeof globalUsersMap !== 'undefined') {
-            for (const u of globalUsersMap.values()) {
-                if (u.email && u.email.toLowerCase() === email) {
-                    user = u;
-                    break;
-                }
-            }
-        }
-
-        if (!user) {
-            showToast('No user found with that email address.', 'error');
-            return;
-        }
-
-        if (user.user_id === currentUser.id) {
-            showToast('You cannot send a friend request to yourself.', 'error');
-            return;
-        }
-
-        const { error } = await sb.from('friends').insert([{
-            user_id: currentUser.id,
-            friend_id: user.user_id,
-            status: 'pending'
-        }]);
-
-        if (error) {
-            if (error.code === '23505') {
-                showToast('Friend request already sent or exists.', 'info');
-            } else {
-                showToast(`Request failed: ${error.message}`, 'error');
-            }
-            return;
-        }
-
-        showToast('Friend request sent successfully!', 'success');
-        input.value = '';
-        closeAddFriendModal();
-    } catch(err) {
-        showToast('Error sending friend request.', 'error');
-    }
+        const client=await ensureSupabase();const found=await client.rpc('orbit_friend_lookup',{query});if(found.error)throw found.error;
+        if(currentUser?.id!==owner)return;
+        if(found.data?.length!==1)throw Error('No unique user found. Enter their exact @username or email.');
+        const response=await client.rpc('orbit_friend_action',{action:'send',person:found.data[0].user_id});if(response.error)throw response.error;
+        if(currentUser?.id!==owner)return;
+        showToast(response.data.status==='incoming'?'This person already sent you a request. Open Notifications to accept.':response.data.status==='accepted'?'You are already friends.':'Friend request sent.','success');
+        input.value='';closeAddFriendModal();void window.OrbitActivity?.refresh(false);
+    }catch(error){if(currentUser?.id===owner)showToast(error.message,'error');}
 }
 
 async function showNewGroupModal() {
@@ -1381,11 +1338,9 @@ async function handleGlobalFriendBtnClick(targetUid, btn, event) {
             btn.disabled = true;
         }
 
-        const { error } = await sb.from('friends').insert([{
-            user_id: currentUser.id,
-            friend_id: targetUid,
-            status: 'pending'
-        }]);
+        const { data, error } = await (await ensureSupabase()).rpc('orbit_friend_action',{action:'send',person:targetUid});
+        if(!error&&data?.status==='incoming')throw Error('This person already sent you a request. Open Notifications to accept.');
+        if(!error&&data?.status==='accepted'){myFriendsSet.add(targetUid);if(btn){btn.textContent='Friends';btn.disabled=false;}return;}
 
         if (error) throw error;
 

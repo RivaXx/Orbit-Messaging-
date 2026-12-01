@@ -7,6 +7,7 @@
   try{
    const owner=currentUser.id,action=await OrbitDevice('takeNotificationAction',{account:owner});
    if(!action||action.account!==owner||currentUser?.id!==owner)return;
+   if(action.action==='activity'){await window.OrbitActivity?.open();return;}
    const client=await ensureSupabase();
    const {data,error}=await client.rpc('orbit_encryption_members',{chat_room:action.room});
    if(error||!Array.isArray(data)||!data.includes(owner)||currentUser?.id!==owner)throw Error('This conversation is unavailable for this account.');

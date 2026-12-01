@@ -972,7 +972,7 @@ function updateNotificationSettingsUI() {
         OrbitDevice('notificationStatus').then(allowed=>{
             const enabled=allowed && notificationPreference('orbit_device_notifications',true);
             if(device)device.checked=enabled;
-            status.textContent=enabled?'Android alerts are enabled while Orbit is connected.':'Allow Android notifications to receive alerts while Orbit is connected.';
+            status.textContent=enabled?'Android notifications are allowed. Live alerts require Orbit to stay connected. Background alerts after Android closes Orbit are not yet available.':'Allow Android notifications to receive alerts while Orbit is connected.';
             enableButton.textContent=enabled?'Android alerts enabled':'Allow Android notifications';
             enableButton.disabled=enabled;
         }).catch(()=>{});
@@ -1244,6 +1244,7 @@ function handleNotificationBannerClick() {
 }
 
 function openNotifHistoryModal() {
+    if(window.OrbitActivity)return void window.OrbitActivity.open();
     const modal = document.getElementById('modal-notif-history');
     if (modal) modal.classList.add('active');
 }
