@@ -14,5 +14,5 @@
     "Notification taps open the authenticated inbox; locked previews keep personal activity private",
     "Android live alerts require Orbit to stay connected; missed activity is available when reopening"
   ],
-  "sha256": "8f7a842ec63ab18fc2d0dcb55e06fd815b2ba935b94bd304430b365a3dac2ff8"
+  "sha256": "18578289685ca607d604eb5c1916c45eb0fc834474a185ac53997cfebb248c72"
 }

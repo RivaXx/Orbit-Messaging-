@@ -38,10 +38,11 @@ window.OrbitActivity = (() => {
  }
  async function systemAlert(row){
   const s=session;if(!valid(s)||!notificationPreference('orbit_device_notifications',true))return;
-  if(dialog?.open&&!document.hidden)return;
+  const foreground=!document.hidden&&!window.OrbitAndroidBackground&&document.hasFocus();
+  if(dialog?.open&&foreground)return;
   const preview=notificationPreference('orbit_notification_previews',true);
   const title=preview?row.actor_name:'Orbit';const body=preview?row.body:'New Orbit activity';
-  if(!document.hidden&&!window.OrbitAndroidBackground){showToast(row.actor_name+' · '+row.body,'info');playNotificationChime();return;}
+  if(foreground){showToast(row.actor_name+' · '+row.body,'info');playNotificationChime();return;}
   try{
    if(window.OrbitDevice)await OrbitDevice('showNotification',{kind:'activity',tag:'orbit-activity-'+row.id,account:s.owner,title,body,preview,avatar:row.dp_url?formatMediaUrl(row.dp_url):'',silent:!notificationPreference('orbit_notification_sound',true)});
    else if(typeof Notification!=='undefined'&&Notification.permission==='granted'){

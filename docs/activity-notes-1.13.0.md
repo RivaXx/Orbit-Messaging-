@@ -13,9 +13,13 @@ Send alert lets a signed-in user search another account by name or @username and
 
 Activity permissions use RLS and authenticated server functions. Clients can read only their own rows and cannot insert arbitrary events or change another account’s read state. Message/reaction events store generic labels and conversation/message identifiers, not decrypted chat text. Account switches and sign-out close the inbox and clear its displayed data. Native activity notifications use Orbit branding and a social category; tapping them returns to the authenticated inbox. Locked or disabled previews hide private alert text. Already-read or resolved requests are skipped by browser push.
 
+Encrypted reaction events record only actor/parent metadata and say “updated a reaction”; the encrypted event may represent an addition, change or removal, so the server does not invent an emoji or expose ciphertext.
+
+Live activity alert suppression checks actual foreground focus. Leaving the inbox open and then switching away from Orbit still allows a system alert; the browser regression exercises that background-inbox case and duplicate prevention.
+
 Notes has refreshed typography, tinted cards, contextual menus, collection counts, a quick grid/list switch, larger touch targets, lighter surfaces and reduced-motion support. The existing offline store, sync, encryption and attachments remain in use. Control fixes include immediate filter reset, appropriate shared-note filter availability, template creation opening the new personal note, contextual New template, and clearing active searches/filters before creating a note so it does not disappear from its collection. Search, colour filters, reset, grid/list, selection, archive/undo, templates, trash/restore and label rename are exercised in a full-app mobile browser test. Existing shared-note tests remain included.
 
-Deployment: migration `202612010001_activity_center.sql` and the updated `orbit-message-push` Edge Function were deployed to `dhtbiggamuwoqurguhib` on 1 December 2026. The existing deployed handler was compared against the previous source before applying the activity-only change. Existing call, message, note and subscription validation paths remain covered by regression tests.
+Deployment: migrations `202612010001_activity_center.sql`, `202612010002_encrypted_reaction_activity.sql` and the updated `orbit-message-push` Edge Function were deployed to `dhtbiggamuwoqurguhib` on 1 December 2026. The existing deployed handler was compared against the previous source before applying the activity-only change. Existing call, message, note and subscription validation paths remain covered by regression tests.
 
 ## Unfinished dependency
 

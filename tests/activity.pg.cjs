@@ -18,6 +18,7 @@ test('Activity permissions, friendship lifecycle, message/reaction history, bloc
    create table public.test_members(room text,user_id uuid);
    create function public.orbit_is_room_member(chat_room text,viewer uuid) returns boolean language sql stable as $$select exists(select 1 from public.test_members where room=chat_room and user_id=viewer)$$;
    create table public.messages(id uuid primary key default gen_random_uuid(),room text,sender_id uuid,type text default 'text',created_at timestamptz default now(),deleted_at timestamptz,reactions jsonb default '{}');
+   create table public.orbit_encrypted_events(id uuid primary key,message_key uuid references messages,actor uuid,kind text,revision integer,recipients uuid[],ciphertext text);
    create function public.orbit_push_message_recipients(message_id uuid) returns table(user_id uuid) language sql stable as $$select tm.user_id from public.test_members tm join public.messages m on m.id=message_id and tm.room=m.room where tm.user_id<>m.sender_id$$;
    create table public.orbit_notification_outbox(id uuid primary key default gen_random_uuid(),kind text check(kind in('call','message')),source_id text,user_id uuid,version timestamptz,expires_at timestamptz);
    create function public.orbit_dispatch_notification(event_id uuid) returns void language sql as $$select$$;
@@ -27,6 +28,7 @@ test('Activity permissions, friendship lifecycle, message/reaction history, bloc
   }
   await db.query("insert into test_members values('test-room',$1),('test-room',$2)",[a,b]);
   await db.exec(fs.readFileSync('supabase/migrations/202612010001_activity_center.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/202612010002_encrypted_reaction_activity.sql','utf8'));
   await db.exec('set role authenticated');await login(a);
   assert.equal((await db.query('select * from public.orbit_friend_lookup($1)',['@bravo'])).rows[0].user_id,b);
   const sent=await call('orbit_friend_action',['send',b,null]);assert.equal(sent.status,'pending');
@@ -50,6 +52,9 @@ test('Activity permissions, friendship lifecycle, message/reaction history, bloc
   await db.exec('set role authenticated');await login(a);assert.equal((await call('orbit_activity_feed')).events[0].kind,'reaction');
   await login(b);feed=await call('orbit_activity_feed',[null,'messages',a]);assert.equal(feed.events[0].body,'sent a photo');assert.equal(feed.events[0].target.message,message);
   await login(c);assert.equal((await call('orbit_activity_feed',[null,'messages',null])).events.length,0);
+  await db.exec('reset role');await login(b);
+  await db.query("insert into orbit_encrypted_events values($1,$2,$3,'reaction',1,$4,'private ciphertext')",[crypto.randomUUID(),message,b,[a,b]]);
+  await db.exec('set role authenticated');await login(a);const encrypted=await call('orbit_activity_feed',[null,'reactions',b]);assert.equal(encrypted.events[0].body,'updated a reaction to your message');assert.equal(encrypted.events[0].actor_id,b);assert.ok(!JSON.stringify(encrypted).includes('private ciphertext'));
   await db.exec('set role anon');await assert.rejects(call('orbit_activity_feed'),error=>error.code==='42501');
  }finally{await db.close();}
 });
