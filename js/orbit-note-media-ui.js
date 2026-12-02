@@ -43,6 +43,18 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
             } else {
                 node.alt = labels[asset.kind];
                 node.decoding = 'async';
+                if (asset.kind === 'photo' || asset.kind === 'drawing') {
+                    node.tabIndex = 0; node.setAttribute('role','button'); node.setAttribute('aria-label','Open ' + labels[asset.kind].toLowerCase());
+                    const open = event => {
+                        event.stopPropagation();
+                        const sheet = dialog(labels[asset.kind],'<div class="note-image-viewer"><img alt=""></div>');
+                        const image = sheet.querySelector('img'); image.src = state.url; image.alt = labels[asset.kind];
+                        // Keep a separate URL alive while the viewer is open.
+                        const viewerUrl = URL.createObjectURL(blob); image.src = viewerUrl;
+                        sheet.addEventListener('close',()=>URL.revokeObjectURL(viewerUrl),{once:true});
+                    };
+                    node.onclick = open; node.onkeydown = event => {if(event.key === 'Enter' || event.key === ' '){event.preventDefault();open(event);}};
+                }
             }
             wrapper.replaceChildren(node);
         } catch (_) {

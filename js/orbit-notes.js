@@ -59,6 +59,7 @@ const OrbitNotes = (() => {
         stop();
         init();
         state.owner = owner;
+        applyAppearance(el('tab-notes'),'home',owner);
         const current = {owner, client:null, channel:null, syncing:null, timer:null, nextRetry:3000};
         session = current;
         OrbitNoteSharing.start({owner,account:() => account(owner),dialog,
@@ -215,6 +216,7 @@ const OrbitNotes = (() => {
             [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
             '</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
+        const appearance = document.createElement('button'); appearance.type='button';appearance.className='notes-icon';appearance.setAttribute('aria-label','Notes wallpaper');appearance.textContent='◐';appearance.onclick=()=>appearanceSheet();toolbar.querySelector('.notes-search-row').append(appearance);
         const overview=document.createElement('div');overview.className='notes-overview';overview.innerHTML='<div><h3 id="notes-collection-title">Your notes</h3><p id="notes-collection-count"></p></div><div class="notes-view-switch" role="group" aria-label="Notes view"><button type="button" data-notes-view="grid" aria-label="Grid view"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button><button type="button" data-notes-view="list" aria-label="List view"><i class="fa-solid fa-list" aria-hidden="true"></i></button></div>';
         el('notes-list').before(overview);overview.onclick=event=>{const layout=event.target.closest('[data-notes-view]')?.dataset.notesView;if(layout){state.layout=layout;savePreferences();resetWindow();}};
         el('notes-search').oninput = event => {
@@ -885,22 +887,32 @@ const OrbitNotes = (() => {
             '<textarea id="note-body-inp" maxlength="50000" placeholder="Write a note…" aria-label="Note text"></textarea><div id="note-preview" hidden></div><div id="notes-editor-media" aria-label="Note attachments"></div></main>' +
             '<div id="note-format" aria-label="Note formatting" role="group">' + formats.map(([kind,label,icon]) => '<button type="button" data-format="' + kind + '" title="' + label +
                 '" aria-label="' + label + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>').join('') + '</div>' +
-            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Folder</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
+            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Folder</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
             '<datalist id="notes-label-options"></datalist><datalist id="notes-folder-options"></datalist></div>';
         el('note-close').onclick = () => void close();
         el('note-history').onclick = () => {if (editor?.base) void historySheet(editor.base,editor);};
         el('note-export-single').onclick = () => {if (editor) exportSheet([editor.values],editor);};
         el('note-preview-toggle').onclick = () => preview(el('note-preview').hidden);
+        el('note-preview').onchange = event => {
+            const checkbox = event.target.closest('[data-preview-task]');
+            if (!checkbox || !editor) return;
+            const input = el('note-body-inp'), lines = input.value.split('\n'), index = Number(checkbox.dataset.previewTask);
+            if (!Number.isInteger(index) || !store.taskPattern.test(lines[index] || '')) return;
+            remember(editor); editor.redo = [];
+            lines[index] = lines[index].replace(/^(\s*[-*]\s+\[)[ xX](\])/, (_,before,after) => before + (checkbox.checked ? 'x' : ' ') + after);
+            input.value = lines.join('\n'); markDirty();
+        };
         el('note-title-inp').oninput = markDirty;
         el('note-body-inp').oninput = () => {if (editor) {editor.redo = []; markDirty();}};
         el('note-body-inp').onbeforeinput = () => {if (editor) remember(editor);};
-        el('note-format').onmousedown = event => {if (event.target.closest('button')) event.preventDefault();};
+        el('note-format').onpointerdown = event => {if (event.target.closest('button')) event.preventDefault();};
         el('note-format').onclick = event => {
             const kind = event.target.closest('[data-format]')?.dataset.format;
             if (kind) format(kind);
         };
         modal.querySelector('.note-editor-actions').onclick = event => {
             const kind = event.target.closest('button')?.dataset.settings;
+            if (kind === 'wallpaper' && editor) {appearanceSheet(editor);return;}
             if (kind && editor && mediaUI && ["photo","record","drawing","picker"].includes(kind)) mediaUI[kind](editor);
             else if (kind && mediaUI) editorSettings(kind);
         };
@@ -931,6 +943,27 @@ const OrbitNotes = (() => {
         const snooze = Number.isFinite(Date.parse(rule.snooze)) ? new Date(rule.snooze).toISOString() : null;
         return {repeat,zone,snooze};
     }
+    const papers=['plain','linen','sage','sunrise','lavender','ocean','midnight'];
+    function appearanceKey(id,owner){return 'orbit-note-paper-'+owner+'-'+id;}
+    function applyAppearance(node,id,owner){
+        if(!node)return;
+        let value='plain';try{value=localStorage.getItem(appearanceKey(id,owner))||'plain';}catch(_){}
+        node.dataset.paper=papers.includes(value)?value:'photo';
+        node.style.backgroundImage=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)?'linear-gradient(#101722bb,#101722bb),url("'+value+'")':'';
+    }
+    function appearanceSheet(current=null){
+        const owner=current?.owner||state.owner,id=current?.id||'home';
+        if(!account(owner))return;
+        const node=current?el('modal-note').querySelector('.note-editor-paper'):el('tab-notes');
+        const sheet=dialog(current?'Note background':'Notes wallpaper','<p>Choose a paper or your own photo. Appearance is saved on this device.</p><div class="note-paper-choices">'+papers.map(name=>'<button type="button" data-paper="'+name+'">'+name+'</button>').join('')+'</div><label class="notes-file">Use a photo<input type="file" accept="image/*" aria-label="Wallpaper photo"></label><p data-paper-status role="status"></p>');
+        const save=value=>{if(!account(owner)||current&&editor!==current)return;try{localStorage.setItem(appearanceKey(id,owner),value);applyAppearance(node,id,owner);sheet.close();}catch(_){sheet.querySelector('[data-paper-status]').textContent='Device storage is full. Your previous wallpaper is kept.';}};
+        sheet.querySelectorAll('[data-paper]').forEach(button=>button.onclick=()=>save(button.dataset.paper));
+        sheet.querySelector('input').onchange=async event=>{
+            const file=event.target.files[0];if(!file)return;
+            if(file.size>15*1024*1024){sheet.querySelector('[data-paper-status]').textContent='Choose a photo under 15 MB.';return;}
+            try{const image=await createImageBitmap(file),canvas=document.createElement('canvas');const scale=Math.min(1,1000/Math.max(image.width,image.height));canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();save(canvas.toDataURL('image/jpeg',.7));}catch(_){sheet.querySelector('[data-paper-status]').textContent='This photo could not be opened. Try a JPEG or PNG.';}
+        };
+    }
     function editorSettings(kind) {
         const current = editor;
         if (!current) return;
@@ -943,7 +976,7 @@ const OrbitNotes = (() => {
             reminder:'<div class="notes-filters" aria-label="Quick reminder times"><button type="button" data-reminder-quick="hour">In 1 hour</button><button type="button" data-reminder-quick="tomorrow">Tomorrow</button><button type="button" data-reminder-quick="week">Next week</button></div>' +
                 '<label>Remind me<input name="reminder" type="datetime-local" value="' + esc(noteTime(current.values.reminder_at)) + '"></label>' +
                 '<label>Repeat<select name="repeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>' +
-                '<button type="button" id="note-enable-alerts">Enable notifications</button>' +
+                '<button type="button" id="note-enable-alerts">Enable notifications</button><button type="button" id="note-google-calendar">Add to Google Calendar ↗</button><small>Google Calendar opens a draft for you to review and save. Orbit reminders are managed separately.</small>' +
                 (current.values.reminder_at ? '<button type="button" data-reminder-quick="snooze">Snooze 10 minutes</button><button type="button" data-reminder-quick="clear">Remove reminder</button>' : '') +
                 (window.OrbitDevice ? '<button type="button" id="note-precise-alarms">Precise alarm settings</button>' : '')
         }[kind];
@@ -953,6 +986,14 @@ const OrbitNotes = (() => {
         const form = sheet.querySelector('.notes-sheet-fields');
         if (kind === 'color') form.elements.color.value = current.values.color;
         if (kind === 'reminder') {
+            sheet.querySelector('#note-google-calendar').onclick=async()=>{
+                const when=new Date(form.elements.reminder.value);
+                if(!Number.isFinite(+when)||+when<=Date.now())return showToast('Choose a future date and time first.','info');
+                form.requestSubmit();if(editor!==current)return;if(!await persist(current))return;
+                const stamp=date=>date.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+                const url=new URL('https://calendar.google.com/calendar/r/eventedit');url.search=new URLSearchParams({action:'TEMPLATE',text:current.values.title||'Orbit task',details:current.values.content,dates:stamp(when)+'/'+stamp(new Date(+when+1800000))}).toString();
+                const link=document.createElement('a');link.href=url.href;if(!window.OrbitDevice){link.target='_blank';link.rel='noopener noreferrer';}link.click();
+            };
             form.elements.repeat.value = media?.recurrence(current.values.reminder_rule) || 'none';
             sheet.querySelector('#note-enable-alerts').onclick = () => requestNotificationPermission();
             const precise = sheet.querySelector('#note-precise-alarms');
@@ -1020,7 +1061,8 @@ const OrbitNotes = (() => {
     }
     function format(kind) {
         const current = editor, input = el('note-body-inp');
-        if (!current || !el('note-preview').hidden) return;
+        if (!current) return;
+        if (!el('note-preview').hidden) preview(false);
         let start = input.selectionStart, end = input.selectionEnd;
         if (kind === 'undo' || kind === 'redo') {
             const item = current[kind].pop();
@@ -1035,14 +1077,18 @@ const OrbitNotes = (() => {
             const wrap = {bold:'**',italic:'_',code:'\u0060',highlight:'=='};
             if (wrap[kind]) {
                 const marker = wrap[kind], selected = input.value.slice(start,end);
-                input.setRangeText(marker + selected + marker,start,end,'select');
-                input.setSelectionRange(start + marker.length,end + marker.length);
+                if(input.value.slice(Math.max(0,start-marker.length),start)===marker && input.value.slice(end,end+marker.length)===marker){
+                    input.setRangeText(selected,start-marker.length,end+marker.length,'select');
+                }else if(selected.startsWith(marker)&&selected.endsWith(marker)&&selected.length>=marker.length*2){
+                    input.setRangeText(selected.slice(marker.length,-marker.length),start,end,'select');
+                }else{input.setRangeText(marker + selected + marker,start,end,'select');input.setSelectionRange(start + marker.length,end + marker.length);}
             } else {
                 const lineStart = start ? input.value.lastIndexOf('\n',start - 1) + 1 : 0;
                 const next = input.value.indexOf('\n',end), lineEnd = next === -1 ? input.value.length : next;
                 const prefix = {heading:'# ',list:'- ',task:'- [ ] ',quote:'> ',indent:'  '}[kind];
-                const lines = input.value.slice(lineStart,lineEnd).split('\n').map((line,index) =>
-                    kind === 'outdent' ? line.replace(/^(?: {1,2}|\t)/,'') : (kind === 'number' ? (index + 1) + '. ' : prefix) + line);
+                const chosen=input.value.slice(lineStart,lineEnd).split('\n');
+                const remove=prefix&&kind!=='indent'&&chosen.every(line=>line.startsWith(prefix));
+                const lines=chosen.map((line,index)=>kind==='outdent'?line.replace(/^(?: {1,2}|\t)/,''):remove?line.slice(prefix.length):kind==='number'?(index+1)+'. '+line.replace(/^\d+\. /,''):prefix+line);
                 input.setRangeText(lines.join('\n'),lineStart,lineEnd,start === end ? 'end' : 'select');
             }
             input.focus();
@@ -1053,17 +1099,17 @@ const OrbitNotes = (() => {
         const input = el('note-body-inp'), target = el('note-preview');
         input.hidden = enabled;
         target.hidden = !enabled;
-        el('note-format').hidden = enabled;
+        el('note-format').hidden = false;
         el('note-preview-toggle').textContent = enabled ? 'Edit' : 'Preview';
         el('note-preview-toggle').setAttribute('aria-pressed',String(enabled));
         if (!enabled) return;
         const inline = line => esc(line).replace(/(\*\*([^*]+)\*\*|_([^_]+)_|==([^=]+)==|\x60([^\x60]+)\x60)/g,
             (_,token,bold,em,mark,code) => bold ? '<strong>' + bold + '</strong>' : em ? '<em>' + em + '</em>' :
                 mark ? '<mark>' + mark + '</mark>' : '<code>' + code + '</code>');
-        target.innerHTML = input.value.split('\n').map(line => {
+        target.innerHTML = input.value.split('\n').map((line,index) => {
             const checklist = store.taskPattern.exec(line);
             if (checklist) return '<div class="notes-preview-task" style="--indent:' + Math.min(4,Math.floor(checklist[1].length / 2)) +
-                '"><span role="img" aria-label="' + (checklist[2].trim() ? 'Completed' : 'Incomplete') + '">' + (checklist[2].trim() ? '☑' : '☐') + '</span> ' + inline(checklist[3]) + '</div>';
+                '"><label><input type="checkbox" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '> <span>' + inline(checklist[3]) + '</span></label></div>';
             const heading = /^(#{1,3}) (.+)$/.exec(line);
             if (heading) return '<h' + (heading[1].length + 2) + '>' + inline(heading[2]) + '</h' + (heading[1].length + 2) + '>';
             if (line.startsWith('> ')) return '<blockquote>' + inline(line.slice(2)) + '</blockquote>';
@@ -1101,6 +1147,7 @@ const OrbitNotes = (() => {
         el('note-export-single').hidden = !row;
         el('note-draft-status').textContent = '';
         preview(false);
+        applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');
         el('note-close').focus({preventScroll:true});

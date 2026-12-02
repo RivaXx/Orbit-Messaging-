@@ -1,17 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.14.0",
-  "versionCode": 240,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.14.0/Orbit-Messenger-v1.14.0.apk",
-  "summary": "Firebase background notifications for Android",
+  "versionName": "1.15.0",
+  "versionCode": 250,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.15.0/Orbit-Messenger-v1.15.0.apk",
+  "summary": "Notes studio: checklists, Calendar handoff, papers and image viewer",
   "changes": [
-    "Native Firebase notifications can arrive after Android closes Orbit",
-    "Branded Android message alerts with guarded Reply, Mark as read and Mute actions",
-    "Friend requests, reactions and personal alerts open the notification inbox",
-    "Account-bound device registration, immediate local sign-out protection and duplicate prevention",
-    "Notification settings show Firebase connection and retry status",
-    "Locked background alerts hide private message text; existing browser notifications remain supported",
-    "Install this APK, open Orbit and allow notifications to activate Firebase delivery"
+    "Improved formatting selection, toggle behaviour, undo and redo",
+    "Interactive saved checklist checkboxes in Preview and note cards",
+    "Dated Orbit reminders and an Add to Google Calendar draft action",
+    "Modern two-column mobile Notes layout and refreshed editor",
+    "Home and individual-note paper themes plus custom photo wallpaper, saved on this device",
+    "Photos and drawings open in a larger accessible viewer",
+    "Cleaner attachment cards and controls"
   ],
-  "sha256": "045c721b4e4edad3b72288d11145483b4bf3c32fd8897011812b2fa33fbeb5ba"
+  "sha256": "5f4381a91dc32a4d86e3e106257cf231b42747a04b872ebed98069a2abf3817a"
 }
