@@ -37,6 +37,14 @@ internal class OrbitStickerShare(private val activity: Activity) {
         return id
     }
 
+    @Synchronized fun startFile(size: Long): String {
+        require(size in 0..50 * 1024 * 1024L) { "Files must be 50 MB or smaller." }
+        cancel(); directory.mkdirs()
+        val id = UUID.randomUUID().toString()
+        pending = Pending(id, File(directory,"Orbit-file-$id.bin"), "application/octet-stream", size)
+        return id
+    }
+
     @Synchronized fun append(id: String, offset: Long, base64: String) {
         val item = pending?.takeIf { it.id == id } ?: error("The share expired.")
         require(offset == item.written && base64.length in 1..65536) { "Invalid media chunk." }

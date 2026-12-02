@@ -171,3 +171,30 @@ test('lock removes access and a separate recovery passphrase unlocks the same hi
  const pendingItem={payload:{id:'pending'}};a.sandbox._messageOutbox=new Map([['pending',pendingItem]]);a.sandbox._outboxHydratedForUser=A;a.sandbox._inflightMessages=new Map([['pending',{text:'private inflight draft'}]]);
  a.crypto.lock();assert.equal(pendingItem.cancelled,true);assert.equal(a.sandbox._outboxHydratedForUser,null);assert.equal(a.sandbox._inflightMessages.size,0);b.crypto.lock();c.crypto.lock();
 });
+
+test('generic documents, spreadsheets and arbitrary binary files round-trip with signed attachment references',async()=>{
+ database.members=[A,B];assert.equal(await a.unlock(),true);assert.equal(await b.unlock(),true);
+ for(const [type,name,mime] of [['document','report.pdf','application/pdf'],['xlsx','budget.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],['file','backup.custom','']]){
+  const original=new Blob([new Uint8Array([0,255,1,2,128,3])],{type:mime}),encrypted=await a.crypto.encryptAttachment(original,ROOM),id=crypto.randomUUID(),path='encrypted/'+A+'/'+id+'.bin';database.files.set(path,encrypted.body);
+  const result=await a.client.from('messages').insert({...message(id),type,attachments:[{encrypted:true,digest:encrypted.digest,recipient_keyset:encrypted.recipientKeyset,storage_bucket:'chat-assets',storage_path:path,name,mime,type,size:original.size}]});assert.equal(result.error,null);
+  assert.equal(database.tables.messages.get(id).attachments.length,1);
+  const received=(await b.client.from('messages').select('*').eq('id',id).single()).data;assert.equal(received.type,'file');assert.equal(received._e2ee_locked,false);assert.equal(received.attachments[0].name,name);
+  const opened=await b.crypto.materialize(received);assert.deepEqual(new Uint8Array(await(await fetch(opened.attachments[0].url)).arrayBuffer()),new Uint8Array(await original.arrayBuffer()));
+ }
+});
+test('previously signed document/xlsx envelopes recover omitted outer references without accepting plaintext or tampering',async()=>{
+ const engine=createOrbitCryptoEngine(pgp),record=database.tables.orbit_encryption_keys.get(A);await engine.unlock(A,record,database.tables.orbit_encryption_backups.get(A).backup,pass);
+ for(const type of ['document','xlsx']){
+  const original=new Blob(['old private file']),file=await a.crypto.encryptAttachment(original,ROOM),id=crypto.randomUUID(),path='encrypted/'+A+'/'+id+'.bin';database.files.set(path,file.body);
+  const content={type,text:'',attachments:[{encrypted:true,digest:file.digest,storage_bucket:'chat-assets',storage_path:path,name:'old.'+type,mime:'application/octet-stream',type}]};
+  const encrypted=await engine.encrypt({id,room:ROOM,sender_id:A,revision:1},content,[record,database.tables.orbit_encryption_keys.get(B)]);
+  database.tables.messages.set(id,{...message(id),type:'encrypted',text:encrypted.ciphertext,attachments:[],e2ee_version:1,e2ee_revision:1,e2ee_sender_fingerprint:record.fingerprint,e2ee_recipients:[A,B]});
+  const received=(await b.client.from('messages').select('*').eq('id',id).single()).data;assert.equal(received.type,'file');assert.equal(received._e2ee_locked,false);const opened=await b.crypto.materialize(received);assert.equal(await(await fetch(opened.attachments[0].url)).text(),'old private file');
+ }
+});
+
+test('a file sent to Saved messages decrypts on the sending account',async()=>{
+ const room='self_'+A,original=new Blob(['self file bytes']),encrypted=await a.crypto.encryptAttachment(original,room),id=crypto.randomUUID(),path='encrypted/'+A+'/'+id+'.bin';database.files.set(path,encrypted.body);
+ const result=await a.client.from('messages').insert({...message(id),room,type:'document',attachments:[{encrypted:true,digest:encrypted.digest,recipient_keyset:encrypted.recipientKeyset,storage_bucket:'chat-assets',storage_path:path,name:'self.txt',mime:'text/plain',type:'file'}]});assert.equal(result.error,null);
+ const received=(await a.client.from('messages').select('*').eq('id',id).single()).data;assert.equal(received.type,'file');const opened=await a.crypto.materialize(received);assert.equal(await(await fetch(opened.attachments[0].url)).text(),'self file bytes');
+});

@@ -1,17 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.15.0",
-  "versionCode": 250,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.15.0/Orbit-Messenger-v1.15.0.apk",
-  "summary": "Notes studio: checklists, Calendar handoff, papers and image viewer",
+  "versionName": "1.15.1",
+  "versionCode": 251,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.15.1/Orbit-Messenger-v1.15.1.apk",
+  "summary": "Encrypted file sending, native saving and Notes list fixes",
   "changes": [
-    "Improved formatting selection, toggle behaviour, undo and redo",
-    "Interactive saved checklist checkboxes in Preview and note cards",
-    "Dated Orbit reminders and an Add to Google Calendar draft action",
-    "Modern two-column mobile Notes layout and refreshed editor",
-    "Home and individual-note paper themes plus custom photo wallpaper, saved on this device",
-    "Photos and drawings open in a larger accessible viewer",
-    "Cleaner attachment cards and controls"
+    "Fixed document and spreadsheet encryption type mismatch",
+    "Legacy signed file metadata is recognized; missing server references may require resending",
+    "All extensions can be selected within the existing 50 MB file limit",
+    "Local DOCX/PPTX text previews, ZIP contents and safe text previews",
+    "New Android document-save flow preserves original file bytes and filename",
+    "Notes numbering and bullets continue on Enter; empty items exit the list",
+    "Editable checklist rows with a checkbox per point and Add list item"
   ],
-  "sha256": "5f4381a91dc32a4d86e3e106257cf231b42747a04b872ebed98069a2abf3817a"
+  "sha256": "305cee8160cc8b2c2d72890bd822bfc617959d6cb580f8147a60558d19618ded"
 }

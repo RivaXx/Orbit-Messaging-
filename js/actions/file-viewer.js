@@ -33,7 +33,7 @@ async function handleDocSelection(input) {
     catch (error) { showToast(error.message, 'error'); return; }
     const queuedItems = files.map(file => {
         const isXlsx = file.name.match(/\.(xlsx|xls|csv)$/i);
-        const type = isXlsx ? 'xlsx' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'document';
+        const type = isXlsx ? 'file' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'file';
         return { file, name: file.name, type, size: file.size };
     });
     try {
@@ -198,12 +198,15 @@ async function handleFileSelect(event, type) {
 // IN-CHAT FILE PREVIEW (PDF / Spreadsheets / Text) (Issue 9)
 // ══════════════════════════════════════════════════════════════════════════
 let activePdfDocument = null;
+let orbitFilePreviewGeneration=0;
 
 async function handleDocumentFilePreview(url, fileName) {
     if (!url) return;
+    const request=++orbitFilePreviewGeneration;
     if (typeof resolveMediaUrlForAccess === 'function') {
         url = await resolveMediaUrlForAccess(url) || url;
     }
+    if(request!==orbitFilePreviewGeneration)return;
     const lower = (fileName || url).toLowerCase();
 
     if (lower.endsWith('.pdf')) {
@@ -219,7 +222,8 @@ async function handleDocumentFilePreview(url, fileName) {
         try {
             const response = await fetch(url);
             if (!response.ok) throw new Error(`Preview failed (${response.status})`);
-            const text = await response.text();
+            const text = await readOrbitTextPreview(response);
+            if(request!==orbitFilePreviewGeneration)return;
             const container = document.getElementById('xlsx-table-container');
             if (container) {
                 const pre = document.createElement('pre');
@@ -230,11 +234,16 @@ async function handleDocumentFilePreview(url, fileName) {
         } catch(e) {
             showInAppFilePreview(fileName, '<div style="padding:24px;color:#ddd;text-align:center;">Preview could not be loaded. Use the download button on the attachment.</div>');
         }
-    } else if (/\.(zip|rar|7z|gz|tar|docx?|pptx?)$/i.test(lower)) {
+    } else if (/\.(zip|docx|pptx)$/i.test(lower)) {
+        await previewOfficeOrArchive(url,fileName,lower,request);
+    } else if (/\.(rar|7z|gz|tar|doc|ppt)$/i.test(lower)) {
         showInAppFilePreview(fileName, `<div style="padding:28px;color:#ddd;text-align:center;"><i class="fa-solid fa-file-lines" style="font-size:38px;color:var(--accent);"></i><p>This format needs a local preview reader that is not included in this app. Your file stays private; use Download on the attachment to open it.</p></div>`);
     } else {
         showInAppFilePreview(fileName, `<div style="padding:28px;color:#ddd;text-align:center;"><i class="fa-solid fa-file" style="font-size:38px;color:var(--accent);"></i><p>Preview is not supported for this file type yet. Use Download on the attachment.</p></div>`);
     }
+    if(request!==orbitFilePreviewGeneration)return;
+    const box=document.getElementById('xlsx-table-container');
+    if(box&&document.getElementById('modal-xlsx-viewer')?.classList.contains('active')){const download=document.createElement('button');download.type='button';download.className='glass-btn-primary';download.textContent='Download / open original file';download.onclick=()=>downloadWithCustomName(url,fileName||'attachment');box.prepend(download);}
 }
 
 function showInAppFilePreview(fileName, contentHtml) {
@@ -340,7 +349,20 @@ function confirmRenameDownload() {
 }
 window.confirmRenameDownload = confirmRenameDownload;
 
-function executeDownload(url, filename) {
+async function executeDownload(url, filename) {
+    if(window.OrbitDevice){
+        let id;const owner=currentUser?.id;
+        try{
+            const response=await fetch(url,{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('File could not be loaded. Reopen the attachment and retry.');
+            const blob=await response.blob();if(blob.size>50*1024*1024)throw Error('Files must be 50 MB or smaller.');
+            if(currentUser?.id!==owner)return;
+            id=await OrbitDevice('startFileExport',{size:blob.size});
+            for(let offset=0;offset<blob.size;offset+=48*1024){if(currentUser?.id!==owner)throw Error('Account changed.');const bytes=new Uint8Array(await blob.slice(offset,offset+48*1024).arrayBuffer());await OrbitDevice('writeStickerShare',{id,offset,data:btoa(String.fromCharCode(...bytes))});}
+            if(currentUser?.id===owner)await OrbitDevice('finishFileExport',{id,name:filename});
+        }catch(error){showToast(error.message||'Could not save this file. Install the latest APK and retry.','error');}
+        finally{if(id)await OrbitDevice('cancelStickerShare',{id}).catch(()=>{});}
+        return;
+    }
     showToast('Downloading file...', 'info');
     const a = document.createElement('a');
     a.href = url;
@@ -363,3 +385,36 @@ window.downloadFile = downloadFile;
 // ══════════════════════════════════════════════════════════════════════════
 // MEDIA GALLERY TAB SWITCHING (Issue 6)
 // ══════════════════════════════════════════════════════════════════════════
+
+let orbitFileZipLoader;
+async function previewOfficeOrArchive(url,name,lower,request){
+    showInAppFilePreview(name,'<p role="status">Reading file preview…</p>');
+    const box=document.getElementById('xlsx-table-container');
+    try{
+        if(!globalThis.fflate){orbitFileZipLoader ||= new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='assets/vendor/notes-fflate.js';script.onload=resolve;script.onerror=()=>{orbitFileZipLoader=null;reject(Error('Preview reader unavailable.'));};document.head.append(script);});await orbitFileZipLoader;}
+        const response=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('File unavailable');
+        const blob=await response.blob();if(blob.size>25*1024*1024)throw Error('This preview supports files up to 25 MB. Download the original to open larger files.');
+        const entries=[];let total=0;
+        const files=globalThis.fflate.unzipSync(new Uint8Array(await blob.arrayBuffer()),{filter:entry=>{
+            if(entries.length>=1000)throw Error('This archive contains too many entries to preview.');
+            entries.push(entry.name+' · '+formatFileSize(entry.originalSize));
+            const wanted=lower.endsWith('.docx')?entry.name==='word/document.xml':lower.endsWith('.pptx')?/^ppt\/slides\/slide\d+\.xml$/.test(entry.name):false;
+            if(wanted){total+=entry.originalSize;if(total>8*1024*1024)throw Error('Document preview is too large. Download the original.');}return wanted;
+        }});
+        const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;font:14px/1.7 system-ui';
+        if(lower.endsWith('.zip'))pre.textContent=entries.join('\n')||'Empty archive';
+        else pre.textContent=Object.keys(files).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(key=>{
+            const xml=new DOMParser().parseFromString(new TextDecoder().decode(files[key]),'application/xml');
+            if(xml.querySelector('parsererror'))throw Error('Document text could not be read.');
+            return [...xml.getElementsByTagNameNS('*','p')].map(node=>node.textContent).join('\n');
+        }).join('\n\n')||'No text found. Download the original to view its full layout.';
+        if(request===orbitFilePreviewGeneration)box.replaceChildren(pre);
+    }catch(error){if(box&&request===orbitFilePreviewGeneration)box.textContent=error.message||'Preview unavailable. Download the original file.';}
+}
+
+async function readOrbitTextPreview(response){
+    if(!response.body?.getReader)return (await response.text()).slice(0,1_000_000);
+    const reader=response.body.getReader(),decoder=new TextDecoder();let text='',bytes=0;
+    try{while(bytes<1_000_000){const {done,value}=await reader.read();if(done)break;const part=value.subarray(0,1_000_000-bytes);bytes+=part.length;text+=decoder.decode(part,{stream:true});}text+=decoder.decode();return text+(bytes>=1_000_000?'\n\n[Preview truncated. Download the original for the complete file.]':'');}
+    finally{await reader.cancel().catch(()=>{});}
+}

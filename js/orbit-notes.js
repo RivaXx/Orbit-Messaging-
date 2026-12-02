@@ -903,8 +903,20 @@ const OrbitNotes = (() => {
             input.value = lines.join('\n'); markDirty();
         };
         el('note-title-inp').oninput = markDirty;
+        el('note-preview').addEventListener('input',event=>{
+            const field=event.target.closest('[data-task-text]');if(!field||!editor)return;
+            const input=el('note-body-inp'),lines=input.value.split('\n'),index=Number(field.dataset.taskText),match=store.taskPattern.exec(lines[index]||'');if(!match)return;
+            remember(editor);editor.redo=[];lines[index]=match[1]+'- ['+match[2]+'] '+field.value;input.value=lines.join('\n');markDirty();
+        });
+        el('note-preview').addEventListener('beforeinput',event=>{const field=event.target.closest('[data-task-text]');if(field&&!event.isComposing&&['insertLineBreak','insertParagraph'].includes(event.inputType)&&editor){event.preventDefault();addTask(Number(field.dataset.taskText));}});
+        el('note-preview').addEventListener('keydown',event=>{
+            const field=event.target.closest('[data-task-text]');if(!field||event.key!=='Enter'||event.isComposing||!editor)return;
+            event.preventDefault();addTask(Number(field.dataset.taskText));
+        });
+        el('note-preview').addEventListener('click',event=>{if(event.target.closest('[data-add-task]')){const input=el('note-body-inp'),lines=input.value.split('\n'),last=lines.length-1,task=store.taskPattern.exec(lines[last]);if(task&&!task[3].trim())el('note-preview').querySelector('[data-task-text="'+last+'"]')?.focus();else addTask(last);}});
+
         el('note-body-inp').oninput = () => {if (editor) {editor.redo = []; markDirty();}};
-        el('note-body-inp').onbeforeinput = () => {if (editor) remember(editor);};
+        el('note-body-inp').onbeforeinput = event => {if (editor) remember(editor);if(!event.isComposing&&['insertLineBreak','insertParagraph'].includes(event.inputType))continueList(event);};
         el('note-format').onpointerdown = event => {if (event.target.closest('button')) event.preventDefault();};
         el('note-format').onclick = event => {
             const kind = event.target.closest('[data-format]')?.dataset.format;
@@ -923,6 +935,7 @@ const OrbitNotes = (() => {
             markDirty();
         };
         modal.onkeydown = event => {
+            if(event.target===el('note-body-inp')&&event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&continueList(event))return;
             if (event.key === 'Tab' && editor) {
                 const controls = [...modal.querySelectorAll('button,input,textarea')].filter(node => node.getClientRects().length && !node.disabled);
                 const boundary = event.shiftKey ? controls[0] : controls.at(-1);
@@ -1094,6 +1107,20 @@ const OrbitNotes = (() => {
             input.focus();
         }
         markDirty();
+        if(kind==='task')preview(true);
+    }
+    function continueList(event){
+        if(!editor)return false;
+                const input=event.target,start=input.selectionStart,end=input.selectionEnd,begin=input.value.lastIndexOf('\n',start-1)+1,line=input.value.slice(begin,start);
+                const match=/^(\s*)(?:(- |\* )\[([ xX])\] |(- |\* )|(\d+)[.)] )(.*)$/.exec(line);
+                if(match){event.preventDefault();remember(editor);editor.redo=[];if(!match[6].trim())input.setRangeText('',begin,end,'end');else input.setRangeText('\n'+match[1]+(match[2]?match[2]+'[ ] ':match[4]||String(Number(match[5])+1)+'. '),start,end,'end');markDirty();return true;}
+        return false;
+    }
+    function addTask(index){
+        if(!editor)return;const input=el('note-body-inp'),lines=input.value.split('\n');remember(editor);editor.redo=[];
+        const match=store.taskPattern.exec(lines[index]||'');
+        if(match&&!match[3].trim()){lines.splice(index,1);input.value=lines.join('\n');markDirty();preview(false);input.focus();return;}
+        lines.splice(index+1,0,(match?.[1]||'')+'- [ ] ');input.value=lines.join('\n');markDirty();preview(true);el('note-preview').querySelector('[data-task-text="'+(index+1)+'"]')?.focus();
     }
     function preview(enabled) {
         const input = el('note-body-inp'), target = el('note-preview');
@@ -1109,12 +1136,13 @@ const OrbitNotes = (() => {
         target.innerHTML = input.value.split('\n').map((line,index) => {
             const checklist = store.taskPattern.exec(line);
             if (checklist) return '<div class="notes-preview-task" style="--indent:' + Math.min(4,Math.floor(checklist[1].length / 2)) +
-                '"><label><input type="checkbox" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '> <span>' + inline(checklist[3]) + '</span></label></div>';
+                '"><label><input type="checkbox" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '><input type="text" data-task-text="' + index + '" aria-label="Checklist item ' + (index+1) + '" value="' + esc(checklist[3]) + '"></label></div>';
             const heading = /^(#{1,3}) (.+)$/.exec(line);
             if (heading) return '<h' + (heading[1].length + 2) + '>' + inline(heading[2]) + '</h' + (heading[1].length + 2) + '>';
             if (line.startsWith('> ')) return '<blockquote>' + inline(line.slice(2)) + '</blockquote>';
             return '<div>' + inline(line.replace(/^- /,'• ')) + '<br></div>';
         }).join('');
+        if(input.value.split('\n').some(line=>store.taskPattern.test(line))){const add=document.createElement('button');add.type='button';add.dataset.addTask='';add.textContent='+ Add list item';target.append(add);}
         for (const link of media?.links(input.value) || []) {
             const anchor = document.createElement('a');
             anchor.className = 'note-link-preview';

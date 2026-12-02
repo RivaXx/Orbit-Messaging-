@@ -221,3 +221,6 @@ body #screen-dash.active #tab-notes[data-paper=sunrise]:not(.hide){background:li
 body #screen-dash.active #tab-notes[data-paper=lavender]:not(.hide){background:linear-gradient(145deg,#e9dffc,#c7c9eb)}
 body #screen-dash.active #tab-notes[data-paper=ocean]:not(.hide){background:linear-gradient(145deg,#c8ebee,#a9c7e5)}
 body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:radial-gradient(ellipse at top right,#334666,transparent),#111b30}
+.notes-preview-task input[type=text]{flex:1;width:100%;height:auto;min-width:0;min-height:36px;padding:4px 7px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;accent-color:auto}
+.notes-preview-task input[type=checkbox]{width:20px;height:20px;margin-top:10px}
+.notes-preview-task input[type=checkbox]:checked+input[type=text]{text-decoration:line-through;opacity:.6}

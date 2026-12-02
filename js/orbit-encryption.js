@@ -84,7 +84,7 @@
  function logical(row){
   let reply=row.reply_to||null;if(typeof reply==='string'){try{reply=JSON.parse(reply);}catch{reply=null;}}
   if(reply&&(reply.type==='location'||/^geo:/i.test(reply.text||'')))reply={id:reply.id,username:reply.username,type:'location',text:'Location shared for 5 minutes'};
-  return {type:row.type||'text',text:row.text||'',attachments:row.attachments||[],reply_to:reply,metadata:row.metadata||{},is_forwarded:!!row.is_forwarded};
+  return {type:['document','xlsx'].includes(row.type)?'file':row.type||'text',text:row.text||'',attachments:row.attachments||[],reply_to:reply,metadata:row.metadata||{},is_forwarded:!!row.is_forwarded};
  }
  function parseAttachments(value){if(!Array.isArray(value))return [];return value.map(a=>{if(typeof a==='string'){try{return JSON.parse(a);}catch{return a;}}return a;});}
  async function seal(row){
@@ -123,11 +123,19 @@
    const id=owner,sender=await keyFor(row.sender_id);
    if(sender.fingerprint!==row.e2ee_sender_fingerprint)throw error('Sender encryption key does not match');
    const content=await call('decrypt',context(row),row.text,sender);checkOwner(id);
+   const legacyFile=content&&['document','xlsx'].includes(content.type);
+   if(legacyFile)content.type='file';
    if(!content||!['text','image','video','file','audio','voice','poll','contact','location'].includes(content.type)||typeof content.text!=='string'||content.text.length>10000||!Array.isArray(content.attachments)||content.attachments.length>100)throw error('Unsupported encrypted message content');
    const attachments=parseAttachments(content.attachments);
    if(['image','video','file','audio','voice'].includes(content.type)&&attachments.some(a=>!a?.encrypted))throw error('An encrypted media message cannot contain a plaintext attachment');
    // The signed parent binds each ciphertext digest and storage reference.
    const refs=parseAttachments(wire.attachments);
+   // Older signed document envelopes omitted the redundant outer references.
+   // Their decrypted metadata is still authenticated by the sender signature.
+   if(legacyFile&&refs.length===0){
+    if(!attachments.length||attachments.some(a=>!a?.encrypted||!/^([a-f0-9]{64})$/i.test(a.digest||'')||typeof a.storage_path!=='string'||!a.storage_path||typeof a.storage_bucket!=='string'||!a.storage_bucket))throw error('Invalid legacy encrypted file');
+    refs.push(...attachments);
+   }
    for(const a of attachments.filter(a=>a?.encrypted))if(!refs.some(r=>r.digest===a.digest&&r.storage_path===a.storage_path&&r.storage_bucket===a.storage_bucket))throw error('Encrypted attachment identity mismatch');
    const value={...wire,type:content.type,text:content.text,reply_to:content.reply_to||null,metadata:content.metadata||{},is_forwarded:!!content.is_forwarded,attachments,_e2ee_wire:wire,_e2ee_locked:false,_e2ee_media_pending:attachments.some(a=>a?.encrypted&&!a.view_once),e2ee_version:1};
    if(content.type==='location'){

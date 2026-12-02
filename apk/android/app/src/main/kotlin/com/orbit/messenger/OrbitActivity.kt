@@ -439,12 +439,14 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }
                         return@addWebMessageListener
                     }
-                    if (method in setOf("finishStickerCopy", "startStickerShare", "writeStickerShare", "finishStickerShare", "finishStickerPackExport", "finishNotesExport", "cancelStickerShare")) {
+                    if (method in setOf("finishStickerCopy", "startStickerShare", "writeStickerShare", "finishStickerShare", "finishStickerPackExport", "finishNotesExport", "startFileExport", "finishFileExport", "cancelStickerShare")) {
                         val args = request.getJSONObject("args")
                         work.execute {
                             val result = runCatching {
                                 check(unlocked && !changingPin && !isDestroyed) { "Unlock Orbit to share this media." }
                                 when (method) {
+                                    "startFileExport" -> stickerShare.startFile(args.getLong("size"))
+                                    "finishFileExport" -> stickerShare.takePack(args.getString("id"),"application/octet-stream")
                                     "startStickerShare" -> stickerShare.start(args.getString("mime"), args.getLong("size"))
                                     "writeStickerShare" -> stickerShare.append(args.getString("id"), args.getLong("offset"), args.getString("data"))
                                     "finishStickerCopy" -> stickerShare.copy(args.getString("id"))
@@ -463,14 +465,15 @@ class OrbitActivity : FlutterFragmentActivity() {
                                     if (value is java.io.File) {
                                         if (documentExport != null) { value.delete(); error("Finish the current export first.") }
                                         val isNotes = method == "finishNotesExport"
-                                        documentExport = DocumentExport(value, if (isNotes) "Notes backup" else "Sticker pack")
+                                        val isFile = method == "finishFileExport"
+                                        documentExport = DocumentExport(value, if (isFile) "File" else if (isNotes) "Notes backup" else "Sticker pack")
                                         try {
-                                            val mime = if (isNotes) args.optString("mime","application/json") else "application/json"
+                                            val mime = if (isFile) "application/octet-stream" else if (isNotes) args.optString("mime","application/json") else "application/json"
                                             val suffix = mapOf("application/json" to "json","application/zip" to "zip","application/pdf" to "pdf",
-                                                "text/plain" to "txt","text/markdown" to "md")[mime] ?: error("Unsupported document type.")
+                                                "text/plain" to "txt","text/markdown" to "md")[mime] ?: if(isFile)"bin" else error("Unsupported document type.")
                                             saveOrbitDocument.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime)
                                                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,
-                                                    if (isNotes) "Orbit notes.$suffix" else "Orbit sticker pack.orbitstickers.json"))
+                                                    if(isFile)args.optString("name","attachment.bin").map { if(it.isISOControl() || it.code==47 || it.code==92) '_' else it }.joinToString("").take(180).ifBlank{"attachment.bin"} else if (isNotes) "Orbit notes.$suffix" else "Orbit sticker pack.orbitstickers.json"))
                                         }
                                         catch (failure: Exception) { documentExport = null; value.delete(); throw failure }
                                     }
