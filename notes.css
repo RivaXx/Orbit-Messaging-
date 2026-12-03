@@ -230,3 +230,4 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 .notes-preview-task input[type=checkbox]:checked{background:#ffd600;border-color:#ffd600}
 .notes-preview-task input[type=checkbox]:checked::after{content:"✓";color:#18202b;font-size:15px;font-weight:800;line-height:1}
 .notes-preview-task input[type=checkbox]:focus-visible{outline:2px solid #ffd600;outline-offset:3px}
+.notes-sheet:has(.note-image-viewer){width:min(100vw,1200px);max-width:100vw;height:min(100dvh,900px);max-height:100dvh;margin:auto}.notes-sheet:has(.note-image-viewer) .note-image-viewer{height:calc(100dvh - 155px);max-height:none;overflow:auto}.note-image-viewer img{max-height:calc(100dvh - 175px)}.note-image-tools{display:flex;justify-content:center;gap:10px;margin-bottom:10px}.note-image-tools button{min-width:44px;min-height:44px;border-radius:12px}

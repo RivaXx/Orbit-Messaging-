@@ -534,15 +534,16 @@ function shareCurrentNewsToChat() {
 }
 
 let orbitGlobalHeadlines=[];
+function orbitTrendingCountry(){return document.getElementById('trending-country')?.value==='india'?'india':'global';}
 async function refreshTrendingFeed(){
- const icon=document.getElementById('trending-refresh-icon');icon?.classList.add('fa-spin');
- try{const origin=window.OrbitDevice?'https://orbit-messaging.vercel.app':location.origin;const response=await fetch(origin+'/api/news?category=global',{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Global news unavailable');const data=await response.json();orbitGlobalHeadlines=(data.items||[]).filter(row=>row.category==='global'&&/^https?:/.test(row.link||'')).slice(0,40);if(!orbitGlobalHeadlines.length)throw Error('No world headlines');try{localStorage.setItem('orbit_global_headlines_v2',JSON.stringify(orbitGlobalHeadlines));}catch(_){}const label=document.getElementById('trending-last-updated');if(label)label.textContent='World headlines · Updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- }catch(_){const label=document.getElementById('trending-last-updated');if(label)label.textContent='Saved world headlines · refresh unavailable';}
+ const icon=document.getElementById('trending-refresh-icon');icon?.classList.add('fa-spin');const country=orbitTrendingCountry();orbitGlobalHeadlines=[];
+ try{const origin=window.OrbitDevice?'https://orbit-messaging.vercel.app':location.origin;const response=await fetch(origin+'/api/news?category='+country,{signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('News unavailable');const data=await response.json();orbitGlobalHeadlines=(data.items||[]).filter(row=>row.category===country&&/^https?:/.test(row.link||'')).slice(0,10);if(!orbitGlobalHeadlines.length)throw Error('No headlines');try{localStorage.setItem('orbit_headlines_'+country,JSON.stringify(orbitGlobalHeadlines));}catch(_){}const label=document.getElementById('trending-last-updated');if(label)label.textContent=(country==='india'?'India':'World')+' headlines · Updated '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ }catch(_){const label=document.getElementById('trending-last-updated');if(label)label.textContent='Saved '+country+' headlines · refresh unavailable';}
  finally{icon?.classList.remove('fa-spin');loadTrendingTopics();}
 }
 function loadTrendingTopics(){
  const list=document.getElementById('trending-feed-list');if(!list)return;
- if(!orbitGlobalHeadlines.length)try{orbitGlobalHeadlines=JSON.parse(localStorage.getItem('orbit_global_headlines_v2')||'[]').filter(row=>row.category==='global'&&/^https?:/.test(row.link||''));}catch(_){}
+ if(!orbitGlobalHeadlines.length)try{orbitGlobalHeadlines=JSON.parse(localStorage.getItem('orbit_headlines_'+orbitTrendingCountry())||'[]').filter(row=>row.category===orbitTrendingCountry()&&/^https?:/.test(row.link||''));}catch(_){}
  list.replaceChildren();if(!orbitGlobalHeadlines.length){const empty=document.createElement('p');empty.className='feed-state';empty.textContent='World headlines are unavailable. Tap Refresh to try again.';list.append(empty);return;}
  for(const story of orbitGlobalHeadlines){const article=document.createElement('article');article.className='trending-card-liquid';const copy=document.createElement('div');copy.className='trending-topic-info';const text=document.createElement('span');text.className='trending-topic-copy';const title=document.createElement('strong');title.textContent=cleanFeedText(story.title);const meta=document.createElement('small');meta.textContent=story.source+' · '+formatFeedTimestamp(story.pubDate);text.append(title,meta);copy.append(text);const link=document.createElement('a');link.href=story.link;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Read story ↗';link.className='orbit-world-story';article.append(copy,link);list.append(article);}
 }

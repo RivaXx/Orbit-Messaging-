@@ -47,10 +47,15 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
                     node.tabIndex = 0; node.setAttribute('role','button'); node.setAttribute('aria-label','Open ' + labels[asset.kind].toLowerCase());
                     const open = event => {
                         event.stopPropagation();
-                        const sheet = dialog(labels[asset.kind],'<div class="note-image-viewer"><img alt=""></div>');
+                        const sheet = dialog(labels[asset.kind],'<div class="note-image-tools"><button type="button" data-zoom-out aria-label="Zoom out">−</button><button type="button" data-zoom-reset>Fit</button><button type="button" data-zoom-in aria-label="Zoom in">+</button></div><div class="note-image-viewer"><img alt=""></div>');
                         const image = sheet.querySelector('img'); image.src = state.url; image.alt = labels[asset.kind];
                         // Keep a separate URL alive while the viewer is open.
                         const viewerUrl = URL.createObjectURL(blob); image.src = viewerUrl;
+                        let zoom=1;const applyZoom=()=>{image.style.transform='scale('+zoom+')';image.style.transformOrigin='center';sheet.querySelector('[data-zoom-reset]').textContent=Math.round(zoom*100)+'%';};
+                        sheet.querySelector('[data-zoom-in]').onclick=()=>{zoom=Math.min(4,Math.round((zoom+.25)*100)/100);applyZoom();};
+                        sheet.querySelector('[data-zoom-out]').onclick=()=>{zoom=Math.max(.5,Math.round((zoom-.25)*100)/100);applyZoom();};
+                        sheet.querySelector('[data-zoom-reset]').onclick=()=>{zoom=1;applyZoom();};
+                        sheet.querySelector('.note-image-viewer').addEventListener('wheel',event=>{if(!event.ctrlKey)return;event.preventDefault();zoom=Math.max(.5,Math.min(4,zoom+(event.deltaY<0?.25:-.25)));applyZoom();},{passive:false});
                         sheet.addEventListener('close',()=>URL.revokeObjectURL(viewerUrl),{once:true});
                     };
                     node.onclick = open; node.onkeydown = event => {if(event.key === 'Enter' || event.key === ' '){event.preventDefault();open(event);}};
