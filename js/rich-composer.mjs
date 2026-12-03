@@ -83,6 +83,7 @@ async function queue(data,file,mode) {
     await queueMediaMessage([{file,name:file.name,type:'image',dimensions}],captionText,'image',{
         roomId:data.room,userId:data.account,pickerMedia:mode,preserveDraft:true
     });
+    if (mode === 'gif' || mode === 'sticker') await window.OrbitPicker?.rememberKeyboardMedia(file,mode,data.account).catch(()=>{});
     if (draft === data) cancel();
 }
 

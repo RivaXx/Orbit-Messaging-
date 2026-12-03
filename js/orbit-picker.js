@@ -372,6 +372,7 @@
                 if(!shown.length)status.textContent=query?'No matching stickers.':'Nothing here yet.';
                 return;
             }
+            for(const item of model.stickers.filter(item=>item.row?.kind==='gif'&&item.row.keyboardRecent&&(!query||item.label.toLowerCase().includes(query.toLowerCase()))).slice(0,8))appendButton(grid,item.label,()=>call('sendSticker',item.id),item.preview);
             const gifKey=await giphyKey();
             if(span!==version||!dialog.open)return;
             const showLocal=()=>{
@@ -401,6 +402,17 @@
         dialog.showModal();render();
     }
 
+    async function rememberKeyboardMedia(file,kind,account){
+        if(!['gif','sticker'].includes(kind)||!file||!OrbitCrypto.isUnlocked()||currentUser?.id!==account)return;
+        const existing=(await store('getAll',account)).filter(row=>row.keyboardRecent).sort((a,b)=>b.created-a.created);
+        for(const row of existing.slice(7))await store('delete',row.key);
+        const id=crypto.randomUUID();
+        const [wrapped,icon]=await Promise.all([OrbitCrypto.sealLocalFile(file,id,0),thumbnail(file)]);
+        const preview=await OrbitCrypto.selfSeal(id,'sticker-thumbnail',{image:icon,title:kind==='gif'?'Keyboard GIF':'Keyboard sticker'});
+        if(currentUser?.id!==account||!OrbitCrypto.isUnlocked())return;
+        await store('put',{key:account+':'+id,id,account,created:Date.now(),file:wrapped,preview,kind,keyboardRecent:true,size:file.size});
+        bump(account,kind==='gif'?'gif':'sticker',id);
+    }
     function mediaKind(msg){
         if(!msg||msg.is_deleted||msg.deleted_at||msg._e2ee_locked||orbitIsViewOnceMessage(msg))return null;
         if(isRemoteGif(msg.metadata?.orbit_gif))return 'gif';
@@ -548,5 +560,5 @@
         }catch(error){button.disabled=false;showToast(error.message,'error');}
     }
     document.addEventListener('orbit-encryption-locked',()=>{close();for(const id of ['orbit-sticker-editor','orbit-sticker-import','orbit-picker-menu','orbit-pack-manager']){const dialog=document.getElementById(id);if(dialog?.open)dialog.close();}});
-    window.OrbitPicker={open,action,isRemoteGif,gifMarkup,playGif,mediaKind,messageActions,forwardMedia};
+    window.OrbitPicker={open,action,isRemoteGif,gifMarkup,playGif,mediaKind,messageActions,forwardMedia,rememberKeyboardMedia};
 })();
