@@ -61,7 +61,8 @@ window.OrbitActivity = (() => {
   start(currentUser.id);if(dialog?.open){dialog.focus();return;}
   filter='all';person=null;rows=[];
   dialog=makeDialog('Notifications','<div class="activity-tools"><button type="button" data-compose><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send alert</button><button type="button" data-read>Mark all read</button></div><div class="activity-filters" role="group" aria-label="Activity filters">'+Object.entries({all:'All',unread:'Unread',messages:'Messages',reactions:'Reactions',friends:'Friends',alerts:'Alerts'}).map(([id,label])=>'<button type="button" data-filter="'+id+'" aria-pressed="'+(id==='all')+'">'+label+'</button>').join('')+'</div><label class="activity-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" data-search placeholder="Filter by a person" aria-label="Filter activity by a person"></label><div data-people></div><div data-person></div><p data-activity-status role="status"></p><main data-events></main><button type="button" data-more hidden>Load earlier activity</button><footer class="activity-delivery-status">'+(window.OrbitDevice?'Background alerts use Firebase in the latest APK. Allow notifications and connect them in Settings. Locked alerts hide private text.':'System alerts follow this device’s notification permissions and background connection.')+'</footer>');
-  const root=dialog;
+  const root=dialog, openedSession=session; let seenThrough=null;
+  root._recordSeen=items=>{if(filter==='all'&&!person&&items.length)seenThrough=items[0].id;};
   root.querySelector('[data-compose]').onclick=compose;
   root.querySelector('[data-read]').onclick=async()=>{try{const data=await rpc('orbit_activity_feed');const top=data.events?.[0]?.id;if(top)await rpc('orbit_activity_read',{through_id:top});await refresh(false);await load(false);}catch(error){status(errorText(error));}};
   root.querySelector('[data-search]').oninput=event=>searchPeople(root,event.target.value,user=>{person=user;root.querySelector('[data-search]').value='';root.querySelector('[data-people]').replaceChildren();root.querySelector('[data-person]').innerHTML='<button type="button" data-clear-person>'+esc(user.display_name)+' ×</button>';void load(false);});
@@ -72,7 +73,7 @@ window.OrbitActivity = (() => {
    if(event.target.closest('[data-clear-person]')){person=null;root.querySelector('[data-person]').replaceChildren();void load(false);}
    const action=event.target.closest('[data-event-action]');if(action)void activate(action.dataset.eventId,action.dataset.eventAction);
   };
-  root.addEventListener('close',()=>{if(dialog===root)dialog=null;});await load(false);
+  root.addEventListener('close',()=>{if(dialog===root)dialog=null;if(seenThrough&&valid(openedSession))void rpc('orbit_activity_read',{through_id:seenThrough}).then(()=>{if(valid(openedSession))void refresh(false);}).catch(()=>{});});await load(false);
  }
  async function load(append){
   const root=dialog,s=session;if(!root?.open||!valid(s))return;
@@ -81,7 +82,7 @@ window.OrbitActivity = (() => {
   try{
    const result=await rpc('orbit_activity_feed',{before_id:append?rows.at(-1)?.id||null:null,category,person:actor});
    if(!valid(s)||dialog!==root||category!==filter||actor!==(person?.user_id||null))return;
-   const items=result.events||[];rows=append?[...rows,...items.filter(item=>!rows.some(old=>old.id===item.id))]:items;
+   const items=result.events||[];if(!append)root._recordSeen?.(items);rows=append?[...rows,...items.filter(item=>!rows.some(old=>old.id===item.id))]:items;
    badges(result.unread||0);render();root.querySelector('[data-more]').hidden=items.length<50;status(rows.length?'':'You’re all caught up. New activity will appear here.');
   }catch(error){if(valid(s)&&dialog===root)status(errorText(error));}
  }

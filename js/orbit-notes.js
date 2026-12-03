@@ -1174,7 +1174,7 @@ const OrbitNotes = (() => {
         el('note-history').hidden = !row;
         el('note-export-single').hidden = !row;
         el('note-draft-status').textContent = '';
-        preview(false);
+        preview(editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
         applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');

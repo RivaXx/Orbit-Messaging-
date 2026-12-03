@@ -199,3 +199,11 @@ body:not(.orbit-glass-enabled) #modal-voice-call .call-modal-box { backdrop-filt
 .orbit-photo-quality{position:absolute;top:8px;left:8px;z-index:3;padding:3px 6px;border:1px solid #ffffff80;border-radius:6px;background:#101820db;color:#fff;font:700 10px/1.2 system-ui;pointer-events:none}
 .orbit-album-download{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 2px;padding:11px 12px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:600 12px/1.4 system-ui;text-decoration:none;cursor:pointer}
 .orbit-album-download:disabled{opacity:.65;cursor:progress}
+
+/* Give the profile name room on narrow phones and keep the brand calm. */
+.dash-header #orbit-banner-connection{display:none}
+.dash-header .header-actions{max-width:65%;min-width:0}
+.dash-header .user-chip-name{max-width:min(38vw,220px);min-width:0;overflow:hidden;text-overflow:ellipsis;display:block}
+.dash-header .user-chip-label{display:none}
+body .dash-title.orbit-title-shimmer{animation-duration:12s}
+@media(max-width:420px){.dash-header .dash-brand{flex:0 1 auto}.dash-header .header-actions{flex:1 1 auto;justify-content:flex-end}.dash-header .user-chip-name{max-width:35vw}}

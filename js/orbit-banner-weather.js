@@ -140,9 +140,9 @@ async function initOrbitWeather(){
     try{
         orbitWeatherPermission=await navigator.permissions.query({name:'geolocation'});
         orbitWeatherPermission.onchange=()=>{if(orbitWeatherPermission?.state!=='granted'){stopOrbitWeather();orbitWeatherLabel('Location off · Enable weather');}};
-        if(orbitWeatherPermission.state==='granted')await refreshOrbitWeather(false);
+        if(orbitWeatherPermission.state!=='denied')await refreshOrbitWeather(false);
         else orbitWeatherLabel('Allow location for weather');
-    }catch(_){orbitWeatherLabel('Tap to enable local weather');}
+    }catch(_){await refreshOrbitWeather(false);}
 }
 function getOrbitPreciseWeatherLocation(){
     if(!navigator.geolocation)return Promise.reject(new Error('Location is not available on this device.'));
