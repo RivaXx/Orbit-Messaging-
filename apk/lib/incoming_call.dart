@@ -22,9 +22,9 @@ class OrbitIncomingCall extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: color,
             foregroundColor: Colors.white,
-            minimumSize: const Size(48, 48),
+            minimumSize: full ? const Size(72, 72) : const Size(48, 48),
           ),
-          icon: Icon(icon),
+          icon: Icon(icon, size: full ? 32 : 24),
         ),
       );
 

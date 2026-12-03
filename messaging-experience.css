@@ -204,6 +204,7 @@ body:not(.orbit-glass-enabled) #modal-voice-call .call-modal-box { backdrop-filt
 .dash-header #orbit-banner-connection{display:none}
 .dash-header .header-actions{max-width:65%;min-width:0}
 .dash-header .user-chip-name{max-width:min(38vw,220px);min-width:0;overflow:hidden;text-overflow:ellipsis;display:block}
-.dash-header .user-chip-label{display:none}
+.dash-header .user-chip-label{display:inline;white-space:normal;overflow-wrap:anywhere}
 body .dash-title.orbit-title-shimmer{animation-duration:12s}
 @media(max-width:420px){.dash-header .dash-brand{flex:0 1 auto}.dash-header .header-actions{flex:1 1 auto;justify-content:flex-end}.dash-header .user-chip-name{max-width:35vw}}
+.dash-header .user-chip-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}.riva-brand-badge{position:relative;flex:none;padding-bottom:calc(18px + env(safe-area-inset-bottom));margin-top:20px}.contact-feed{scroll-padding-bottom:70px}

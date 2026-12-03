@@ -131,6 +131,7 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
                     finally {scan.disabled = false;scan.textContent = 'Extract text';}
                 };
                 controls.append(scan);
+                const edit=document.createElement('button');edit.type='button';edit.textContent='Edit photo';edit.onclick=async()=>{edit.disabled=true;try{const blob=await media.read(current.owner,asset,client,current.lock);await editPhoto(current,blob,async output=>{const replacement=await media.add(current.owner,asset.kind,output,current.lock);if(!active(current))return;current.values.attachments=media.assetList(current.values).map(item=>item.id===asset.id?replacement:item);changed(current);});}catch(error){report(error);}finally{edit.disabled=false;}};controls.append(edit);
             }
             controls.append(remove);
         }
@@ -145,13 +146,26 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
         changed(current);
         return true;
     }
+    async function editPhoto(current,blob,commit){
+        const source=URL.createObjectURL(blob);let bitmap;try{bitmap=await createImageBitmap(blob);}catch(_){const image=new Image();image.src=source;try{await image.decode();}catch(error){URL.revokeObjectURL(source);throw error;}bitmap=image;bitmap.close=()=>{};}URL.revokeObjectURL(source);if(!active(current)){bitmap.close();return;}
+        const sheet=dialog('Edit photo','<canvas data-photo-canvas aria-label="Photo preview"></canvas><div class="notes-sheet-actions"><button type="button" data-rotate>Rotate</button><button type="button" data-crop>Square crop</button><button type="button" data-reset>Reset</button><button type="button" data-apply>Use photo</button></div><p role="status" data-status></p>');
+        const canvas=sheet.querySelector('canvas');canvas.style.cssText='max-width:100%;max-height:65vh;object-fit:contain;display:block;margin:auto';
+        const scale=Math.min(1,2048/Math.max(bitmap.width,bitmap.height));
+        const reset=()=>{canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);};reset();
+        const snapshot=()=>{const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.getContext('2d').drawImage(canvas,0,0);return copy;};
+        sheet.querySelector('[data-rotate]').onclick=()=>{const copy=snapshot();canvas.width=copy.height;canvas.height=copy.width;const ctx=canvas.getContext('2d');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(Math.PI/2);ctx.drawImage(copy,-copy.width/2,-copy.height/2);};
+        sheet.querySelector('[data-crop]').onclick=()=>{const copy=snapshot(),size=Math.min(copy.width,copy.height);canvas.width=canvas.height=size;canvas.getContext('2d').drawImage(copy,(copy.width-size)/2,(copy.height-size)/2,size,size,0,0,size,size);};
+        sheet.querySelector('[data-reset]').onclick=reset;
+        sheet.querySelector('[data-apply]').onclick=async()=>{const controls=[...sheet.querySelectorAll('button')];controls.forEach(b=>b.disabled=true);try{const output=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!output)throw Error('Photo could not be prepared.');if(!active(current))return;await commit(output);sheet.close();}catch(error){sheet.querySelector('[data-status]').textContent=error.message;}finally{controls.forEach(b=>b.disabled=false);}};
+        sheet.addEventListener('close',()=>bitmap.close(),{once:true});
+    }
     function uploadInput(sheet,current,kind) {
         const input = sheet.querySelector('input[type=file]');
         input.onchange = async () => {
             const file = input.files[0];
             if (!file) return;
             input.disabled = true;
-            try {if (await attach(current,kind,file) && sheet.open) sheet.close();}
+            try {if(kind==='photo'){await editPhoto(current,file,async output=>{if(await attach(current,kind,output)&&sheet.open)sheet.close();});}else if (await attach(current,kind,file) && sheet.open) sheet.close();}
             catch (error) {report(error);input.value = '';}
             finally {input.disabled = false;}
         };

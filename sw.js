@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-files-251';
+const CACHE_NAME = 'orbit-experience-252';
 const PRECACHE_URLS = [
     "./activity.css?v=activity-230",
     "./js/orbit-activity.js?v=firebase-240",
@@ -147,7 +147,7 @@ const PRECACHE_URLS = [
     "./js/chat-data.js?v=orbit-1.7.2",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
-    "./js/orbit-encryption.js?v=files-251",
+    "./js/orbit-encryption.js?v=experience-252",
     "./encryption.css?v=orbit-1.6.0",
     "./js/e2ee-core.mjs",
     "./js/e2ee-core.mjs?v=orbit-1.6.0",
@@ -155,7 +155,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=orbit-1.6.0",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=files-251",
+    "./notes.css?v=experience-252",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",
@@ -167,7 +167,7 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=files-251",
+    "./js/orbit-notes.js?v=experience-252",
     "./",
     "./index.html",
     "./intro.css?v=orbit-1.6.0",
@@ -193,7 +193,7 @@ const PRECACHE_URLS = [
     "./js/chat-actions.js?v=orbit-1.6.0",
     "./js/actions/media-lightbox.js?v=orbit-1.10.0",
     "./js/actions/media-preview.js?v=orbit-1.7.2",
-    "./js/actions/file-viewer.js?v=files-251",
+    "./js/actions/file-viewer.js?v=experience-252",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
     "./js/actions/chat-extras.js?v=firebase-240",
     "./js/messaging-notifications.js?v=firebase-240",

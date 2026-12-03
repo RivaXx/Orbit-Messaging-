@@ -112,15 +112,16 @@ const OrbitNoteSharing = (() => {
                 '<form data-invite><label>Friend<select name="friend" required><option value="">Choose a friend</option>' +
                 ids.map(id => '<option value="' + esc(id) + '">' + esc(labels.get(id) || 'Orbit friend (' + id.slice(0,8) + ')') + '</option>').join('') +
                 '</select></label><label>Access<select name="role"><option value="viewer">Can view</option><option value="editor">Can edit</option></select></label>' +
-                '<button class="notes-accent" type="submit">Share note</button></form><div data-members>' +
+                '<label><input type="checkbox" name="chatInvite" checked> Prepare invitation in chat</label><button class="notes-accent" type="submit">Share note</button></form><div data-members>' +
                 (members || []).map(member => '<div class="notes-member"><span>' + esc(member.display_name) + '</span><select aria-label="Access for ' + esc(member.display_name) + '" data-member="' + esc(member.recipient) + '">' +
                     '<option value="viewer"' + (member.role === 'viewer' ? ' selected' : '') + '>Can view</option><option value="editor"' + (member.role === 'editor' ? ' selected' : '') + '>Can edit</option><option value="remove">Remove access</option></select></div>').join('') +
                 '</div><p role="status" data-status></p><small>Downloaded copies cannot be remotely erased. Changes require a connection; drafts stay on this device.</small>';
             sheet.querySelector('p[role=status]').replaceWith(content);
-            const update = async (member,role) => {
+            const update = async (member,role,invite=false) => {
                 const controls = [...content.querySelectorAll('button,select')]; controls.forEach(el => el.disabled = true);
                 try {
                     await rpc('orbit_note_access',{target_id:note.id,member_id:member,access_role:role});
+                    if(active(token)&&sheet.open&&invite&&role){sheet.close();if(!(await OrbitNotes.close()))return;const inviteOwner=context.owner;const inviteRoom=await resolveCanonicalRoomId(member,labels.get(member)||'Orbit friend')||getDeterministicDMId(inviteOwner,member);if(currentUser?.id!==inviteOwner)return;await openChatRoom(inviteRoom,labels.get(member)||'Orbit friend',null,false,member);if(currentUser?.id!==inviteOwner||currentRoom!==inviteRoom){showToast('Open your friend’s chat to send the invitation.','info');return;}const input=document.getElementById('msg-input');input.value='Shared '+(note.is_template?'template':'note')+': '+note.title+'\nAccess: '+(role==='editor'?'Can edit':'Read only')+'\nhttps://orbit-messaging.vercel.app/?note='+encodeURIComponent(note.id);input.dispatchEvent(new Event('input',{bubbles:true}));return;}
                     if (active(token) && sheet.open) {sheet.close();void manage(note);}
                 } catch(error) {
                     if (active(token) && sheet.open) content.querySelector('[data-status]').textContent = message(error);
@@ -128,7 +129,7 @@ const OrbitNoteSharing = (() => {
             };
             content.querySelector('form').onsubmit = event => {
                 event.preventDefault(); const form = event.currentTarget;
-                void update(form.elements.friend.value,form.elements.role.value);
+                void update(form.elements.friend.value,form.elements.role.value,form.elements.chatInvite.checked);
             };
             content.onchange = event => {
                 if (event.target.dataset.member) void update(event.target.dataset.member,event.target.value === 'remove' ? null : event.target.value);
@@ -283,5 +284,5 @@ const OrbitNoteSharing = (() => {
     }
     window.addEventListener('online',() => {if (context && panel && !panel.hidden) void refresh();void opened?.flush();});
     window.addEventListener('pagehide',() => void opened?.flush());
-    return {start,stop,show,search:() => {if (panel && !panel.hidden) render();},manage};
+    return {start,stop,show,open,search:() => {if (panel && !panel.hidden) render();},manage};
 })();

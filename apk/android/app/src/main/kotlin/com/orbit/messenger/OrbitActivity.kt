@@ -288,7 +288,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         val call = incoming ?: return false
         callHandler.removeCallbacks(expireCall)
         callHandler.postDelayed(expireCall, (call.expires - SystemClock.elapsedRealtime()).coerceAtLeast(1))
-        if (!args.optBoolean("background")) paintIncoming(call, false)
+        if (!args.optBoolean("background")) paintIncoming(call, true)
         val title = if (unlocked && call.preview) call.name else "Orbit caller"
         if (args.optBoolean("notify")) runCatching { notifications.incomingCall(id, title, call.token, args.optBoolean("silent"), remaining) }
         return true

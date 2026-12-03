@@ -1,17 +1,19 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.15.1",
-  "versionCode": 251,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.15.1/Orbit-Messenger-v1.15.1.apk",
-  "summary": "Encrypted file sending, native saving and Notes list fixes",
+  "versionName": "1.16.0",
+  "versionCode": 252,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.16.0/Orbit-Messenger-v1.16.0.apk",
+  "summary": "Notes photo editing, picker recents, home, weather and notification improvements",
   "changes": [
-    "Fixed document and spreadsheet encryption type mismatch",
-    "Legacy signed file metadata is recognized; missing server references may require resending",
-    "All extensions can be selected within the existing 50 MB file limit",
-    "Local DOCX/PPTX text previews, ZIP contents and safe text previews",
-    "New Android document-save flow preserves original file bytes and filename",
-    "Notes numbering and bullets continue on Enter; empty items exit the list",
-    "Editable checklist rows with a checkbox per point and Add list item"
+    "Notification panel acknowledges loaded activity when closed",
+    "Corrected emoji categories and keyboard media recents",
+    "Home profile names wrap and the title shimmer is slower",
+    "Notes checkboxes stay visible; photo editing and full-screen zoom",
+    "World, India and country news selection with ten headlines",
+    "Weather startup fallback and orange clock companion",
+    "Foreground calls use the full-screen native call view",
+    "Shared Notes can prepare a chat invitation with view or edit access",
+    "Google Calendar OAuth remains pending; two-way sync is not enabled"
   ],
-  "sha256": "305cee8160cc8b2c2d72890bd822bfc617959d6cb580f8147a60558d19618ded"
+  "sha256": "2de57764f6a14c2a10bd6c51e2ff9b2b683af8bff63650eca244ac95994bbb3a"
 }

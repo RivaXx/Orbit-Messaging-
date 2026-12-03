@@ -65,7 +65,7 @@
         const list=(await store('getAll',account)).sort((a,b)=>b.created-a.created);
         const records=await Promise.allSettled(list.map(async row=>{
             const {image,title,remote}=await OrbitCrypto.selfOpen(row.preview);
-            return {id:row.id,label:title||'My sticker',preview:image,glyph:remote?'GIF':null,remote,favoriteOnly:!!row.favoriteOnly,row};
+            return {id:row.id,label:title||'My sticker',preview:image,glyph:remote?'GIF':null,remote,kind:row.kind,keyboardRecent:!!row.keyboardRecent,favoriteOnly:!!row.favoriteOnly,row};
         }));
         const legacy=await Promise.allSettled(stored(`orbit_stickers_v1_${account}`).map(async (entry,index)=>{
             const {sticker}=await OrbitCrypto.selfOpen(entry);
@@ -157,7 +157,7 @@
                 if(sticker.legacy){if(await sendMessage(sticker.legacy))bump(session.account,'sticker',id);return;}
                 await OrbitCrypto.requireUnlocked();
                 var file=await OrbitCrypto.openLocalFile(sticker.row.file);
-            }else file=await loopFile(id,session.loops);
+            }else{const saved=session.stickers.find(item=>item.id===id&&item.kind==='gif'&&item.keyboardRecent);if(saved){await OrbitCrypto.requireUnlocked();file=await OrbitCrypto.openLocalFile(saved.row.file);}else file=await loopFile(id,session.loops);}
             if(!same(session))throw Error('The chat changed before sending.');
             const kind=action==='sendSticker'?(session.stickers.find(item=>item.id===id)?.row?.kind||'sticker'):'gif';
             await queueMediaMessage([{file,type:'image',name:file.name}],'','image',{roomId:session.room,userId:session.account,pickerMedia:kind});
@@ -174,13 +174,13 @@
             if(active!==session||!same(session))return;
             session.stickers=custom;session.loops=loops.map(loop=>({...loop,url:localAsset(`assets/picker/${loop.id}.gif`),preview:localAsset(`assets/picker/${loop.id}.webp`)}));
             session.symbols=new Set(categories.flatMap(group=>group.items.map(item=>item[0])));
-            const payload={emojiFiles:window.OrbitEmojiFiles||{},token:session.token,tab,categories,pack,packNames,packs,stickers:custom.map(({id,label,preview,glyph,favoriteOnly})=>({id,label,preview,glyph,favoriteOnly})),
+            const payload={emojiFiles:window.OrbitEmojiFiles||{},token:session.token,tab,categories,pack,packNames,packs,stickers:custom.map(({id,label,preview,glyph,favoriteOnly,kind,keyboardRecent})=>({id,label,preview,glyph,favoriteOnly,kind,keyboardRecent})),
                 recent:stored(key(session.account,'emoji')),stickersRecent:stored(key(session.account,'sticker')), favorites:stored(key(session.account,'fav')),
                 light:document.body.classList.contains('light-mode'),loops:session.loops};
             if(window.OrbitDevice){
                 nativeLoops??=Promise.all(session.loops.map(async loop=>({id:loop.id,title:loop.title,preview:await toDataURL(await fetch(loop.preview).then(response=>response.blob()))})))
                     .catch(error=>{nativeLoops=null;throw error;});
-                payload.loops=await nativeLoops;
+                payload.loops=[...custom.filter(item=>item.kind==='gif'&&item.keyboardRecent).slice(0,8).map(item=>({id:item.id,title:item.label,preview:item.preview})),...await nativeLoops];
                 if(active!==session||!same(session))return;
                 if(await OrbitDevice('openChatPicker',payload))return;
             }
@@ -372,7 +372,7 @@
                 if(!shown.length)status.textContent=query?'No matching stickers.':'Nothing here yet.';
                 return;
             }
-            for(const item of model.stickers.filter(item=>item.row?.kind==='gif'&&item.row.keyboardRecent&&(!query||item.label.toLowerCase().includes(query.toLowerCase()))).slice(0,8))appendButton(grid,item.label,()=>call('sendSticker',item.id),item.preview);
+            for(const item of model.stickers.filter(item=>item.kind==='gif'&&item.keyboardRecent&&(!query||item.label.toLowerCase().includes(query.toLowerCase()))).slice(0,8))appendButton(grid,item.label,()=>call('sendSticker',item.id),item.preview);
             const gifKey=await giphyKey();
             if(span!==version||!dialog.open)return;
             const showLocal=()=>{

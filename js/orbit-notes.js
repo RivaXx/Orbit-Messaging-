@@ -1282,7 +1282,7 @@ const OrbitNotes = (() => {
         await load();
         if (!state.rows.some(row => row.id === id) && session) await synchronize(session);
         switchTab('notes');
-        await open(id);
+        if(state.rows.some(row=>row.id===id))await open(id);else await OrbitNoteSharing.open(id);
         window.orbitPendingNote = null;
     }
     function stop() {
@@ -1343,3 +1343,5 @@ const OrbitNotes = (() => {
     return {load,open,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
 })();
 window.orbitOpenNoteLink = id => OrbitNotes.openLink(id);
+
+try{const sharedNoteId=new URL(location.href).searchParams.get('note');if(/^[a-f0-9-]{36}$/i.test(sharedNoteId||''))window.orbitPendingNote=sharedNoteId;}catch(_){}
