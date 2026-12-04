@@ -15,3 +15,5 @@ body .chat-circle-action-btn.spring-control,body .chat-nav-bar .glass-icon-btn.s
 body .chat-circle-action-btn.spring-control:active,body .chat-nav-bar .glass-icon-btn.spring-control:active{transform:scale(.97)!important}
 #glass-render-status{font-size:12px;line-height:1.5;color:var(--text-secondary)}
 @media(prefers-reduced-motion:reduce){body .chat-circle-action-btn.spring-control:active,body .chat-nav-bar .glass-icon-btn.spring-control:active{transform:none!important}}
+
+@supports(content-visibility:hidden){html.orbit-android .screen:not(.active){content-visibility:hidden}html.orbit-android .screen.active{content-visibility:visible}}

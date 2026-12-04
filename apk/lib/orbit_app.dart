@@ -90,17 +90,9 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
       setState(() {
         _biometrics = state?['biometrics'] ?? false;
         _gate = state?['hasPin'] == true ? (state?['pinRequired'] == false ? _Gate.open : _Gate.unlock) : _Gate.setup;
-        if (_gate == _Gate.open) _hasStartedWeb = true;
+        if (_gate == _Gate.open || _gate == _Gate.unlock) _hasStartedWeb = true;
         _error = null;
       });
-      if (_gate == _Gate.unlock) {
-        _webWarmup?.cancel();
-        _webWarmup = Timer(const Duration(milliseconds: 250), () {
-          if (mounted && _gate == _Gate.unlock && !_hasStartedWeb) {
-            setState(() => _hasStartedWeb = true);
-          }
-        });
-      }
     } on PlatformException catch (error) {
       if (mounted) setState(() => _error = error.message);
     }

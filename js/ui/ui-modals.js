@@ -1143,7 +1143,8 @@ function toggleTheme() {
 // SHARE WEB APP (QR Code Canvas Generator & Link Sharing)
 // ══════════════════════════════════════════════════════════════════════════
 const ORBIT_PUBLIC_URL = 'https://orbit-messaging.vercel.app/';
-const ORBIT_INVITE = 'Join me on Orbit Messenger.';
+const ORBIT_INVITE = 'Join me on Orbit Messenger. Download the Android app or use Orbit on the web.';
+const ORBIT_DOWNLOAD_URL = 'https://orbit-messaging.vercel.app/download.html';
 
 function openShareAppModal() {
     document.getElementById('user-dropdown')?.classList.remove('open');
@@ -1195,13 +1196,13 @@ function copyShareAppUrl() {
 }
 
 function copyInviteMessage() {
-    return copyOrbitInvite(ORBIT_INVITE + ' ' + ORBIT_PUBLIC_URL, 'Orbit invite copied.');
+    return copyOrbitInvite(ORBIT_INVITE + ' ' + ORBIT_DOWNLOAD_URL, 'Orbit invite copied.');
 }
 
 async function triggerNativeAppShare() {
     try {
         if (window.OrbitDevice) await OrbitDevice('shareInvite');
-        else if (navigator.share) await navigator.share({title:'Orbit Messenger',text:ORBIT_INVITE,url:ORBIT_PUBLIC_URL});
+        else if (navigator.share) await navigator.share({title:'Orbit Messenger',text:ORBIT_INVITE,url:ORBIT_DOWNLOAD_URL});
         else await copyInviteMessage();
     } catch (e) {
         if (e.name !== 'AbortError') await copyInviteMessage();

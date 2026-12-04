@@ -67,6 +67,23 @@ internal object OrbitPush {
             p.getString("token", "") == p.getString("registeredToken", null))
     }
 
+    fun diagnostics(context: Context): JSONObject {
+        val p = prefs(context)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        val channel = if (android.os.Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel("orbit-messages-v1") else null
+        return status(context).put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
+            .put("messageChannel", channel == null || channel.importance > 0)
+            .put("messageSound", channel == null || channel.sound != null)
+            .put("batteryUnrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
+            .put("backgroundRestricted", android.os.Build.VERSION.SDK_INT >= 28 && context.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted)
+            .put("fullScreenCalls", android.os.Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
+            .put("registeredAt", p.getLong("registeredAt", 0L))
+            .put("lastReceivedAt", p.getLong("lastReceivedAt", 0L))
+            .put("lastPostedAt", p.getLong("lastPostedAt", 0L))
+            .put("lastResult", p.getString("lastResult", "No push received on this installation yet"))
+    }
+
     @Synchronized fun receive(context: Context, data: Map<String, String>): Boolean {
         val p = prefs(context)
         val account = data["account"].orEmpty()
@@ -81,10 +98,12 @@ internal object OrbitPush {
         val room = data["room"].orEmpty()
         val muted = runCatching { org.json.JSONArray(p.getString("muted", "[]")) }.getOrDefault(org.json.JSONArray())
         if ((0 until muted.length()).any { muted.optString(it) == room }) return false
-        // The connected foreground page owns live presentation. No duplicate chime.
-        if (foreground && android.os.SystemClock.elapsedRealtime() - webHeartbeat in 0..20_000L) return false
+        // A page heartbeat proves liveness, not delivery. Never drop a push just
+        // because a stale/connecting WebView still looks foreground. The shared
+        // event delivery ledger suppresses duplicate native/page presentations.
         val kind = data["kind"] ?: return false
         if (kind !in setOf("message", "activity", "call", "call_stop", "reminder")) return false
+        p.edit().putLong("lastReceivedAt", now).apply()
         val notifications = OrbitNotifications(context)
         try {
             if (kind == "call_stop") { notifications.clear(tag); return true }
@@ -92,7 +111,10 @@ internal object OrbitPush {
                 .put("room", room).put("preview", false).put("silent", p.getBoolean(if(kind=="call")"callSilent" else "silent", false))
             // Encrypted message contents and personal previews never enter a
             // headless receiver. The branded alert opens Orbit's PIN gate.
-            return notifications.show(args, false)
+            val posted = notifications.show(args, false)
+            p.edit().putString("lastResult", if (posted) "Accepted by Android notification manager" else "Android notifications or channel blocked")
+                .apply { if (posted) putLong("lastPostedAt", now) }.apply()
+            return posted
         } finally { notifications.close() }
     }
 }

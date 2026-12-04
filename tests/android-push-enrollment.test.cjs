@@ -1,7 +1,8 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {test,after}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const timers=new Set();after(()=>{for(const timer of timers)clearTimeout(timer);});
 function fixture(options={}){
  const calls=[],store=new Map(),owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
- const c={console,Date,AbortController,Promise,Set,Uint8Array,atob,setTimeout,clearTimeout,setInterval(){},currentUser:{id:owner},currentRoom:null,navigator:{onLine:options.online!==false},
+ const c={console,Date,AbortController,Promise,Set,Uint8Array,atob,setTimeout:(fn,delay)=>{const timer=setTimeout(fn,delay);timers.add(timer);return timer;},clearTimeout,setInterval(){},currentUser:{id:owner},currentRoom:null,navigator:{onLine:options.online!==false},
   document:{hidden:false,addEventListener(){},getElementById(){return null;}},addEventListener(){},updateNotificationSettingsUI(){},
   localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},notificationPreference:()=>true,
   resolveRoomAliases:room=>[room+'-alias'],OrbitChatSelect:{getMutedRooms:()=>['muted']},

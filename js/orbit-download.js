@@ -1,0 +1,5 @@
+(async()=>{const link=document.getElementById('download'),status=document.getElementById('status');try{
+ const response=await fetch('./orbit-update.json',{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('Release unavailable');const release=await response.json();
+ if(!/^https:\/\/github\.com\/RivaXx\/Orbit-Messaging-\/releases\/download\/v[\d.]+\/Orbit-Messenger-v[\d.]+\.apk$/.test(release.downloadUrl)||!/^\d+\.\d+\.\d+$/.test(release.versionName)||!/^[a-f0-9]{64}$/i.test(release.sha256))throw Error('Release could not be verified');
+ link.href=release.downloadUrl;link.removeAttribute('aria-disabled');link.textContent='Download Orbit '+release.versionName;status.textContent='Official Android APK · '+release.versionName;document.getElementById('checksum').textContent='SHA-256: '+release.sha256;
+}catch(_){status.textContent='Could not check the latest release. Retry, or open our official releases page.';link.href='https://github.com/RivaXx/Orbit-Messaging-/releases/latest';link.removeAttribute('aria-disabled');link.textContent='Open official releases';}})();

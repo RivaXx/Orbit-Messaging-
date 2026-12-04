@@ -16,7 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 internal class DeviceVault(context: Context) {
     private val state = context.getSharedPreferences("orbit-device-v1", Context.MODE_PRIVATE)
-    private val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    private val keys by lazy { KeyStore.getInstance("AndroidKeyStore").apply { load(null) } }
     private val random = SecureRandom()
     val hasPin: Boolean get() = state.contains("pinTag")
     val pinRequired: Boolean get() = state.getBoolean("pinRequired", true)

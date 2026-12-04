@@ -1,18 +1,19 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.17.0",
-  "versionCode": 253,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.17.0/Orbit-Messenger-v1.17.0.apk",
-  "summary": "Code-aware Notes, original keyboard media, expanded emoji and refreshed home",
+  "versionName": "1.18.0",
+  "versionCode": 254,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.18.0/Orbit-Messenger-v1.18.0.apk",
+  "summary": "Background delivery repair, expanded code workspace and Android download page",
   "changes": [
-    "Notes detects supported code languages including VBA and HTML, with syntax colors and monospace editing",
-    "Tested 20,000-line Notes saving; content limit increased to five million characters",
-    "Keyboard GIFs and stickers send without forced cropping or editing",
-    "Expanded emoji catalog and bundled color emoji font",
-    "Refreshed home layout with original Orbit logo and a slow shimmer",
-    "Optional app PIN lock, confirmed with the current PIN in Android Settings",
-    "Improved chat formatting controls and tested long-press scheduling",
-    "Private generic notifications upgrade once when the unlocked app decrypts the message; fully closed previews remain generic"
+    "Fixed a native path that discarded valid pushes after a WebView heartbeat",
+    "Temporary Firebase registration failures retry with bounded backoff",
+    "Notification diagnostics show permissions, channel, registration and background restrictions",
+    "Full-screen call access is separate from message notifications; already-allowed access does not reopen settings",
+    "Earlier local renderer preparation and deferred keystore/highlighter work reduce startup work",
+    "Expanded Notes code workspace with line numbers and jump-to-line",
+    "Run bundled Python with input/output, Stop and syntax/runtime error-line navigation",
+    "Validated HTML preview keeps scripts and network access disabled",
+    "Invite friends using the permanent Android download page; Android controls special permissions and vendor battery restrictions"
   ],
-  "sha256": "519da79c0c34a243fe73c4c92e516ec0046f4b2c35be1a81e6f4fe1e3be37211"
+  "sha256": "9d90cfcc267fe0b1eecb932f7350735c5ca9e8ce5540a13fe4ab9cbe1f9311dc"
 }

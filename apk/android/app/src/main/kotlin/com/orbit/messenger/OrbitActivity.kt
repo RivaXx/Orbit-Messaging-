@@ -47,7 +47,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     private companion object {
         const val ORIGIN = "https://appassets.androidplatform.net"
         const val APP_PAGE = "/assets/index.html"
-        const val INVITE = "https://orbit-messaging.vercel.app/"
+        const val INVITE = "https://orbit-messaging.vercel.app/download.html"
     }
     private val vault by lazy { DeviceVault(this) }
     private val noteKeys by lazy { NoteKeyVault(this) }
@@ -119,6 +119,10 @@ class OrbitActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        // Prepare the local renderer while Flutter builds its first frame.
+        // Locked installations never load account content before unlock.
+        if (page == null) page = createWebView().apply { visibility = View.INVISIBLE }
+        if (vault.hasPin && !vault.pinRequired) unlock()
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
         notifications.capture(intent)
@@ -172,11 +176,10 @@ class OrbitActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory("orbit-messaging", object : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
             override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
-                val view = createWebView()
+                val view = page ?: createWebView()
                 page = view
-                pageStarted = false
                 view.visibility = if (unlocked) View.VISIBLE else View.INVISIBLE
-                if (unlocked) startPage(view)
+                if (unlocked && !pageStarted) startPage(view)
                 return object : PlatformView {
                     override fun getView() = view
                     override fun dispose() {
@@ -191,7 +194,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             try {
                 when (call.method) {
                     "state" -> {
-                        val canBio = BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+                        val canBio = vault.pinRequired && BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
                         if (vault.hasPin && !vault.pinRequired) unlock()
                         result.success(mapOf("hasPin" to vault.hasPin, "pinRequired" to vault.pinRequired, "biometrics" to canBio))
                     }
@@ -558,9 +561,13 @@ class OrbitActivity : FlutterFragmentActivity() {
                     "X-Content-Type-Options" to "nosniff",
                     "Content-Security-Policy" to "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'"
                 )
+                if (uri.path.orEmpty().startsWith("/assets/assets/runtime/python/")) {
+                    response.responseHeaders = mapOf("Access-Control-Allow-Origin" to "*", "Cross-Origin-Resource-Policy" to "cross-origin", "Content-Security-Policy" to "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://appassets.androidplatform.net/assets/assets/runtime/python/; connect-src https://appassets.androidplatform.net/assets/assets/runtime/python/; worker-src blob:; base-uri 'none'; form-action 'none'")
+                    if (uri.path.orEmpty().endsWith(".wasm")) response.mimeType = "application/wasm"
+                }
                 if (uri.path == APP_PAGE) response.responseHeaders = mapOf(
                     "Cache-Control" to "no-store", "X-Content-Type-Options" to "nosniff", "Referrer-Policy" to "no-referrer",
-                    "Content-Security-Policy" to "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' blob: https: wss:; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src https://www.openstreetmap.org https://www.tradingview-widget.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+                    "Content-Security-Policy" to "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' blob: https: wss:; worker-src 'self' blob: https://cdnjs.cloudflare.com; frame-src 'self' https://www.openstreetmap.org https://www.tradingview-widget.com; object-src 'none'; base-uri 'self'; form-action 'self'"
                 )
                 return response
             }
@@ -698,9 +705,12 @@ class OrbitActivity : FlutterFragmentActivity() {
             "pushDisable" -> OrbitPush.disable(this)
             "pushHeartbeat" -> { OrbitPush.webHeartbeat = SystemClock.elapsedRealtime(); true }
             "notificationStatus" -> notifications.enabled()
+            "notificationDiagnostics" -> OrbitPush.diagnostics(this)
+            "notificationAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName))
+            "backgroundAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             "fullScreenCallSettings" -> {
-                if (Build.VERSION.SDK_INT >= 34) startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
-                else Toast.makeText(this, "Incoming call display uses your notification settings.", Toast.LENGTH_SHORT).show()
+                if (Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()) startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+                else Toast.makeText(this, "Full-screen calls are allowed. Message alerts use separate notification settings.", Toast.LENGTH_SHORT).show()
             }
             "showNotification" -> notifications.show(args, unlocked && !changingPin)
             "takeNotificationAction" -> if(unlocked && !changingPin)notifications.takeAction(args.getString("account"))else null

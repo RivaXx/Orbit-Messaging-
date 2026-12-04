@@ -35,6 +35,7 @@ setInterval(orbitRefreshReceipts,10000);
 window.addEventListener('online',orbitRefreshReceipts);
 window.addEventListener('focus',orbitRefreshReceipts);
 let orbitPushConnectPromise=null,orbitPushConnectOwner=null,orbitPushEpoch=0;
+let orbitAndroidPushRetry=0,orbitAndroidPushFailures=0;
 function isOrbitChatVisible(roomId) {
     if (!currentUser || !currentRoom || document.hidden || window.OrbitAndroidBackground || !document.hasFocus() ||
         !document.getElementById('screen-chat')?.classList.contains('active')) return false;
@@ -91,7 +92,7 @@ async function orbitConnectBackgroundPush(prompt = false) {
     finally { updateNotificationSettingsUI(); }
 }
 async function disableOrbitBackgroundPush() {
-    orbitPushEpoch++;
+    orbitPushEpoch++;clearTimeout(orbitAndroidPushRetry);orbitAndroidPushFailures=0;
     if(window.OrbitDevice){
         // Disable locally first: old-account pushes are rejected even offline.
         let previous;try{previous=await OrbitDevice('pushDisable');}catch(error){
@@ -131,9 +132,10 @@ window.addEventListener('online',()=>{if(currentUser&&notificationPreference('or
 
 async function orbitConnectAndroidPush(){
     if(!currentUser?.id||!notificationPreference('orbit_device_notifications',true))return false;
-    const owner=currentUser.id,epoch=orbitPushEpoch;
+    const owner=currentUser.id,epoch=orbitPushEpoch;let allowed=false;
     try{
         if(!await OrbitDevice('notificationStatus'))throw Error('Allow Android notifications to connect background alerts.');
+        allowed=true;
         const registration=await OrbitDevice('pushRegistration',{account:owner});
         if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
         const muted=[...new Set((window.OrbitChatSelect?.getMutedRooms()||[]).flatMap(room=>[room,...resolveRoomAliases(room)]))];
@@ -147,9 +149,11 @@ async function orbitConnectAndroidPush(){
         if(result.error||result.data!==true)throw Error('Background notifications could not register. Check your connection and retry.');
         if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
         await OrbitDevice('pushActivate',{...registration,silent,muted,callSilent:localStorage.getItem('orbit_call_ringtone')==='silent'});
+        clearTimeout(orbitAndroidPushRetry);orbitAndroidPushFailures=0;
         orbitPushStatus='Background notifications connected with Firebase. Locked Orbit alerts hide private message text. Delivery depends on your connection and Android settings.';
         return true;
     }catch(error){
+        if(allowed&&currentUser?.id===owner&&epoch===orbitPushEpoch&&navigator.onLine&&orbitAndroidPushFailures<4){clearTimeout(orbitAndroidPushRetry);const delay=[5000,15000,45000,120000][orbitAndroidPushFailures++];orbitAndroidPushRetry=setTimeout(()=>{if(currentUser?.id===owner&&epoch===orbitPushEpoch&&!document.hidden&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();},delay);}
         if(currentUser?.id===owner&&epoch===orbitPushEpoch)orbitPushStatus=/Unknown|Unsupported|not supported|not implemented/i.test(error.message)?'Install the latest APK to enable Firebase background notifications.':error.message;
         return false;
     }finally{updateNotificationSettingsUI();}
@@ -160,4 +164,22 @@ if(window.OrbitDevice){
     setInterval(()=>{if(currentUser?.id&&!document.hidden&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();},300000);
     window.addEventListener('orbit-android-resume',()=>{heartbeat();if(currentUser?.id&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();});
     window.addEventListener('online',heartbeat);
+}
+
+async function orbitShowNotificationDiagnostics(){
+    if(!window.OrbitDevice)return;
+    try{
+        const status=await OrbitDevice('notificationDiagnostics');
+        const dialog=document.createElement('dialog');dialog.className='orbit-notification-health';
+        const title=document.createElement('h2');title.textContent='Notification delivery';dialog.append(title);
+        const rows=[['Message permission',status.notifications?'Allowed':'Blocked'],['Message channel',status.messageChannel?'Allowed':'Blocked'],['Firebase registration',status.registered?'Connected':'Reconnect needed'],['Background restriction',status.backgroundRestricted?'Restricted by Android':'Not restricted'],['Battery optimization',status.batteryUnrestricted?'Unrestricted':'Optimized — your phone may delay background delivery'],['Full-screen calls',status.fullScreenCalls?'Allowed':'Not allowed — message alerts still work'],['Last device push',status.lastReceivedAt?new Date(status.lastReceivedAt).toLocaleString():'None received yet'],['Receiver result',status.lastResult]];
+        const list=document.createElement('dl');for(const [label,value]of rows){const term=document.createElement('dt'),detail=document.createElement('dd');term.textContent=label;detail.textContent=value;list.append(term,detail);}dialog.append(list);
+        const help=document.createElement('p');help.textContent='Swiping Orbit away should retain Firebase registration. On Xiaomi / MIUI / HyperOS, allow Background autostart and choose No restrictions in the app’s battery settings. Full-screen access is for calls and alarms only. Android Force stop blocks delivery until you open Orbit again.';dialog.append(help);
+        function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await action();}catch(e){showToast(e.message,'error');}finally{b.disabled=false;}};dialog.append(b);}
+        button('Reconnect Firebase',async()=>{const connected=await enableOrbitBackgroundPush(true);showToast(connected?'Firebase registration refreshed':orbitPushStatus,connected?'success':'error');dialog.close();});
+        button('Test a device alert',async()=>{const posted=await OrbitDevice('showNotification',{kind:'test',tag:'orbit-test-'+Date.now(),title:'Orbit notification test',body:'Device notification alerts are working.',silent:false});showToast(posted?'Test alert sent to Android':'Android blocked this alert',posted?'success':'error');});
+        button('Message notification settings',()=>OrbitDevice('notificationAppSettings'));
+        button('App battery / autostart settings',()=>OrbitDevice('backgroundAppSettings'));
+        button('Close',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+    }catch(error){showToast(error.message,'error');}
 }

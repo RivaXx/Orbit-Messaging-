@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <script>
         // First paint does not wait for the SDK when this device has no session.
+        if (window.OrbitDevicePort) document.documentElement.classList.add('orbit-android');
         try {
             const session=JSON.parse(localStorage.getItem('sb-dhtbiggamuwoqurguhib-auth-token')||'null');
             const oauth=new URLSearchParams(location.search).get('orbit_oauth')==='google';
@@ -38,6 +39,9 @@
     <!-- Standalone Client-Side Error Logger (Captures all uncaught errors & rejections) -->
     <script defer src="js/logger.js?v=orbit-1.6.0"></script>
 
+    <!-- Fetch shared chat module dependencies before the deferred script queue. -->
+    <link rel="modulepreload" href="js/rich-image.mjs">
+    <link rel="modulepreload" href="js/chat-animation-cache.mjs">
     <!-- Core Supabase Client -->
     <script defer src="assets/vendor/supabase.min.js?v=orbit-1.6.0"></script>
     <!-- Document, crop and resumable upload tools load only when needed. -->
@@ -311,7 +315,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.17.0</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.18.0</div>
                 </div>
             </div>
 
@@ -1619,6 +1623,8 @@
                 <div class="orbit-web-alert-help" style="font-size:10.5px; line-height:1.4; color:var(--text-muted); margin-top:8px;">Enable browser background alerts to receive messages when the web app is closed. Delivery depends on your browser and device notification settings.</div>
                 <div class="orbit-android-only" style="font-size:10.5px; line-height:1.4; color:var(--text-muted); margin-top:8px;">Orbit posts Android alerts while it is connected, including in the background. Android notification permissions and channel settings also apply.</div>
                 <button type="button" class="orbit-android-only glass-btn-secondary" onclick="OrbitDevice('fullScreenCallSettings').catch(e=>showToast(e.message,'error'))">Full-screen call settings</button>
+                <p class="orbit-android-only" style="font-size:12px;color:var(--text-secondary)">Full-screen access is optional for incoming calls and alarms. Message alerts use Android notification permission, not full-screen access.</p>
+                <button type="button" class="orbit-android-only glass-btn-secondary" onclick="orbitShowNotificationDiagnostics()">Check notification delivery</button>
             </div>
 
             </section>
@@ -2518,10 +2524,10 @@
                 <h2 class="modal-title-text" id="orbit-invite-title">Invite to Orbit</h2>
                 <button type="button" class="btn-reset" onclick="closeShareAppModal()" aria-label="Close invite">✕</button>
             </div>
-            <p>Scan the QR code or share the link to invite someone to Orbit.</p>
+            <p>Share the download page so friends can install Orbit or use it on the web.</p>
             <img id="orbit-invite-qr" data-src="assets/orbit-invite-qr.png" width="164" height="164" alt="QR code for Orbit Messenger">
             <a href="https://orbit-messaging.vercel.app/" target="_blank" rel="noopener">orbit-messaging.vercel.app</a>
-            <div class="orbit-invite-actions">
+            <a class="glass-btn-primary" href="https://orbit-messaging.vercel.app/download.html" target="_blank" rel="noopener">Download Android app</a><div class="orbit-invite-actions">
                 <button type="button" class="glass-btn-secondary" onclick="copyShareAppUrl()">Copy link</button>
                 <button type="button" class="glass-btn-secondary" onclick="copyInviteMessage()">Copy invite</button>
                 <button type="button" class="glass-btn-primary" onclick="triggerNativeAppShare()">Share invite</button>
@@ -2790,7 +2796,8 @@
 <script defer src="js/orbit-note-media-ui.js?v=notes-studio-250"></script>
 <script defer src="js/orbit-activity.js?v=firebase-240"></script>
 <script defer src="js/orbit-note-sharing.js?v=notes-fullscreen-220"></script>
-<script defer src="assets/vendor/highlight.min.js"></script><script defer src="assets/vendor/highlight-vbscript.min.js"></script><script defer src="js/orbit-note-code.js"></script>
+<script defer src="js/orbit-code-runner.js"></script>
+<script defer src="js/orbit-note-code.js"></script>
 <script defer src="js/orbit-notes.js?v=messaging-253"></script>
 <link rel="stylesheet" href="chat-data.css?v=orbit-1.6.0">
 <script defer src="js/share-inbox.js"></script>

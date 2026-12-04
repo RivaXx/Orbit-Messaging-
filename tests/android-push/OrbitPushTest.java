@@ -41,10 +41,13 @@ public class OrbitPushTest extends Instrumentation {
   require((Boolean)receive.invoke(state,context,data),"Valid data push rejected");
   SystemClock.sleep(300);long post=0;for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))post=row.getPostTime();require(post>0,"Native receiver did not post");
   require((Boolean)receive.invoke(state,context,data),"Duplicate was not acknowledged");SystemClock.sleep(200);for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))require(post==row.getPostTime(),"Duplicate alerted twice");
+  push.getMethod("setForeground",boolean.class).invoke(state,true);push.getMethod("setWebHeartbeat",long.class).invoke(state,SystemClock.elapsedRealtime());data.put("tag","orbit-message-"+UUID.randomUUID());require((Boolean)receive.invoke(state,context,data),"Stale foreground heartbeat dropped an undelivered push");push.getMethod("setForeground",boolean.class).invoke(state,false);
+  JSONObject health=(JSONObject)push.getMethod("diagnostics",Context.class).invoke(state,context);require(health.getLong("lastReceivedAt")>0&&health.getBoolean("notifications"),"Notification diagnostics missing receiver state");
   disable.invoke(state,context);require(!(Boolean)receive.invoke(state,context,data),"Signed-out installation accepted push");
   String stale=(String)begin.invoke(state,context,account);begin.invoke(state,context,other);
   try{prepare.invoke(state,context,account,"synthetic-token-12345678901234567890",stale);throw new AssertionError("Old account registration overwrote new account");}catch(InvocationTargetException expected){require(expected.getCause() instanceof IllegalStateException,"Unexpected registration error");}
   disable.invoke(state,context);
+  if("local".equals(arguments.getString("mode"))){result.putString("stream","PASS FCM local: native message posting, stale foreground heartbeat, diagnostics, deduplication, account binding, expiry, mute and logout guards.\n");finish(Activity.RESULT_OK,result);return;}
   // Get a real Google token only for this disposable emulator, never a user device.
   Class<?> firebase=loader.loadClass("com.google.firebase.messaging.FirebaseMessaging"),taskType=loader.loadClass("com.google.android.gms.tasks.Task");
   Object client=firebase.getMethod("getInstance").invoke(null),task=firebase.getMethod("getToken").invoke(client);

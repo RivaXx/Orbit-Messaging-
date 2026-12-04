@@ -1,4 +1,4 @@
-param([string] $Serial = 'emulator-5556')
+param([string] $Serial = 'emulator-5556', [string] $Mode = 'all')
 $ErrorActionPreference = 'Stop'
 if ($Serial -notmatch '^emulator-\d+$') { throw 'Run on a disposable Android emulator only.' }
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA/Android/Sdk" }
@@ -29,7 +29,7 @@ try { Run "$buildTools/aapt.exe" add -k "$out/unsigned.apk" 'classes.dex' } fina
 Run "$buildTools/zipalign.exe" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
 Run "$buildTools/apksigner.bat" sign --ks "$env:USERPROFILE/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$out/gallery-test.apk" "$out/aligned.apk"
 Run "$sdk/platform-tools/adb.exe" -s $Serial install -r "$out/gallery-test.apk"
-$result = & "$sdk/platform-tools/adb.exe" -s $Serial shell am instrument -w com.orbit.smoke/.OrbitActivityTest
+$result = & "$sdk/platform-tools/adb.exe" -s $Serial shell am instrument -e mode $Mode -w com.orbit.smoke/.OrbitActivityTest
 $result
 if ($LASTEXITCODE -ne 0 -or !($result -match '^PASS Activity')) { throw 'Activity instrumentation failed.' }
 

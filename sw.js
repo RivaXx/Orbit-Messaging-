@@ -1,7 +1,15 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-messaging-253';
+const CACHE_NAME = 'orbit-runtime-254';
 const PRECACHE_URLS = [
+    "./js/orbit-code-runner.js",
+    "./assets/vendor/htmlhint.min.js",
+    "./assets/runtime/python/runner.html",
+    "./assets/runtime/python/pyodide.js",
+    "./assets/runtime/python/pyodide.asm.js",
+    "./assets/runtime/python/pyodide.asm.wasm",
+    "./assets/runtime/python/python_stdlib.zip",
+    "./assets/runtime/python/pyodide-lock.json",
     "./assets/fonts/OrbitEmoji.ttf",
     "./assets/vendor/highlight.min.js",
     "./assets/vendor/highlight-vbscript.min.js",
