@@ -1,10 +1,11 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.18.0",
-  "versionCode": 254,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.18.0/Orbit-Messenger-v1.18.0.apk",
-  "summary": "Background delivery repair, expanded code workspace and Android download page",
+  "versionName": "1.18.1",
+  "versionCode": 255,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.18.1/Orbit-Messenger-v1.18.1.apk",
+  "summary": "Notification recovery, expanded code editor and on-demand Python runtime",
   "changes": [
+    "Web Python files load only on Run, with integrity checks, progress and offline reuse; APK files remain bundled",
     "Fixed a native path that discarded valid pushes after a WebView heartbeat",
     "Temporary Firebase registration failures retry with bounded backoff",
     "Notification diagnostics show permissions, channel, registration and background restrictions",
@@ -15,5 +16,5 @@
     "Validated HTML preview keeps scripts and network access disabled",
     "Invite friends using the permanent Android download page; Android controls special permissions and vendor battery restrictions"
   ],
-  "sha256": "9d90cfcc267fe0b1eecb932f7350735c5ca9e8ce5540a13fe4ab9cbe1f9311dc"
+  "sha256": "973c32caa0d84c3dd86a37d91317ecec1375b636c75fdc3a8b0e50ec2b7f7755"
 }

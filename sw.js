@@ -1,16 +1,9 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-254';
+const CACHE_NAME = 'orbit-runtime-255';
 const PRECACHE_URLS = [
     "./js/orbit-code-runner.js",
     "./assets/vendor/htmlhint.min.js",
-    "./assets/runtime/python/runner.html",
-    "./assets/runtime/python/pyodide.js",
-    "./assets/runtime/python/pyodide.asm.js",
-    "./assets/runtime/python/pyodide.asm.wasm",
-    "./assets/runtime/python/python_stdlib.zip",
-    "./assets/runtime/python/pyodide-lock.json",
-    "./assets/fonts/OrbitEmoji.ttf",
     "./assets/vendor/highlight.min.js",
     "./assets/vendor/highlight-vbscript.min.js",
     "./js/orbit-note-code.js",
@@ -280,7 +273,7 @@ self.addEventListener('fetch', event => {
     const entryPath=new URL('./',self.registration?.scope||self.location.origin+'/').pathname;
     const appEntry=navigation&&(url.pathname===entryPath||url.pathname===entryPath+'index.html');
     const staticArt = local && /^assets\/(brand|emoji|picker|weather)\/[^/]+\.(png|webp|gif|svg)$/i.test(url.pathname.slice(entryPath.length));
-    const shellAsset = local && (/\.(m?js|css|json|svg|woff2?)$/i.test(url.pathname) || staticArt);
+    const shellAsset = local && (/\.(m?js|css|json|svg|ttf|woff2?)$/i.test(url.pathname) || staticArt);
     const library = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname);
     if (!navigation && !shellAsset && !library) return;
     event.respondWith((async () => {

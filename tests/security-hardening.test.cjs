@@ -38,5 +38,5 @@ test('realtime hints fetch RLS-protected records and ignore missing or wrong-roo
 test('PDF preview disables evaluation, web headers prevent framing and chat labels do not claim E2EE',()=>{
  assert.match(read('js/actions/file-viewer.js'),/getDocument\(\{url,isEvalSupported:false,enableXfa:false\}\)/);
  assert.doesNotMatch(read('index.html')+read('js/chat/chat-history.js'),/E2EE Active/);
- const headers=JSON.parse(read('vercel.json')).headers[0].headers;assert.equal(headers.find(h=>h.key==='X-Frame-Options').value,'DENY');assert.match(headers.find(h=>h.key==='Content-Security-Policy').value,/object-src 'none'/);assert.doesNotMatch(headers.find(h=>h.key==='Content-Security-Policy').value,/unsafe-eval/);
+ const headers=JSON.parse(read('vercel.json')).headers[0].headers;assert.equal(headers.find(h=>h.key==='X-Frame-Options').value,'DENY');assert.match(headers.find(h=>h.key==='Content-Security-Policy').value,/object-src 'none'/);assert.doesNotMatch(headers.find(h=>h.key==='Content-Security-Policy').value,/(?:^|\s)'unsafe-eval'(?:\s|;|$)/);assert.match(headers.find(h=>h.key==='Content-Security-Policy').value,/'wasm-unsafe-eval'/);
 });

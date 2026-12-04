@@ -11,7 +11,7 @@ window.addEventListener('message',async event=>{
  busy=true;const {token,source,stdin}=event.data;const nonce=Array.from(crypto.getRandomValues(new Uint32Array(4)),value=>value.toString(16).padStart(8,'0')).join('');
  try{
  const names=['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'];
- const files=Object.fromEntries(await Promise.all(names.map(async name=>{const response=await fetch(base+name,{signal:downloads.signal});if(!response.ok)throw Error('Could not read bundled '+name);return[name,await response.arrayBuffer()];})));
+ const files=event.data.files||Object.fromEntries(await Promise.all(names.map(async name=>{const response=await fetch(base+name,{signal:downloads.signal});if(!response.ok)throw Error('Could not read bundled '+name);return[name,await response.arrayBuffer()];})));
  if(stopped)return;
  const decoder=new TextDecoder();
 
