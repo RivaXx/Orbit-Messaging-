@@ -6,5 +6,5 @@ test('emoji-only detection preserves family sequences, skin tones, flags and key
 });
 test('bundled emoji art has a PNG for every mapped glyph and retains Unicode text fallback',()=>{
  const e=setup();assert.ok(Object.keys(e.files).length>=90);for(const file of Object.values(e.files)){const bytes=fs.readFileSync('assets/emoji/'+file);assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.ok(bytes.equals(fs.readFileSync('apk/assets/emoji/'+file)),'Native and web emoji art differ');}
- assert.match(e.markup('😀'),/alt="😀"/);assert.equal(e.markup('🇮🇳'),'🇮🇳');assert.match(fs.readFileSync('assets/emoji/LICENSE','utf8'),/Microsoft/);
+ assert.match(e.markup('😀'),/alt="😀"/);assert.match(e.markup('🇮🇳'),/orbit-emoji-glyph.*🇮🇳/);assert.ok(!e.markup('<script>bad</script>').includes('<script>'));assert.match(fs.readFileSync('assets/emoji/LICENSE','utf8'),/Microsoft/);
 });

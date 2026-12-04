@@ -311,7 +311,7 @@
         const dialog=document.getElementById('orbit-unified-picker'), grid=dialog.querySelector('[data-grid]');
         const nav=dialog.querySelector('[data-categories]'), input=dialog.querySelector('[type=search]');
         const recent=dialog.querySelector('[data-recent]'), status=dialog.querySelector('[role=status]');
-        let tab=model.tab,collection='My Stickers',packId='',category=0,version=0,searchTimer;
+        let tab=model.tab,collection='My Stickers',packId='',category=0,emojiLimit=220,version=0,searchTimer;
         const call=(intent,id)=>action({token:model.token,action:intent,id});
         const appendButton=(parent,label,click,preview,hold)=>{
             const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label);
@@ -342,10 +342,11 @@
             input.hidden=false;input.placeholder=tab==='gif'?'Search GIFs':tab==='stickers'?'Search stickers':'Search emoji';
             for(const element of dialog.querySelectorAll('[data-tab]'))element.setAttribute('aria-pressed',String(element.dataset.tab===tab));
             if(tab==='emoji'){
-                if(!query){model.categories.forEach((group,index)=>appendButton(nav,group.icon,()=>{category=index;render();}));
+                if(!query){model.categories.forEach((group,index)=>appendButton(nav,group.icon,()=>{category=index;emojiLimit=220;render();}));
                     const used=stored(key(session.account,'emoji'));if(used.length){recent.dataset.caption='Recent';used.slice(0,8).forEach(glyph=>appendButton(recent,glyph,()=>{call('emoji',glyph);render();}));}}
                 const data=query?model.categories.flatMap(group=>group.items).filter(item=>item.join(' ').toLowerCase().includes(query.toLowerCase())):model.categories[category].items;
-                data.slice(0,220).forEach(([glyph,name])=>{appendButton(grid,glyph,()=>{call('emoji',glyph);render();});grid.lastChild.title=name;});
+                data.slice(0,emojiLimit).forEach(([glyph,name])=>{appendButton(grid,glyph,()=>{call('emoji',glyph);render();});grid.lastChild.title=name;});
+                if(data.length>emojiLimit)appendButton(nav,'Show more emoji',()=>{emojiLimit+=220;render();});
                 if(!data.length)status.textContent='No emoji found.';return;
             }
             if(tab==='stickers'){

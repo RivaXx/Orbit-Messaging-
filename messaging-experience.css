@@ -208,3 +208,21 @@ body:not(.orbit-glass-enabled) #modal-voice-call .call-modal-box { backdrop-filt
 body .dash-title.orbit-title-shimmer{animation-duration:12s}
 @media(max-width:420px){.dash-header .dash-brand{flex:0 1 auto}.dash-header .header-actions{flex:1 1 auto;justify-content:flex-end}.dash-header .user-chip-name{max-width:35vw}}
 .dash-header .user-chip-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}.riva-brand-badge{position:relative;flex:none;padding-bottom:calc(18px + env(safe-area-inset-bottom));margin-top:20px}.contact-feed{scroll-padding-bottom:70px}
+/* Header follows the supplied two-row brand and account reference. */
+body .dash-header{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:18px;align-items:center}
+body .dash-header .dash-brand{grid-column:1;grid-row:1;display:flex;align-items:center;gap:14px}
+body .dash-header .dash-logo-wrap{position:relative;width:58px;height:58px;flex:0 0 58px;border-radius:16px;overflow:hidden}
+body .dash-header .orbit-brand-logo{width:100%;height:100%;object-fit:contain;opacity:1}
+body .dash-header .dash-logo-wrap::after{content:'';position:absolute;inset:-30%;background:linear-gradient(110deg,transparent 40%,#ffffff70 50%,transparent 60%);transform:translateX(-130%);animation:orbit-logo-glint 14s ease-in-out infinite;pointer-events:none}
+@keyframes orbit-logo-glint{0%,72%{transform:translateX(-130%)}93%,100%{transform:translateX(130%)}}
+body .dash-header .dash-title{font-family:Georgia,'Times New Roman',serif;font-size:34px;letter-spacing:-1px;text-transform:uppercase;font-weight:700}
+body .dash-header .header-actions{grid-column:1;grid-row:2;display:flex;max-width:none!important;width:100%;min-width:0;gap:10px;justify-content:space-between}
+body .dash-header .user-chip-wrap{flex:1;min-width:0}
+body .dash-header .user-chip{padding:0;background:transparent;border:0;box-shadow:none;gap:12px;max-width:100%}
+body .dash-header .user-av-mini{width:48px;height:48px;min-width:48px;border-radius:50%}
+body .dash-header .user-chip-name{max-width:none;white-space:normal;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+body .dash-header .orbit-weather-pill{grid-column:1;grid-row:3;margin:0;width:100%;box-sizing:border-box}
+body.orbit-page-hidden .dash-logo-wrap::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){body .dash-header .dash-logo-wrap::after{animation:none}}
+.orbit-format-toolbar{display:flex;overflow-x:auto;gap:5px;padding:8px 10px;scrollbar-width:none}.orbit-format-toolbar button{flex:0 0 auto;min-height:40px;min-width:40px;border-radius:12px}.orbit-chat-code{white-space:pre;max-width:100%;overflow:auto;padding:12px;border-radius:12px;background:#0002;font:13px/1.6 Consolas,monospace}
+.orbit-chat-quote{border-inline-start:3px solid var(--accent);padding-inline:10px;margin:5px 0;color:var(--text-secondary)}

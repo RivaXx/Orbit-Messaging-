@@ -160,7 +160,7 @@ const OrbitNoteSharing = (() => {
         sheet.classList.add('notes-shared-editor');
         const body = document.createElement('div'); body.className = 'notes-shared-paper';
         body.innerHTML = '<p class="notes-shared-role">' + esc(owner_name) + ' · ' + (editable ? 'Can edit' : 'Read only') + '</p>' +
-            '<input data-title aria-label="Shared note title" maxlength="180" placeholder="Title"><textarea data-content aria-label="Shared note text" maxlength="50000"></textarea>' +
+            '<input data-title aria-label="Shared note title" maxlength="180" placeholder="Title"><textarea data-content aria-label="Shared note text" maxlength="5000000"></textarea>' +
             '<div data-media class="notes-shared-media"></div><p data-status role="status"></p><div class="notes-sheet-actions"><button type="button" data-retry>Retry sync</button>' +
             '<button type="button" data-copy>Keep a personal copy</button><button type="button" data-latest hidden>Use latest shared version</button></div>';
         sheet.querySelector('p').replaceWith(body);

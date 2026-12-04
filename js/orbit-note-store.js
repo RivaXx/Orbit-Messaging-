@@ -10,6 +10,7 @@ const OrbitNoteStore = (() => {
     const taskPattern = /^(\s*)[-*] \[([ xX])\] (.*)$/;
 
     function documentFor(content, previous = []) {
+        if(content.length>50000)return [{id:previous[0]?.id||id(),text:content}];
         const lines = content.split('\n');
         const byText = new Map();
         for (const block of previous) {
@@ -359,6 +360,6 @@ const OrbitNoteStore = (() => {
         tx.objectStore('blobs').put({owner,id,blob,synced}));
     const history = (owner,note) => transaction(['versions'],'readonly',(tx,read,result) =>
         read(tx.objectStore('versions').index('note').getAll([owner,note]),result));
-    const payload = row => Object.fromEntries(fields.map(field => [field, row[field]]));
+    const payload = row => Object.fromEntries(fields.map(field => [field, field==='document' && row.content?.length>50000 ? null : row[field]]));
     return {id, same, blocks, canonical, merge, documentFor, taskPattern, list, metadata, save, saveMany, editTask, beginPush, releasePush, migrate, finishBootstrap, pull, acknowledge, getBlob, putBlob, history, payload};
 })();

@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="smooth-ui.css?v=orbit-1.11.0">
     <link rel="stylesheet" href="weather-companion.css?v=orbit-1.11.0">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
-<link rel="stylesheet" href="notes.css?v=experience-252">
+<link rel="stylesheet" href="notes.css?v=messaging-253">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
     <script defer src="js/emoji-art.js?v=experience-190"></script>
     <script defer src="js/emoji-runtime.js?v=experience-190"></script>
@@ -311,7 +311,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.16.0</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.17.0</div>
                 </div>
             </div>
 
@@ -1231,7 +1231,7 @@
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('italic')" title="Italic (Ctrl+I)"><em>I</em></button>
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('strike')" title="Strikethrough"><del>S</del></button>
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('code')" title="Monospace (Ctrl+E)"><i class="fa-solid fa-code"></i></button>
-<button type="button" onclick="openScheduleModal()" class="orbit-format-schedule" title="Schedule message"><i class="fa-regular fa-clock"></i><span>Schedule</span></button>
+<button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('block')" title="Code block" aria-label="Code block">{ }</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('quote')" title="Quote" aria-label="Quote">❞</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('list')" title="Bullet list" aria-label="Bullet list">•≡</button><button type="button" onclick="openScheduleModal()" class="orbit-format-schedule" title="Schedule message"><i class="fa-regular fa-clock"></i><span>Schedule</span></button>
 </div>
 <!-- Attached Media Preview Strip -->
         <div id="media-preview-strip" class="media-preview-strip hide"></div>
@@ -1358,7 +1358,7 @@
                 <button class="btn-reset touch-fix settings-quick-btn" onclick="closeSettingsModal(); openShareAppModal();">
                     <i class="fa-solid fa-share-nodes" style="color:var(--accent);"></i> Invite to Orbit
                 </button>
-                <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Change app PIN</button>
+                <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Change app PIN</button><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('removeAppPin')">Turn off app PIN lock</button>
                 <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="checkOrbitAndroidUpdate()">Check for app updates</button>
                 <button id="btn-supabase-sql" class="btn-reset touch-fix settings-quick-btn hide" onclick="openSupabaseSqlModal()" style="color:var(--online); background:rgba(0,230,118,0.12); border-color:rgba(0,230,118,0.3);">
                     <i class="fa-solid fa-database"></i> Supabase SQL
@@ -2666,14 +2666,14 @@
 <script defer src="js/orbit-device.js?v=firebase-240"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=orbit-1.10.0"></script>
-<script defer src="js/orbit-encryption.js?v=experience-252"></script>
+<script defer src="js/orbit-encryption.js?v=messaging-253"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
 <script defer src="js/rooms.js?v=activity-230"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-lightbox.js?v=orbit-1.10.0"></script>
     <script defer src="js/media-source.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-preview.js?v=orbit-1.7.2"></script>
-    <script defer src="js/actions/file-viewer.js?v=experience-252"></script>
+    <script defer src="js/actions/file-viewer.js?v=messaging-253"></script>
     <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
     <script defer src="js/notification-content.js?v=orbit-1.11.0"></script>
     <script defer src="js/actions/chat-extras.js?v=firebase-240"></script>
@@ -2790,7 +2790,8 @@
 <script defer src="js/orbit-note-media-ui.js?v=notes-studio-250"></script>
 <script defer src="js/orbit-activity.js?v=firebase-240"></script>
 <script defer src="js/orbit-note-sharing.js?v=notes-fullscreen-220"></script>
-<script defer src="js/orbit-notes.js?v=experience-252"></script>
+<script defer src="assets/vendor/highlight.min.js"></script><script defer src="assets/vendor/highlight-vbscript.min.js"></script><script defer src="js/orbit-note-code.js"></script>
+<script defer src="js/orbit-notes.js?v=messaging-253"></script>
 <link rel="stylesheet" href="chat-data.css?v=orbit-1.6.0">
 <script defer src="js/share-inbox.js"></script>
 <script defer src="js/chat-data.js?v=orbit-1.7.2"></script>

@@ -29,7 +29,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
   String _stickerSection = 'My Stickers';
   String _selectedPack = '';
   late List<String> _recent;
-  int _category = 0, _queryVersion = 0;
+  int _category = 0, _queryVersion = 0, _emojiLimit = 220;
   List<Map<String, dynamic>> _gifs = [];
   bool _loading = false;
   String? _error;
@@ -203,7 +203,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
 
   Widget _preview(String? value, String? glyph) {
     final fallback = Center(
-      child: Text(glyph ?? '✦', style: const TextStyle(fontSize: 29)),
+      child: Text(glyph ?? '✦', style: const TextStyle(fontSize: 29, fontFamilyFallback: ['OrbitEmoji'])),
     );
     if (value == null || value.isEmpty) return fallback;
     if (value.startsWith('https://'))
@@ -271,7 +271,6 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
                 (item) =>
                     (item as List).join(' ').toLowerCase().contains(query),
               )
-              .take(180)
               .toList();
     Widget symbol(String glyph, String label) => _tile(
       label,
@@ -281,7 +280,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
               width: 34,
               height: 34,
               errorBuilder: (_, error, stack) =>
-                  Text(glyph, style: const TextStyle(fontSize: 28)),
+                  Text(glyph, style: const TextStyle(fontSize: 28, fontFamilyFallback: ['OrbitEmoji'])),
             )
           : _preview(null, glyph),
       () => _action('emoji', glyph),
@@ -300,7 +299,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
                   child: ChoiceChip(
                     label: Text('${category['icon']} ${category['name']}'),
                     selected: index == _category,
-                    onSelected: (_) => setState(() => _category = index),
+                    onSelected: (_) => setState(() { _category = index; _emojiLimit = 220; }),
                   ),
                 ),
             ],
@@ -312,11 +311,12 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
       ],
       if (entries.isEmpty) _label('No emoji found.'),
       _grid(
-        entries
+        entries.take(_emojiLimit)
             .map<Widget>((item) => symbol(item[0] as String, item[1] as String))
             .toList(),
         8,
       ),
+      if (entries.length > _emojiLimit) TextButton(onPressed: () => setState(() => _emojiLimit += 220), child: const Text('Show more emoji')),
     ];
   }
 

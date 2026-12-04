@@ -25,7 +25,7 @@ const OrbitNoteLock = (() => {
     function valid(box) {
         return box?.v === 1 && /^[a-f0-9-]{36}$/i.test(box.id || '') && /^[a-z0-9+/]{22}==$/i.test(box.salt || '') &&
             /^[a-z0-9+/]{16}$/i.test(box.iv || '') && /^[a-z0-9+/]{16}$/i.test(box.wrap?.iv || '') &&
-            typeof box.data === 'string' && box.data.length <= 1200000 && typeof box.wrap?.data === 'string' && box.wrap.data.length === 64;
+            typeof box.data === 'string' && box.data.length <= 32000000 && typeof box.wrap?.data === 'string' && box.wrap.data.length === 64;
     }
     async function create(owner,phrase) {
         if (phrase.trim().length < 12 || phrase.length > 256) throw Error('Use a recovery passphrase with 12 to 256 characters.');

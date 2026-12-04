@@ -1,19 +1,18 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.16.0",
-  "versionCode": 252,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.16.0/Orbit-Messenger-v1.16.0.apk",
-  "summary": "Notes photo editing, picker recents, home, weather and notification improvements",
+  "versionName": "1.17.0",
+  "versionCode": 253,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.17.0/Orbit-Messenger-v1.17.0.apk",
+  "summary": "Code-aware Notes, original keyboard media, expanded emoji and refreshed home",
   "changes": [
-    "Notification panel acknowledges loaded activity when closed",
-    "Corrected emoji categories and keyboard media recents",
-    "Home profile names wrap and the title shimmer is slower",
-    "Notes checkboxes stay visible; photo editing and full-screen zoom",
-    "World, India and country news selection with ten headlines",
-    "Weather startup fallback and orange clock companion",
-    "Foreground calls use the full-screen native call view",
-    "Shared Notes can prepare a chat invitation with view or edit access",
-    "Google Calendar OAuth remains pending; two-way sync is not enabled"
+    "Notes detects supported code languages including VBA and HTML, with syntax colors and monospace editing",
+    "Tested 20,000-line Notes saving; content limit increased to five million characters",
+    "Keyboard GIFs and stickers send without forced cropping or editing",
+    "Expanded emoji catalog and bundled color emoji font",
+    "Refreshed home layout with original Orbit logo and a slow shimmer",
+    "Optional app PIN lock, confirmed with the current PIN in Android Settings",
+    "Improved chat formatting controls and tested long-press scheduling",
+    "Private generic notifications upgrade once when the unlocked app decrypts the message; fully closed previews remain generic"
   ],
-  "sha256": "2de57764f6a14c2a10bd6c51e2ff9b2b683af8bff63650eca244ac95994bbb3a"
+  "sha256": "519da79c0c34a243fe73c4c92e516ec0046f4b2c35be1a81e6f4fe1e3be37211"
 }

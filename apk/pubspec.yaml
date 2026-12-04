@@ -1,7 +1,7 @@
 name: messenger
 description: Orbit Messenger for Android.
 publish_to: none
-version: 1.16.0+252
+version: 1.17.0+253
 
 environment:
   sdk: ^3.12.0
@@ -19,3 +19,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/emoji/
+  fonts:
+    - family: OrbitEmoji
+      fonts:
+        - asset: assets/fonts/OrbitEmoji.ttf

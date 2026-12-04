@@ -19,6 +19,8 @@ internal class DeviceVault(context: Context) {
     private val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     private val random = SecureRandom()
     val hasPin: Boolean get() = state.contains("pinTag")
+    val pinRequired: Boolean get() = state.getBoolean("pinRequired", true)
+    fun disablePinLock() { check(state.edit().putBoolean("pinRequired", false).commit()) }
 
     private fun key(alias: String, algorithm: String, purposes: Int): SecretKey {
         (keys.getKey(alias, null) as? SecretKey)?.let { return it }
@@ -47,7 +49,7 @@ internal class DeviceVault(context: Context) {
             "Choose a less predictable PIN."
         }
         val salt = ByteArray(32).also(random::nextBytes)
-        check(state.edit().putString("pinSalt", encode(salt)).putString("pinTag", encode(tag(pin, salt)))
+        check(state.edit().putBoolean("pinRequired", true).putString("pinSalt", encode(salt)).putString("pinTag", encode(tag(pin, salt)))
             .remove("failures").remove("blockedUntil").commit()) { "The PIN could not be saved." }
     }
 

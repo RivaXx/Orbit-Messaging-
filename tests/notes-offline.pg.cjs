@@ -106,6 +106,11 @@ test('PostgreSQL applies note mutations once, rejects stale revisions and enforc
   const [tombstone]=await pull(owner,newest.note.revision);
   assert.equal(tombstone.note,null);
   assert.equal(tombstone.note_id,newId);
+  await db.exec('reset role');await db.exec(read('supabase/migrations/202612030001_notes_code_capacity.sql'));await db.exec(read('supabase/migrations/202612030001_notes_code_capacity.sql'));await db.exec('set role authenticated');await login(owner);
+  const source=Array.from({length:20000},(_,i)=>'const line'+i+' = "exact text";').join('\n');
+  const large=await apply(owner,id(),id(),null,{...row,title:'Code',content:source});
+  assert.equal(large.applied,true);assert.equal(large.note.content,source);
+  await assert.rejects(apply(owner,id(),id(),null,{...row,content:'x'.repeat(5000001)}),error=>error.code==='22023');
  } finally {await db.close();}
 });
 test('attachment blobs stay account scoped and survive database reopen',async()=>{

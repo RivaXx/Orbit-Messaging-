@@ -79,8 +79,8 @@ async function receive({id, token}) {
 async function queue(data,file,mode) {
     if (draft !== data || !same(data)) throw new Error('Open the original chat before sending this media.');
     const captionText = caption.value;
-    const dimensions = mode === 'sticker' ? {width:512,height:512} : {width:data.details.width,height:data.details.height};
-    await queueMediaMessage([{file,name:file.name,type:'image',dimensions}],captionText,'image',{
+    const dimensions = {width:data.details.width,height:data.details.height};
+    await queueMediaMessage([{file,name:file.name,type:'image',dimensions,originalQuality:true}],captionText,'image',{
         roomId:data.room,userId:data.account,pickerMedia:mode,preserveDraft:true
     });
     if (mode === 'gif' || mode === 'sticker') await window.OrbitPicker?.rememberKeyboardMedia(file,mode,data.account).catch(()=>{});
@@ -100,8 +100,7 @@ sticker.onclick = async () => {
     if (!data || !same(data) || sticker.disabled) return;
     sticker.disabled = true;
     try {
-        const {openStickerEditor} = await import('./sticker-editor.mjs?v=orbit-1.6.0');
-        if (draft === data && same(data)) await openStickerEditor(data.file, file=>queue(data,file,'sticker'),'Send sticker');
+        await queue(data,data.file,'sticker');
     } catch (error) { showToast(error.message,'error'); }
     finally { sticker.disabled = false; }
 };

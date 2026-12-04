@@ -108,15 +108,16 @@ internal class OrbitNotifications(private val activity: Context) {
             manager.createNotificationChannel(NotificationChannel(channel, name, importance))
             if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         }
-        if (!OrbitNotificationDelivery.claim(activity, account, suppliedTag)) return true
+        val preview = unlocked && args.optBoolean("preview")
+        val delivery=OrbitNotificationDelivery.presentation(activity,account,suppliedTag,preview)
+        if(delivery==0 || delivery==2 && manager.activeNotifications.none { it.tag==tag }) return true
         val launch = Intent(activity, OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = if(kind=="activity")messageTap("activity",account,"activity") else if(room.matches(Regex("[a-zA-Z0-9_-]{1,160}"))&&account.isNotBlank())messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val defaultText = if(kind=="activity")"New Orbit activity" else if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
-        val preview = unlocked && args.optBoolean("preview")
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
             .setContentTitle(if (preview || kind == "test") args.optString("title", "Orbit").take(80) else "Orbit Messenger")
             .setContentText(if (preview || kind == "test") args.optString("body", defaultText).take(160) else defaultText)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setOnlyAlertOnce(false).setSilent(silent)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).setOnlyAlertOnce(delivery==2).setSilent(silent||delivery==2)
             .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH).setContentIntent(tap)
         if (!silent && Build.VERSION.SDK_INT < 26) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
         if (kind == "message") {
@@ -126,7 +127,7 @@ internal class OrbitNotifications(private val activity: Context) {
             val icon=cached?:avatar(name)
             val sender=Person.Builder().setName(name).setKey(if(preview)args.optString("sender",room) else "Orbit").setIcon(IconCompat.createWithBitmap(icon)).build()
             val historyKey=account+":"+tag
-            if(!preview)threads.remove(historyKey)
+            if(!preview||delivery==2)threads.remove(historyKey)
             val lines=threads.getOrPut(historyKey){mutableListOf()}
             val body=if(preview)args.optString("body",defaultText).take(500) else defaultText
             lines.add(Triple(body,System.currentTimeMillis(),sender));while(lines.size>6)lines.removeAt(0)
@@ -210,16 +211,18 @@ internal class OrbitNotifications(private val activity: Context) {
 
 /** Persist bounded delivery identities across the WebView/FCM race and process death. */
 internal object OrbitNotificationDelivery {
-    @Synchronized fun claim(context: Context, account: String, event: String): Boolean {
-        if(account.isBlank() || event.startsWith("orbit-test-")) return true
+    @Synchronized fun claim(context: Context, account: String, event: String): Boolean = presentation(context,account,event,false)==1
+    @Synchronized fun presentation(context: Context, account: String, event: String, detailed:Boolean):Int {
+        if(account.isBlank() || event.startsWith("orbit-test-")) return 1
         val prefs=context.getSharedPreferences("orbit-notification-delivery",Context.MODE_PRIVATE)
         val raw=java.security.MessageDigest.getInstance("SHA-256").digest((account+":"+event).toByteArray())
         val key=raw.joinToString(""){"%02x".format(it)}
         val now=System.currentTimeMillis()
-        if(now-prefs.getLong(key,0L) in 0..86_400_000L) return false
+        if(now-prefs.getLong(key,0L) in 0..86_400_000L){if(detailed&&prefs.getLong(key+"-detail",0L)==0L){prefs.edit().putLong(key+"-detail",now).commit();return 2};return 0}
         val edit=prefs.edit()
         prefs.all.entries.sortedBy{it.value as? Long ?: 0L}.take((prefs.all.size-255).coerceAtLeast(0)).forEach{edit.remove(it.key)}
+        if(detailed)edit.putLong(key+"-detail",now)else edit.remove(key+"-detail")
         edit.putLong(key,now).commit()
-        return true
+        return 1
     }
 }

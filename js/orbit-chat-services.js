@@ -356,12 +356,13 @@ async function changeOrbitCallDevice(kind,id) {
 
 function formatOrbitMessageText(raw) {
     const tokens=[];
-    let text=String(raw).replace(/\u0000/g,'').replace(/`([^`\n]+)`|https?:\/\/[^\s<>]+/g,(value,code)=>{
+    let text=String(raw).replace(/\u0000/g,'').replace(/`{3}\n?([\s\S]*?)`{3}/g,(_,code)=>{const index=tokens.length;tokens.push('<pre class="orbit-chat-code"><code>'+escapeHtml(code)+'</code></pre>');return '\u0000'+index+'\u0000';}).replace(/`([^`\n]+)`|https?:\/\/[^\s<>]+/g,(value,code)=>{
         const index=tokens.length;
         tokens.push(code!==undefined?`<code>${escapeHtml(code)}</code>`:`<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer" class="msg-content-link">${escapeHtml(value)}</a>`);
         return `\u0000${index}\u0000`;
     });
     text=escapeHtml(text).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>').replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,!?:])/g,'$1<em>$2</em>').replace(/~([^~\n]+)~/g,'<del>$1</del>');
+    text=text.replace(/(^|\n)&gt; ([^\n]*)/g,'$1<blockquote class="orbit-chat-quote">$2</blockquote>');
     text=text.replace(/@([a-zA-Z0-9_.-]+)/g,'<span class="mention-tag">@$1</span>');
     return text.replace(/\u0000(\d+)\u0000/g,(_,index)=>tokens[Number(index)]);
 }
@@ -372,10 +373,13 @@ function formatOrbitCallDetail(raw) {
     return {missed:'Missed call',declined:'Declined',ended:'Cancelled',failed:'Could not connect'}[value]||value||'Calling…';
 }
 function applyOrbitTextFormat(kind) {
-    const input=document.getElementById('msg-input'),marker={bold:'*',italic:'_',strike:'~',code:'`'}[kind];if(!marker)return;
-    const start=input.selectionStart,end=input.selectionEnd,selected=input.value.slice(start,end)||'text';
-    input.setRangeText(marker+selected+marker,start,end,'select');input.focus();input.setSelectionRange(start+marker.length,start+marker.length+selected.length);handleChatInputText(input);
+ const input=document.getElementById('msg-input');if(!input)return;const start=input.selectionStart,end=input.selectionEnd,selected=input.value.slice(start,end);
+ const marker={bold:'*',italic:'_',strike:'~',code:'`',block:'```\n'}[kind];
+ if(['quote','list','number'].includes(kind)){const begin=input.value.lastIndexOf('\n',start-1)+1,finish=input.value.indexOf('\n',end),last=finish<0?input.value.length:finish;const lines=input.value.slice(begin,last).split('\n');input.setRangeText(lines.map((line,i)=>(kind==='quote'?'> ':kind==='list'?'• ':(i+1)+'. ')+line).join('\n'),begin,last,'select');}
+ else if(marker){const close=kind==='block'?'\n```':marker;const wrapped=input.value.slice(Math.max(0,start-marker.length),start)===marker&&input.value.slice(end,end+close.length)===close;if(wrapped){input.setRangeText(selected,start-marker.length,end+close.length,'select');}else{input.setRangeText(marker+selected+close,start,end,'select');input.setSelectionRange(start+marker.length,start+marker.length+selected.length);}}
+ else return;input.focus();handleChatInputText(input);
 }
+
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser)recoverOrbitIncomingCall();});
 window.addEventListener('online',()=>{if(currentUser){initOrbitChatServices();recoverOrbitIncomingCall();}});
 document.getElementById('msg-input')?.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&['b','i','e'].includes(event.key.toLowerCase())){event.preventDefault();applyOrbitTextFormat({b:'bold',i:'italic',e:'code'}[event.key.toLowerCase()]);}});

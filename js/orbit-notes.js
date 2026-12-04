@@ -282,6 +282,7 @@ const OrbitNotes = (() => {
             }
         };
         initEditor();
+        window.OrbitNoteCode?.bind(el('note-body-inp'));
     }
     let suppressClickUntil = 0;
     const unique = values => [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b));
@@ -702,7 +703,7 @@ const OrbitNotes = (() => {
             const patches = [];
             for (const row of rows) {
                 if (!account(owner)) return;
-                if (typeof row.title !== 'string' || typeof row.content !== 'string' || row.title.length > 180 || row.content.length > 50000) {
+                if (typeof row.title !== 'string' || typeof row.content !== 'string' || row.title.length > 180 || row.content.length > 5000000) {
                     throw Error('The export contains a note exceeding the title or text limit.');
                 }
                 const time = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
@@ -866,7 +867,7 @@ const OrbitNotes = (() => {
         await load();
         if (!account(owner)) return;
         try {
-            await store.save(owner,store.id(),{title:('Message from ' + (message.username || 'Orbit chat')).slice(0,180),content:text.slice(0,50000),tags:['Chat']});
+            await store.save(owner,store.id(),{title:('Message from ' + (message.username || 'Orbit chat')).slice(0,180),content:text.slice(0,5000000),tags:['Chat']});
             await changed(owner);
             showToast('Message saved to Notes.','success');
         } catch (error) {showToast(error.message,'error');}
@@ -884,7 +885,7 @@ const OrbitNotes = (() => {
             '<header class="note-editor-header"><button id="note-close" type="button" class="notes-icon" aria-label="Back to notes"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>' +
             '<div><h2 id="note-editor-title">New note</h2><p id="note-draft-status" role="status"></p></div><div class="note-editor-tools"><button id="note-history" type="button" aria-label="Version history">History</button><button id="note-export-single" type="button" aria-label="Share or export note">Share</button><button id="note-preview-toggle" type="button" aria-pressed="false">Preview</button></div></header>' +
             '<main class="note-editor-paper"><input id="note-title-inp" maxlength="180" placeholder="Title" aria-label="Note title">' +
-            '<textarea id="note-body-inp" maxlength="50000" placeholder="Write a note…" aria-label="Note text"></textarea><div id="note-preview" hidden></div><div id="notes-editor-media" aria-label="Note attachments"></div></main>' +
+            '<textarea id="note-body-inp" maxlength="5000000" placeholder="Write a note…" aria-label="Note text"></textarea><div id="note-preview" hidden></div><div id="notes-editor-media" aria-label="Note attachments"></div></main>' +
             '<div id="note-format" aria-label="Note formatting" role="group">' + formats.map(([kind,label,icon]) => '<button type="button" data-format="' + kind + '" title="' + label +
                 '" aria-label="' + label + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>').join('') + '</div>' +
             '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Folder</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
@@ -1070,7 +1071,7 @@ const OrbitNotes = (() => {
         const input = el('note-body-inp');
         if (current.undo.at(-1)?.text === input.value) return;
         current.undo.push({text:input.value,start:input.selectionStart,end:input.selectionEnd});
-        if (current.undo.length > 50) current.undo.shift();
+        while(current.undo.length>1&&(current.undo.length>50||current.undo.reduce((total,item)=>total+item.text.length,0)>2000000))current.undo.shift();
     }
     function format(kind) {
         const current = editor, input = el('note-body-inp');
@@ -1110,7 +1111,7 @@ const OrbitNotes = (() => {
         if(kind==='task')preview(true);
     }
     function continueList(event){
-        if(!editor)return false;
+        if(!editor||event.target.closest('.note-code-wrap')?.classList.contains('is-code'))return false;
                 const input=event.target,start=input.selectionStart,end=input.selectionEnd,begin=input.value.lastIndexOf('\n',start-1)+1,line=input.value.slice(begin,start);
                 const match=/^(\s*)(?:(- |\* )\[([ xX])\] |(- |\* )|(\d+)[.)] )(.*)$/.exec(line);
                 if(match){event.preventDefault();remember(editor);editor.redo=[];if(!match[6].trim())input.setRangeText('',begin,end,'end');else input.setRangeText('\n'+match[1]+(match[2]?match[2]+'[ ] ':match[4]||String(Number(match[5])+1)+'. '),start,end,'end');markDirty();return true;}
@@ -1124,6 +1125,7 @@ const OrbitNotes = (() => {
     }
     function preview(enabled) {
         const input = el('note-body-inp'), target = el('note-preview');
+        if(enabled&&input.value.length>50000&&window.OrbitNoteCode?.detect(input.value)){enabled=false;showToast('Large code uses the highlighted editor to keep scrolling smooth.','info');}
         input.hidden = enabled;
         target.hidden = !enabled;
         el('note-format').hidden = false;
@@ -1174,7 +1176,7 @@ const OrbitNotes = (() => {
         el('note-history').hidden = !row;
         el('note-export-single').hidden = !row;
         el('note-draft-status').textContent = '';
-        preview(editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
+        preview(!window.OrbitNoteCode?.detect(editor.values.content)&&editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
         applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');
@@ -1189,7 +1191,7 @@ const OrbitNotes = (() => {
         clearTimeout(editor.timer);
         const draft = editor;
         el('note-draft-status').textContent = 'Saving on this device…';
-        draft.timer = setTimeout(() => void persist(draft),250);
+        draft.timer = setTimeout(() => void persist(draft),draft.values.content.length>50000?1000:250);
     }
     async function persist(current) {
         if (!current || !account(current.owner)) return false;

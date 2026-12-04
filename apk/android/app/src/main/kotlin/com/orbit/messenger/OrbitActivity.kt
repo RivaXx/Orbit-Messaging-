@@ -159,7 +159,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         super.onStart()
         OrbitPush.foreground = true
         clockWork.execute { runCatching { OrbitClock.reschedule(this) } }
-        if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt >= 30000 && (unlocked || changingPin)) {
+        if (vault.pinRequired && stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt >= 30000 && (unlocked || changingPin)) {
             changingPin = false
             lock()
         }
@@ -192,7 +192,8 @@ class OrbitActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "state" -> {
                         val canBio = BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
-                        result.success(mapOf("hasPin" to vault.hasPin, "biometrics" to canBio))
+                        if (vault.hasPin && !vault.pinRequired) unlock()
+                        result.success(mapOf("hasPin" to vault.hasPin, "pinRequired" to vault.pinRequired, "biometrics" to canBio))
                     }
                     "createPin" -> {
                         check(!vault.hasPin || unlocked && changingPin) { "Confirm your existing PIN first." }
@@ -640,6 +641,13 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionName" -> installedPackage.versionName
             "renderProfile" -> {val manager=getSystemService(android.app.ActivityManager::class.java);val info=android.app.ActivityManager.MemoryInfo();manager.getMemoryInfo(info);JSONObject().put("lowRam",manager.isLowRamDevice).put("cores",Runtime.getRuntime().availableProcessors()).put("memoryMb",info.totalMem/1048576).put("heapMb",manager.memoryClass).put("accelerated",window.decorView.isHardwareAccelerated)}
             "clockSettings" -> { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))); true }
+            "removeAppPin" -> {
+                check(unlocked && vault.hasPin) { "Unlock Orbit first." }
+                val input = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; filters = arrayOf(android.text.InputFilter.LengthFilter(4)); hint = "Current app PIN" }
+                val dialog = android.app.AlertDialog.Builder(this).setTitle("Turn off app PIN lock?").setMessage("Orbit will open without a PIN on this device. Anyone using your unlocked phone can open Orbit. Confirm your current PIN to continue.").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Turn off",null).create()
+                dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { val error=vault.verify(input.text.toString());if(error!=null){input.error=error}else{vault.disablePinLock();dialog.dismiss();Toast.makeText(this,"App PIN lock turned off. You can enable it with Change app PIN.",Toast.LENGTH_LONG).show()} } }
+                dialog.show(); null
+            }
             "changePin" -> {
                 changingPin = true
                 lock(notify = false)
