@@ -16,12 +16,15 @@ test('Android installations protect tokens, require device proof, rebind account
     if viewer is null or room<>'allowed' then raise exception 'Conversation unavailable' using errcode='42501';end if;
     return array[viewer];end $$;`);
   await db.exec(fs.readFileSync('supabase/migrations/202612040001_notification_previews.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/202612050001_preview_registration_continuity.sql','utf8'));
   await db.exec('set role anon');await assert.rejects(register(),e=>e.code==='42501');
   await db.exec('set role authenticated');await login(a);await register();
   const publicKey='A'.repeat(392);
   await assert.rejects(db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,proof,binding,'invalid']),e=>e.code==='22023');
   assert.equal((await db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,proof,binding,publicKey])).rows[0].orbit_configure_android_preview,true);
   assert.equal((await db.query("select * from orbit_notification_preview_keys('allowed')")).rows.length,1);
+  await register();
+  assert.equal((await db.query("select * from orbit_notification_preview_keys('allowed')")).rows.length,1,'Routine token registration must not disable an already certified preview key');
   await assert.rejects(db.query("select * from orbit_notification_preview_keys('unrelated')"),e=>e.code==='42501');
   assert.equal((await db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,crypto.randomUUID(),binding,publicKey])).rows[0].orbit_configure_android_preview,false);
   await db.exec('reset role');
@@ -40,7 +43,7 @@ test('Android installations protect tokens, require device proof, rebind account
   await db.exec('set role authenticated');await login(b);const next=crypto.randomUUID();await register(installation,proof,next,'test-token-12345678901234567890',[],2);
   assert.equal((await register()).rows[0].orbit_register_android_push,false);
   await login(a);await db.query('select orbit_unregister_android_push($1,$2,3)',[installation,proof]);
-  await db.exec('reset role');row=(await db.query('select * from orbit_android_push_devices')).rows[0];assert.equal(row.user_id,b);assert.equal(row.binding,next);
+  await db.exec('reset role');row=(await db.query('select * from orbit_android_push_devices')).rows[0];assert.equal(row.user_id,b);assert.equal(row.binding,next);assert.equal(row.previews,false);assert.equal(row.preview_public_key,null);assert.equal(row.preview_signature,null);
   await db.exec('set role authenticated');await login(b);await db.query('select orbit_unregister_android_push($1,$2,3)',[installation,proof]);
   await db.exec('reset role');assert.equal((await db.query('select * from orbit_android_push_devices')).rows.length,0);
  }finally{await db.close();}

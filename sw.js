@@ -1,8 +1,8 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-256';
+const CACHE_NAME = 'orbit-runtime-257';
 const PRECACHE_URLS = [
-    "./js/notification-preview.mjs",
+    "./js/notification-preview.mjs?v=previews-257",
     "./js/orbit-code-runner.js",
     "./assets/vendor/htmlhint.min.js",
     "./assets/vendor/highlight.min.js",
@@ -153,12 +153,12 @@ const PRECACHE_URLS = [
     "./js/chat-data.js?v=orbit-1.7.2",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
-    "./js/orbit-encryption.js?v=messaging-253",
+    "./js/orbit-encryption.js?v=previews-257",
     "./encryption.css?v=orbit-1.6.0",
     "./js/e2ee-core.mjs",
-    "./js/e2ee-core.mjs?v=orbit-1.6.0",
+    "./js/e2ee-core.mjs?v=previews-257",
     "./js/e2ee-worker.mjs",
-    "./js/e2ee-worker.mjs?v=orbit-1.6.0",
+    "./js/e2ee-worker.mjs?v=previews-257",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
     "./notes.css?v=messaging-253",
@@ -191,7 +191,7 @@ const PRECACHE_URLS = [
     "./tools.css?v=orbit-1.6.0",
     "./chat-upgrades.css?v=orbit-1.6.0",
     "./photo-weather.css?v=orbit-1.7.2",
-    "./messaging-experience.css?v=orbit-1.6.0",
+    "./messaging-experience.css?v=previews-257",
     "./clock-reliable.css?v=orbit-1.10.0",
     "./app-polish.css?v=orbit-1.6.0",
     "./js/config.js?v=orbit-1.10.0",
@@ -202,7 +202,7 @@ const PRECACHE_URLS = [
     "./js/actions/file-viewer.js?v=messaging-253",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
     "./js/actions/chat-extras.js?v=firebase-240",
-    "./js/messaging-notifications.js?v=firebase-240",
+    "./js/messaging-notifications.js?v=previews-257",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=orbit-1.6.0",
     "./js/chat-share.js?v=orbit-1.6.0",
@@ -215,7 +215,7 @@ const PRECACHE_URLS = [
     "./js/calculator.js?v=orbit-1.6.0",
     "./js/tools.js?v=orbit-1.10.0",
     "./js/celestial.js?v=orbit-1.6.0",
-    "./js/ui/ui-auth.js?v=activity-230",
+    "./js/ui/ui-auth.js?v=previews-257-activity-230",
     "./js/ui/ui-navigation.js?v=activity-230",
     "./js/ui/ui-modals.js?v=activity-230",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
@@ -233,7 +233,7 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener('install', event => {
-    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting()));
+    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS.map(url=>new Request(url,{cache:'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

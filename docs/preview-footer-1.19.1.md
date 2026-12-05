@@ -1,0 +1,19 @@
+# Orbit 1.19.1 · build 257
+
+The production audit found a certified Android preview key but no preview envelopes on either recent encrypted chat message. The sender had no Android registration; the user confirmed that sender uses the web app. A running recipient WebView can decrypt those messages and make detailed alerts, while a stopped app's native receiver cannot display content that the sender never encrypted for it. This explains the reported difference between a live background app and a closed process. The audit inspected counts and envelope metadata, not private message text.
+
+A read-only, rolled-back database check evaluated the preview-directory function with that recent sender's account context and returned one eligible recipient device. The directory is available; the missing envelopes are upstream of native decryption. The audit does not identify the exact browser build already running in the friend's tab.
+
+The web sender now versions its notification/encryption scripts, worker and imported modules together. Service-worker installation reloads shell assets from the network, and registration bypasses the HTTP cache for worker updates. An already-open browser tab must be reloaded once to execute this code. This release does not claim it can retrofit previews into historical ciphertext or change code already running in another person's tab.
+
+At dispatch, previously encrypted queued messages now rebuild previews from verified signed content and the recipient's current certified device key. Missing/revoked keys still cannot reveal message text. Preview preparation status is available to notification diagnostics instead of silently treating every send as preview-ready. The native receiver distinguishes a missing sender envelope, a disabled preview setup and a failed authentication; it never displays untrusted plaintext from a push.
+
+The tested Supabase registration update preserves a certified preview configuration across refreshes of the same account/binding. The previous function reset previews to false before a separate configuration RPC; interruption between those steps could leave generic-only notifications. Account/binding changes still clear the old certificate, and device proof/revision checks remain enforced. The migration is deployed and verified active.
+
+The home credit is a 30px overlay plus Android safe-area inset, with no extra footer spacer. Chat, Friends, Groups and Global lists extend behind it and fade out at the lower edge. Extra scroll padding keeps the final card reachable above the fade. Notes' full-screen editor is not masked. The effect uses a static CSS mask, not per-frame backdrop blur.
+
+Validation: 284 logic/crypto regression tests passed, including the actual application send boundary, certified preview decryption and a queued message prepared before device registration. PostgreSQL regression verifies same-binding refresh preserves the preview directory and account switching clears it. Browser fixtures at 360px and 390px verify the 30px footer, list overlap and the last reachable card.
+
+The final signed APK (257 / 1.19.1) retains the existing Orbit signing certificate and its bundled assets match source. Size: 80,809,057 bytes. SHA-256: `2dc782291fe537301536acd85153baf1caef612944ac2495e0a38f26c717389c`. Installed local receiver regression passed, including authenticated message preview, missing-envelope and authentication-failure diagnostics, privacy/account guards and call cancellation/Decline actions with full-screen access denied.
+
+After updating, open Orbit once with notification previews enabled. The sending friend must reload Orbit's web tab, then send a new test message after the recipient app is swiped away. Physical-phone Firebase/OEM delivery still requires this two-device test; local receiver checks do not establish it.

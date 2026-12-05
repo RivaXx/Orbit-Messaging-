@@ -36,7 +36,7 @@
  async function call(method,...args){
   const idOwner=syncOwner();if(!idOwner)throw error('Sign in before opening encrypted chats');
   if(!worker){
-   worker=new Worker('js/e2ee-worker.mjs?v=orbit-1.6.0',{type:'module',name:'Orbit encryption'});
+   worker=new Worker('js/e2ee-worker.mjs?v=previews-257',{type:'module',name:'Orbit encryption'});
    worker.onmessage=({data})=>{const task=pending.get(data.id);if(!task)return;pending.delete(data.id);clearTimeout(task.timer);
     if(task.epoch!==epoch||task.owner!==uid())task.reject(error('The account changed'));
     else data.error?task.reject(error(data.error)):task.resolve(data.result);};
@@ -87,10 +87,25 @@
   return {type:['document','xlsx'].includes(row.type)?'file':row.type||'text',text:row.text||'',attachments:row.attachments||[],reply_to:reply,metadata:row.metadata||{},is_forwarded:!!row.is_forwarded};
  }
  function parseAttachments(value){if(!Array.isArray(value))return [];return value.map(a=>{if(typeof a==='string'){try{return JSON.parse(a);}catch{return a;}}return a;});}
+ let notificationPreviewState={state:'not-sent',devices:0};
+ async function attachNotificationPreviews(wire,content){
+  const id=owner;
+  try{
+   const devices=await result(rawRpc('orbit_notification_preview_keys',{chat_room:wire.room}));checkOwner(id);
+   const verified=[];for(const device of devices||[])try{if(await call('verifyNotificationKey',device,await keyFor(device.user_id)))verified.push(device);}catch(_){/* Uncertified keys never receive a snippet. */}
+   if(!content&&verified.length){const own=await decode(wire);if(own._e2ee_locked)throw error('Preview source could not be verified');content=logical(own);}
+   const {sealNotificationPreviews}=await import('./notification-preview.mjs?v=previews-257');
+   wire={...wire,notification_previews:content?await sealNotificationPreviews({row:wire,content,devices:verified,title:wire.username,avatar:typeof userProfile!=='undefined'?userProfile?.dp_url:''}):[]};checkOwner(id);
+   notificationPreviewState={state:wire.notification_previews.length?'ready':devices?.length?'certificate-unavailable':'no-recipient-key',devices:wire.notification_previews.length};
+  }catch(failure){if(id!==uid())throw failure;notificationPreviewState={state:'preparation-failed',devices:0};console.warn('[Orbit notifications] Encrypted preview preparation failed; chat content remains encrypted.');}
+  return wire;
+ }
  async function seal(row){
   const id=await mustUnlock();if(row.sender_id!==id)throw error('A message cannot be signed for another account');
   if(!row.id)row.id=crypto.randomUUID();
-  if(row.e2ee_version===1&&row.type==='encrypted')return row;
+  // A queued envelope can predate the recipient's preview registration. Build
+  // the preview at dispatch time as well, using verified signed content only.
+  if(row.e2ee_version===1&&row.type==='encrypted')return attachNotificationPreviews(row);
   const recipientRecords=await recipients(row.room),recipientKeyset=await keyset(recipientRecords);
   const content={...logical(row),attachments:parseAttachments(row.attachments)},refs=[];
   if(content.type==='location'){content.location_issued_at=new Date().toISOString();content.location_expires_at=new Date(Date.now()+300000).toISOString();}
@@ -104,14 +119,9 @@
    }
   }
   const encrypted=await call('encrypt',context(row),content,recipientRecords);checkOwner(id);
-  const wire={id:row.id,room:row.room,sender_id:id,username:row.username||'Orbit user',created_at:row.created_at||new Date().toISOString(),type:'encrypted',text:encrypted.ciphertext,attachments:refs,
+  let wire={id:row.id,room:row.room,sender_id:id,username:row.username||'Orbit user',created_at:row.created_at||new Date().toISOString(),type:'encrypted',text:encrypted.ciphertext,attachments:refs,
    reply_to:null,metadata:{},e2ee_expires:content.type==='location',e2ee_version:VERSION,e2ee_revision:row.e2ee_revision||1,e2ee_sender_fingerprint:encrypted.fingerprint,e2ee_recipients:encrypted.recipients};
-  if(!row.e2ee_revision||row.e2ee_revision===1)try{
-   const devices=await result(rawRpc('orbit_notification_preview_keys',{chat_room:row.room}));checkOwner(id);
-   const verified=[];for(const device of devices||[])try{if(await call('verifyNotificationKey',device,await keyFor(device.user_id)))verified.push(device);}catch(_){/* Substituted notification keys never receive a snippet. */}
-   const {sealNotificationPreviews}=await import('./notification-preview.mjs');
-   wire.notification_previews=await sealNotificationPreviews({row:wire,content,devices:verified,title:row.username,avatar:typeof userProfile!=='undefined'?userProfile?.dp_url:''});checkOwner(id);
-  }catch(failure){if(id!==uid())throw failure;/* Older/revoked devices keep generic notifications. */}
+  if(!row.e2ee_revision||row.e2ee_revision===1)wire=await attachNotificationPreviews(wire,content);
   rememberWire(wire);return wire;
  }
  async function decode(row){
@@ -552,6 +562,7 @@
  }
  window.OrbitCrypto={renewMediaUrl,install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
  window.OrbitCrypto.certifyNotificationKey=async device=>{await mustUnlock();return call('certifyNotificationKey',device);};
+ window.OrbitCrypto.notificationPreviewStatus=()=>({...notificationPreviewState});
  install(typeof getSupabase==='function'?getSupabase():null);
  document.addEventListener('DOMContentLoaded',setupUI);
  window.addEventListener('pagehide',reset);

@@ -24,7 +24,7 @@ async function initServiceWorker() {
         });
     }
     try{
-        const registration=await navigator.serviceWorker.register('./sw.js?v=e2ee-20261025-r1',{scope:'./'});
+        const registration=await navigator.serviceWorker.register('./sw.js?v=previews-257',{scope:'./',updateViaCache:'none'});
         registration.update().catch(()=>{});
     }catch(_){}
 }

@@ -74,8 +74,12 @@ public class OrbitPushTest extends Instrumentation {
   require((Boolean)receive.invoke(state,context,data),"Encrypted preview push rejected");SystemClock.sleep(100);
   Notification detail=null;for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))detail=row.getNotification();
   require(detail!=null&&detail.extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Device could not decrypt its background preview");
+  require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("Specific message preview decrypted"),"Preview success diagnostic missing");
   data.put("tag","orbit-message-"+UUID.randomUUID());require((Boolean)receive.invoke(state,context,data),"Tampered context fallback failed");SystemClock.sleep(100);
   for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))require(!row.getNotification().extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Wrong message context revealed preview");
+  require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("failed authentication"),"Preview failure diagnostic missing");
+  data.remove("preview");data.put("tag","orbit-message-"+UUID.randomUUID());receive.invoke(state,context,data);
+  require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("Sender supplied no device preview"),"Missing sender preview was not distinguished from a decryption failure");
   data.remove("preview");String callId=UUID.randomUUID().toString();data.put("tag","orbit-call-"+callId);data.put("kind","call");data.put("caller","Alex");
   require((Boolean)receive.invoke(state,context,data),"Headless incoming call rejected");
   Notification call=null;for(int i=0;i<40&&call==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174||("orbit-call-"+callId).equals(row.getTag()))call=row.getNotification();}

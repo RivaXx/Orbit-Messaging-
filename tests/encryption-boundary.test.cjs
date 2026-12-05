@@ -21,6 +21,7 @@ function mockClient(db,id){
    }).then(resolve,reject);}};return q;
  };
  return {from,rpc:async(name,args)=>{
+  if(name==='orbit_notification_preview_keys')return {data:db.previewDevices||[],error:null};
   if(name==='orbit_encryption_members')return {data:args.chat_room.startsWith('self_')?[id]:db.members||[A,B],error:null};
   if(name==='orbit_register_encryption'){
    if(db.tables.orbit_encryption_keys.has(id))return {error:Error('Identity already registered')};
@@ -43,13 +44,34 @@ function account(id,db,storage=new Map()){
   terminate(){this.closed=true;this.engine.lock();}
  }
  const sandbox={console,Map,Set,Proxy,Promise,JSON,Date,Error,Object,Array,String,Number,Uint8Array,TextEncoder,Blob,File,URL,crypto:globalThis.crypto,Worker:CryptoWorker,setTimeout,clearTimeout,currentUser:{id},document:doc,CustomEvent:class{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},getSupabase:()=>client,messageCache:new Map(),showToast:(...args)=>toasts.push(args),addEventListener(){}};
- sandbox.window=sandbox;vm.createContext(sandbox);vm.runInContext(source,sandbox);
+ sandbox.window=sandbox;vm.createContext(sandbox);vm.runInContext(source,sandbox,{filename:require('node:path').resolve('js/orbit-encryption.js'),importModuleDynamically:vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER});
  const elements=()=>{const all=[];function visit(e){all.push(e);for(const child of e.children)visit(child);}visit(doc.body);return all;};
  async function unlock(password=pass){await sandbox.OrbitCrypto.open();const modal=doc.getElementById('orbit-security-modal'),children=[];function visit(e){children.push(e);for(const child of e.children)visit(child);}visit(modal);for(const input of children.filter(e=>e.tagName==='input'))input.value=password;const submit=children.find(e=>e.tagName==='button'&&/Create encrypted backup|Unlock chats/.test(e.textContent));await submit.onclick();return sandbox.OrbitCrypto.isUnlocked();}
  return {id,client,crypto:sandbox.OrbitCrypto,unlock,sandbox,storage,toasts,elements};
 }
 const message=(id,text='Private boundary test')=>({id,room:ROOM,sender_id:A,username:'Alice',type:'text',text,attachments:[],created_at:new Date().toISOString()});
 before(async()=>{pgp=await import('../assets/vendor/openpgp.min.mjs');({createOrbitCryptoEngine}=await import('../js/e2ee-core.mjs'));database={tables:{messages:new Map(),orbit_encryption_keys:new Map(),orbit_encryption_backups:new Map(),orbit_encrypted_events:new Map()},files:new Map(),schedules:[]};a=account(A,database);b=account(B,database);c=account(C,database);assert.equal(await a.unlock(),true);assert.equal(await b.unlock(),true);assert.equal(await c.unlock(),true);});
+
+test('actual send boundary includes a certified recipient preview that a closed device can decrypt',async()=>{
+ const pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+ const device={user_id:B,installation_id:crypto.randomUUID(),binding:crypto.randomUUID(),public_key:Buffer.from(await crypto.subtle.exportKey('spki',pair.publicKey)).toString('base64')};
+ device.signature=await b.crypto.certifyNotificationKey(device);database.previewDevices=[device];
+ try{
+  const id=crypto.randomUUID(),sent=await a.client.from('messages').insert(message(id,'Specific background message'));assert.equal(sent.error,null);
+  const wire=database.tables.messages.get(id);assert.equal(wire.notification_previews?.length,1,'Send boundary silently omitted the notification preview');
+  const box=wire.notification_previews[0],secret=await crypto.subtle.decrypt({name:'RSA-OAEP'},pair.privateKey,Buffer.from(box.k,'base64'));
+  const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:Buffer.from(box.n,'base64'),additionalData:new TextEncoder().encode(`orbit-notification-v1|${id}|${ROOM}|${B}|${device.installation_id}|${device.binding}`)},key,Buffer.from(box.c,'base64'));
+  assert.equal(JSON.parse(new TextDecoder().decode(plain)).body,'Specific background message');
+  database.previewDevices=[];
+  const queued=await a.crypto.seal(message(crypto.randomUUID(),'Queued before device registration'));
+  assert.equal(queued.notification_previews.length,0);
+  database.previewDevices=[device];
+  assert.equal((await a.client.from('messages').insert(queued)).error,null);
+  assert.equal(database.tables.messages.get(queued.id).notification_previews.length,1,'Queued ciphertext must get a fresh device preview at dispatch');
+  assert.equal(a.crypto.notificationPreviewStatus().state,'ready');
+ }finally{database.previewDevices=[];}
+});
 test('actual application insert boundary stores signed ciphertext and recipient reads plaintext only after verification',async()=>{
  const id=crypto.randomUUID(),result=await a.client.from('messages').insert([message(id)]);assert.equal(result.error,null);
  const wire=database.tables.messages.get(id);assert.equal(wire.type,'encrypted');assert.equal(wire.e2ee_version,1);assert.ok(!JSON.stringify(wire).includes('Private boundary test'));assert.equal(wire.reply_to,null);

@@ -1,17 +1,16 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.19.0",
-  "versionCode": 256,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.19.0/Orbit-Messenger-v1.19.0.apk",
-  "summary": "Encrypted message previews, native incoming calls, visible usernames and Android sharing",
+  "versionName": "1.19.1",
+  "versionCode": 257,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.19.1/Orbit-Messenger-v1.19.1.apk",
+  "summary": "Closed-app preview continuity and compact fading home footer",
   "changes": [
-    "Device-encrypted background notification previews with authenticated sender, message and media labels",
-    "Lightweight native incoming-call screen, bounded ringing service, answer and closed-app decline actions",
-    "Call cancellation invalidates stale ringing alerts and persisted actions",
-    "Expired push events no longer remove valid Android registrations; browser and Android sends run concurrently",
-    "Reserved @username shown under profile names on Home, chats and Global",
-    "Share app and Copy link send the permanent Android download page",
-    "Both Android users should update and unlock chat security once to register certified notification keys; Android permissions still apply"
+    "Updated the web encryption sender and worker together; web users should reload Orbit once",
+    "Queued encrypted messages rebuild previews for newly registered recipient devices at dispatch",
+    "Routine registration refresh no longer temporarily disables an existing certified preview key",
+    "Notification diagnostics identify missing sender previews separately from authentication failures",
+    "Shorter 30px home credit with chats scrolling and fading behind it; the last card stays reachable",
+    "Install over the existing app; open Orbit once, then ask the web sender to reload and send a new message"
   ],
-  "sha256": "58ab17186e7d448bef59e7714362e65c7cca8e97cafa96394b436a0c7e301d35"
+  "sha256": "2dc782291fe537301536acd85153baf1caef612944ac2495e0a38f26c717389c"
 }

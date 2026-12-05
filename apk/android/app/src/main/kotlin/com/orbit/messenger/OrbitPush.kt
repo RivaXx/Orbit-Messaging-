@@ -91,6 +91,8 @@ internal object OrbitPush {
             .put("backgroundRestricted", android.os.Build.VERSION.SDK_INT >= 28 && context.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted)
             .put("fullScreenCalls", android.os.Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
             .put("registeredAt", p.getLong("registeredAt", 0L))
+            .put("previewReady",p.getBoolean("previews",false)&&!p.getString("previewSignature",null).isNullOrBlank())
+            .put("lastPreviewResult",p.getString("lastPreviewResult","No message received yet"))
             .put("lastReceivedAt", p.getLong("lastReceivedAt", 0L))
             .put("lastPostedAt", p.getLong("lastPostedAt", 0L))
             .put("lastResult", p.getString("lastResult", "No push received on this installation yet"))
@@ -143,6 +145,12 @@ internal object OrbitPush {
                 .put("room", room).put("preview", false).put("silent", p.getBoolean(if(kind=="call")"callSilent" else "silent", false))
             val detail=if(kind=="message"&&p.getBoolean("previews",false))OrbitNotificationPreview.open(context,account,p.getString("installation","")!!,
                 data["binding"]!!,tag.removePrefix("orbit-message-"),room,data["preview"].orEmpty())else null
+            if(kind=="message")p.edit().putString("lastPreviewResult",when {
+                !p.getBoolean("previews",false)->"Preview setup is not enabled on this device"
+                data["preview"].isNullOrBlank()->"Sender supplied no device preview. Reload the sender's web tab or update their APK."
+                detail==null->"Device preview failed authentication. Reconnect notifications and send a new message."
+                else->"Specific message preview decrypted on this device"
+            }).apply()
             if(detail!=null) {
                 args.put("preview",true).put("title",detail.optString("title").take(80)).put("body",detail.optString("body").take(500))
                     .put("sender",detail.optString("sender")).put("avatar",detail.optString("avatar"))
