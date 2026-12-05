@@ -3,3 +3,9 @@
 @font-face{font-family:OrbitEmoji;src:url('assets/fonts/OrbitEmoji.ttf') format('truetype');font-display:swap}.orbit-emoji-glyph{font-family:OrbitEmoji,sans-serif;font-weight:400}.msg-text-content,#msg-input{font-family:'Plus Jakarta Sans',OrbitEmoji,system-ui,sans-serif}.orbit-picker-grid button{font-family:'Plus Jakarta Sans',OrbitEmoji,system-ui,sans-serif}
 
 .orbit-notification-health{max-width:520px;width:calc(100% - 24px);max-height:88dvh;overflow:auto;padding:22px;border:1px solid #47566b;border-radius:22px;background:#142030;color:#eef4ff}.orbit-notification-health::backdrop{background:#050910cc}.orbit-notification-health dt{font-weight:700;margin-top:12px}.orbit-notification-health dd{margin:3px 0;color:#b6c5da}.orbit-notification-health p{font-size:13px;line-height:1.6;color:#b6c5da}.orbit-notification-health button{min-height:44px;padding:10px 14px;margin:5px;border:1px solid #52647a;border-radius:12px;background:#25354b;color:#eef4ff}
+/* Identity hierarchy stays readable without hiding the person's reserved handle. */
+.orbit-home-identity{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:3px}
+.orbit-user-handle{display:block;color:var(--text-secondary,#aeb9cb);font-size:12px;line-height:1.35;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#chat-target-handle{margin:2px 0;max-width:45vw}
+.dash-header .orbit-home-identity .user-chip-label{display:block;white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media(max-width:600px){.dash-header{flex-wrap:wrap}.dash-header .header-actions{flex-basis:100%;justify-content:space-between}.dash-header .user-chip-wrap{flex:1;max-width:none}.dash-header .user-chip{width:100%;box-sizing:border-box}.dash-header .user-chip-name{max-width:none}.orbit-home-identity .orbit-user-handle{font-size:11px}}

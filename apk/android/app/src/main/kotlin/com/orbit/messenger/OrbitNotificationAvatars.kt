@@ -18,6 +18,7 @@ internal class OrbitNotificationAvatars {
     private val pending=mutableMapOf<String,MutableList<(Bitmap)->Unit>>()
     private val main=Handler(Looper.getMainLooper())
     private val worker=ThreadPoolExecutor(1,1,15,TimeUnit.SECONDS,ArrayBlockingQueue<Runnable>(32),ThreadPoolExecutor.AbortPolicy())
+    init {worker.allowCoreThreadTimeOut(true)}
     @Volatile private var epoch=0
     fun allowed(value:String):Boolean=runCatching {
         val uri=Uri.parse(value)

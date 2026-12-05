@@ -26,13 +26,15 @@ import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
 internal class OrbitNotifications(private val activity: Context) {
+    companion object {
+        private val revisions=java.util.concurrent.ConcurrentHashMap<String,Long>()
+        private val revision=java.util.concurrent.atomic.AtomicLong()
+    }
     private val manager = activity.getSystemService(NotificationManager::class.java)
     private val prefs = activity.getSharedPreferences("orbit-notification-permission", Activity.MODE_PRIVATE)
     private val threads = linkedMapOf<String, MutableList<Triple<String, Long, Person>>>()
     private var pendingAction: JSONObject? = null
     private val avatars=OrbitNotificationAvatars()
-    private val revisions=mutableMapOf<String,Long>()
-    private var revision=0L
     private val logo by lazy { android.graphics.BitmapFactory.decodeResource(activity.resources,R.mipmap.ic_launcher) }
     fun clearPrivateAvatars(){avatars.clear();revisions.clear()}
     fun close(){avatars.close()}
@@ -128,6 +130,11 @@ internal class OrbitNotifications(private val activity: Context) {
             val sender=Person.Builder().setName(name).setKey(if(preview)args.optString("sender",room) else "Orbit").setIcon(IconCompat.createWithBitmap(icon)).build()
             val historyKey=account+":"+tag
             if(!preview||delivery==2)threads.remove(historyKey)
+            if(preview&&delivery!=2&&!threads.containsKey(historyKey)){
+                val previous=manager.activeNotifications.firstOrNull{it.tag==tag}?.notification
+                val prior=previous?.let{NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it)}
+                if(prior!=null)threads[historyKey]=prior.messages.takeLast(5).map { Triple(it.text.toString(),it.timestamp,it.person?:sender) }.toMutableList()
+            }
             val lines=threads.getOrPut(historyKey){mutableListOf()}
             val body=if(preview)args.optString("body",defaultText).take(500) else defaultText
             lines.add(Triple(body,System.currentTimeMillis(),sender));while(lines.size>6)lines.removeAt(0)
@@ -139,10 +146,12 @@ internal class OrbitNotifications(private val activity: Context) {
                 .setLargeIcon(cached?:logo).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
             if(conversation)for((action,title)in listOf("reply" to "Reply","read" to "Mark as read","mute" to "Mute"))
                 builder.addAction(0,title,messageTap(room,account,action))
-            val version=++revision;revisions[tag]=version
-            while(revisions.size>32)revisions.remove(revisions.keys.first())
+            val version=revision.incrementAndGet();revisions[tag]=version
+            while(revisions.size>32){val oldest=revisions.keys.firstOrNull()?:break;revisions.remove(oldest)}
             if(preview&&cached==null)avatars.request(account,photo){bitmap->
-                if(revisions[tag]!=version||(activity as? OrbitActivity)?.notificationPreviewAllowed()!=true||!enabled())return@request
+                val background=activity.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE)
+                val mayPreview=if(activity is OrbitActivity)activity.notificationPreviewAllowed()else background.getBoolean("enabled",false)&&background.getBoolean("previews",false)&&background.getString("owner","")==account
+                if(revisions[tag]!=version||!mayPreview||!enabled())return@request
                 for(i in lines.indices){val row=lines[i];if(row.third.key==sender.key)lines[i]=Triple(row.first,row.second,row.third.toBuilder().setIcon(IconCompat.createWithBitmap(bitmap)).build())}
                 val updated=NotificationCompat.MessagingStyle(Person.Builder().setName("You").build()).setGroupConversation(args.optBoolean("group"))
                 if(args.optBoolean("group"))updated.setConversationTitle(args.optString("conversation","Group chat").take(80))
@@ -160,26 +169,27 @@ internal class OrbitNotifications(private val activity: Context) {
     fun clear(tag: String) {revisions.remove(tag);manager.cancel(tag, 0);threads.keys.filter{it.endsWith(":"+tag)}.toList().forEach{threads.remove(it)};if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
     fun clearAll() {threads.clear();pendingAction=null;clearPrivateAvatars();manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
 
-    fun incomingCall(id: String, caller: String, token: String, silent: Boolean, remaining: Long) {
-        if (!enabled()) return
-        val channel = if (silent) "orbit-incoming-silent-v2" else "orbit-incoming-v2"
+    fun incomingCall(id: String, caller: String, token: String, silent: Boolean, remaining: Long, foreground: Boolean = false): android.app.Notification? {
+        if (!enabled()) return null
+        val channel = if (silent) "orbit-incoming-silent-v2" else if(foreground)"orbit-incoming-ring-v3" else "orbit-incoming-v2"
         if (Build.VERSION.SDK_INT >= 26) {
             val configured = NotificationChannel(channel, if (silent) "Silent incoming calls" else "Incoming calls", NotificationManager.IMPORTANCE_HIGH)
-            if (silent) {
+            if (silent || foreground) {
                 configured.setSound(null, null)
-                configured.enableVibration(false)
+                configured.enableVibration(!silent)
             } else {
                 configured.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build())
             }
             manager.createNotificationChannel(configured)
-            if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return
+            if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return null
         }
         fun action(kind: String, number: Int): PendingIntent {
-            val target = Intent(activity, OrbitActivity::class.java).setAction("com.orbit.messenger.CALL")
+            val target = Intent(activity, if(kind=="decline")OrbitCallActionReceiver::class.java else OrbitIncomingCallActivity::class.java).setAction("com.orbit.messenger.CALL")
                 .setData(Uri.parse("orbit-call://incoming/$id/$kind"))
                 .putExtra("orbit-call-token", token).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            return PendingIntent.getActivity(activity, number, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return if(kind=="decline")PendingIntent.getBroadcast(activity,number,target,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                else PendingIntent.getActivity(activity, number, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         val view = action("view", 1)
         val decline = action("decline", 2)
@@ -193,12 +203,13 @@ internal class OrbitNotifications(private val activity: Context) {
         if (Build.VERSION.SDK_INT < 26 && !silent) base.setDefaults(NotificationCompat.DEFAULT_ALL)
         val tag = "orbit-call-$id"
         // Android requires a full-screen intent or foreground service for CallStyle.
-        if (canOpenFullScreen || Build.VERSION.SDK_INT < 31) {
+        if (foreground || canOpenFullScreen || Build.VERSION.SDK_INT < 31) {
             try {
                 if (canOpenFullScreen) base.setFullScreenIntent(view, true)
                 base.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer))
+                if(foreground)return base.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
                 manager.notify(tag, 0, base.build())
-                return
+                return null
             } catch (_: IllegalArgumentException) {
                 base.setStyle(null).setFullScreenIntent(null, false)
             }
@@ -206,6 +217,7 @@ internal class OrbitNotifications(private val activity: Context) {
         base.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", decline)
             .addAction(android.R.drawable.sym_action_call, "Answer", answer)
         manager.notify(tag, 0, base.build())
+        return null
     }
 }
 

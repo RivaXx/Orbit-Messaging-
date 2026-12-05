@@ -317,13 +317,13 @@ const orbitPendingProfiles = new Map();
 async function orbitLoadChatProfiles(ids, owner) {
     if (currentUser?.id !== owner || !navigator.onLine) return;
     const pending = ids.map(id => orbitPendingProfiles.get(id)).filter(Boolean);
-    const missing = [...new Set(ids)].filter(id => id && !globalUsersMap.get(id)?.dp_url && !orbitPendingProfiles.has(id));
+    const missing = [...new Set(ids)].filter(id => id && (!globalUsersMap.get(id)?.dp_url || !globalUsersMap.get(id)?.username) && !orbitPendingProfiles.has(id));
     if (!missing.length) { await Promise.all(pending); return; }
     const request = (async () => {
         const client = await ensureSupabase();
         for (let i = 0; i < missing.length && currentUser?.id === owner; i += 80) {
             const {data, error} = await client.from('user_profiles')
-                .select('user_id,first_name,last_name,dp_url').in('user_id', missing.slice(i, i + 80));
+                .select('user_id,first_name,last_name,dp_url,username').in('user_id', missing.slice(i, i + 80));
             if (error || currentUser?.id !== owner) return;
             for (const profile of data || []) {
                 const existing = globalUsersMap.get(profile.user_id) || {};
@@ -331,7 +331,8 @@ async function orbitLoadChatProfiles(ids, owner) {
                     user_id: profile.user_id,
                     display_name: [profile.first_name, profile.last_name].filter(Boolean).join(' '),
                     ...existing,
-                    dp_url: existing.dp_url || profile.dp_url
+                    dp_url: existing.dp_url || profile.dp_url,
+                    username: profile.username || existing.username
                 });
             }
         }

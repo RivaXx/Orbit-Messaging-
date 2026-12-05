@@ -436,7 +436,8 @@ function updateUserHeaderUI() {
     const name = userProfile?.first_name ? `${userProfile.first_name} ${userProfile.last_name || ''}`.trim() : currentUser.email.split('@')[0];
     const isUserAdmin = isAdmin();
     const verifiedBadge = getVerifiedBadgeHtml(isUserAdmin);
-    document.getElementById('dash-id').innerHTML = `<span class="user-chip-label">${escapeHtml(name)}</span>${verifiedBadge}`;
+    const handle=String(userProfile?.username||currentUser?.user_metadata?.username||'').replace(/^@/,'');
+    document.getElementById('dash-id').innerHTML = `<span class="orbit-home-identity"><span class="user-chip-label">${escapeHtml(name)}</span>${handle?`<small class="orbit-user-handle">@${escapeHtml(handle)}</small>`:''}</span>${verifiedBadge}`;
     
     const av = document.getElementById('dash-av');
     orbitPaintAvatar(av, name, [userProfile?.dp_url]);

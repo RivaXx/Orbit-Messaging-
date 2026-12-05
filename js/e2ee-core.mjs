@@ -115,5 +115,18 @@ export function createOrbitCryptoEngine(pgp, crypto = globalThis.crypto) {
     await verifyResult(result);if(result.data.length>49*1024*1024)fail('Decrypted attachment exceeds the size limit');return result.data;
   }
   function lock(){identity=null;keys.clear();}
-  return {generate,unlock,exportDeviceIdentity,unlockDevice,encrypt,decrypt,encryptFile,decryptFile,lock,publicKey,status:()=>identity?{user_id:identity.userId,fingerprint:identity.fingerprint}:null};
+  function notificationKeyText(device){
+    if(!uuid(device?.user_id)||!uuid(device.installation_id)||!uuid(device.binding)||typeof device.public_key!=='string'||device.public_key.length>800)fail('Invalid notification key');
+    return JSON.stringify({schema:'orbit-notification-key-v1',user:device.user_id,installation:device.installation_id,binding:device.binding,key:device.public_key});
+  }
+  async function certifyNotificationKey(device){
+    const me=requireIdentity();if(device.user_id!==me.userId)fail('Wrong notification key account');
+    return pgp.sign({message:await pgp.createMessage({text:notificationKeyText(device)}),signingKeys:me.privateKey,detached:true,config:cfg});
+  }
+  async function verifyNotificationKey(device,record){
+    if(record?.user_id!==device?.user_id||typeof device.signature!=='string'||device.signature.length>4000)fail('Invalid notification certificate');
+    const result=await pgp.verify({message:await pgp.createMessage({text:notificationKeyText(device)}),signature:await pgp.readSignature({armoredSignature:device.signature}),verificationKeys:await publicKey(record),config:cfg});
+    await verifyResult(result);return true;
+  }
+  return {generate,unlock,exportDeviceIdentity,unlockDevice,encrypt,decrypt,encryptFile,decryptFile,certifyNotificationKey,verifyNotificationKey,lock,publicKey,status:()=>identity?{user_id:identity.userId,fingerprint:identity.fingerprint}:null};
 }

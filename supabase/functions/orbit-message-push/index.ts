@@ -8,6 +8,7 @@ const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v);
 Deno.serve(async req=>{
  if(req.method!=='POST')return new Response('Method not allowed',{status:405});
  const secret=Deno.env.get('ORBIT_PUSH_WEBHOOK_SECRET');
+ if(secret&&req.headers.get('x-orbit-call-action')==='decline')return orbitDeclineFromPush(req,secret);
  if(!secret||req.headers.get('x-orbit-webhook-secret')!==secret)return new Response('Unauthorized',{status:401});
 
  try{
@@ -44,21 +45,21 @@ Deno.serve(async req=>{
     recipients=[item.user_id];alert={title:actor?.display_name||'Orbit activity',body:item.body,activity:true,timestamp:Date.parse(item.created_at),tag:'orbit-activity-'+item.id};
    }else if(event.kind==='message'){
     const messageKey=String(event.source_id).split(':')[0];
-    const {data:message,error}=await db.from('messages').select('id,room,sender_id,username,type,created_at,deleted_at').eq('id',messageKey).single();
+    const {data:message,error}=await db.from('messages').select('id,room,sender_id,username,type,created_at,deleted_at,notification_previews').eq('id',messageKey).single();
     if(error)throw error;
     const {data:members,error:membershipError}=await db.rpc('orbit_push_message_recipients',{message_id:messageKey});if(membershipError)throw membershipError;
     if(!message||message.deleted_at||message.type==='call'||!members?.some((r:any)=>r.user_id===event.user_id)){
      await db.from('orbit_notification_outbox').update({sent_at:new Date().toISOString()}).eq('id',event.id);return Response.json({sent:0});
     }
-    room=message.room;recipients=[event.user_id];alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id};
+    room=message.room;recipients=[event.user_id];alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
    }else return new Response('Invalid event',{status:400});
   }else{
    if(payload.type!=='INSERT'||payload.table!=='messages'||payload.schema!=='public'||!uuid(payload.record?.id))return new Response('Invalid event',{status:400});
-   const {data:message,error}=await db.from('messages').select('id,room,sender_id,username,type,created_at').eq('id',payload.record.id).single();if(error||!message)return new Response('Message unavailable',{status:404});
+   const {data:message,error}=await db.from('messages').select('id,room,sender_id,username,type,created_at,notification_previews').eq('id',payload.record.id).single();if(error||!message)return new Response('Message unavailable',{status:404});
    // Calls use the dedicated outbox, never a generic message chime at hangup.
    if(message.type==='call')return Response.json({sent:0});
    const {data,error:recipError}=await db.rpc('orbit_push_message_recipients',{message_id:message.id});if(recipError)throw recipError;recipients=(data||[]).map((r:any)=>r.user_id);room=message.room;
-   alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id};
+   alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
   }
   if(!recipients.length)return Response.json({sent:0});
   const {data:devices,error}=await db.from('orbit_push_subscriptions').select('*').in('user_id',recipients);if(error)throw error;
@@ -68,14 +69,15 @@ Deno.serve(async req=>{
   const {data:androidDevices,error:androidError}=await db.from('orbit_android_push_devices').select('*').in('user_id',recipients);
   if(androidError)throw androidError;
   let sent=0,failed=0;
-  await Promise.all((devices||[]).map(async device=>{
+  const browserDelivery=Promise.all((devices||[]).map(async device=>{
    if(delivered.has(device.endpoint))return;
    if(!publicKey||!privateKey){failed++;return;}
    if(room&&(device.muted_rooms||[]).includes(room))return;
    let url;try{url=new URL(device.endpoint);}catch{return;}
    if(device.subscription?.endpoint!==device.endpoint)return;
    if(url.protocol!=='https:'||url.username||url.password||url.port||!allowedPushHost(url.hostname))return;
-   const body=JSON.stringify({...alert,title:device.previews?alert.title:'Orbit Messenger',body:device.previews?alert.body:alert.noteId?'Your note reminder is due':alert.activity?'New Orbit activity':isCall?alert.body:'You have a new message.'});
+   const {devicePreviews,...browserAlert}=alert;
+   const body=JSON.stringify({...browserAlert,title:device.previews?alert.title:'Orbit Messenger',body:device.previews?alert.body:alert.noteId?'Your note reminder is due':alert.activity?'New Orbit activity':isCall?alert.body:'You have a new message.'});
    for(let attempt=0;attempt<2;attempt++){
     try{await webpush.sendNotification(device.subscription,body,{TTL:isCall&&!alert.ended?Math.max(1,Math.floor((alert.timestamp+45000-Date.now())/1000)):isCall?3600:86400,urgency:'high',topic:isCall?alert.callId.replaceAll('-',''):undefined,timeout:6500});if(event){const saved=await db.from('orbit_notification_deliveries').upsert({event_id:event.id,endpoint:device.endpoint},{onConflict:'event_id,endpoint'});if(saved.error)throw saved.error;}sent++;return;}
     catch(error){if(error.statusCode===404||error.statusCode===410){await db.from('orbit_push_subscriptions').delete().eq('endpoint',device.endpoint);return;}if(attempt===0&&(!error.statusCode||error.statusCode===429||error.statusCode>=500)){await new Promise(resolve=>setTimeout(resolve,400));continue;}failed++;console.warn('Push delivery failed:',error.statusCode||'network');return;}
@@ -90,7 +92,8 @@ Deno.serve(async req=>{
       !device.token||Date.parse(device.updated_at)<Date.now()-45*86400000)return;
    try{
     const result=await orbitSendAndroidPush(device,alert,event?.expires_at);
-    if(result==='expired'){
+    if(result==='obsolete')return;
+    if(result==='unregistered'){
      const removed=await db.from('orbit_android_push_devices').delete().eq('installation_id',device.installation_id).eq('binding',device.binding).eq('token',device.token);
      if(removed.error)throw removed.error;return;
     }
@@ -98,6 +101,7 @@ Deno.serve(async req=>{
     sent++;
    }catch(_){failed++;console.warn('Android push delivery queued for retry');}
   }));
+  await browserDelivery;
   if(event&&!failed)await db.from('orbit_notification_outbox').update({sent_at:new Date().toISOString()}).eq('id',event.id);
   return Response.json({sent,failed});
  }catch(_){return new Response('Delivery failed',{status:500});}
@@ -130,22 +134,58 @@ async function orbitFcmAccessToken(config:any):Promise<string>{
  })();
  try{return await orbitFcmAuthPromise;}finally{orbitFcmAuthPromise=null;}
 }
-async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string):Promise<'sent'|'expired'>{
+async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string):Promise<'sent'|'unregistered'|'obsolete'>{
  const config=orbitFcmConfig();
  const kind=alert.activity?'activity':alert.isCall?(alert.ended?'call_stop':'call'):alert.noteId?'reminder':'message';
  const expires=Math.min(Date.now()+86400000,alert.isCall&&!alert.ended?alert.timestamp+45000:eventExpiry?Date.parse(eventExpiry):Date.now()+86400000);
- if(!Number.isFinite(expires)||expires<=Date.now())return 'expired';
- const message:any={token:device.token,data:{account:device.user_id,binding:device.binding,kind,room:alert.roomId||'',tag:alert.tag,expires:String(Math.floor(expires))},android:{priority:kind==='call_stop'?'normal':'high',ttl:Math.max(1,Math.floor((expires-Date.now())/1000))+'s'}};
+ if(!Number.isFinite(expires)||expires<=Date.now())return 'obsolete';
+ const message:any={token:device.token,data:{account:device.user_id,binding:device.binding,kind,room:alert.roomId||'',tag:alert.tag,expires:String(Math.floor(expires))},android:{priority:'high',ttl:Math.max(1,Math.floor((expires-Date.now())/1000))+'s'}};
+ if(device.previews&&kind==='message'&&Array.isArray(alert.devicePreviews)){
+  const box=alert.devicePreviews.find((b:any)=>b?.u===device.user_id&&b?.i===device.installation_id&&b?.b===device.binding);
+  const encoded=box?JSON.stringify(box):'';
+  if(encoded&&new TextEncoder().encode(encoded).length<3000)message.data.preview=encoded;
+ }
+ if(alert.isCall)message.data.caller=device.previews?String(alert.title||'Orbit caller').slice(0,80):'Orbit caller';
+ if(kind==='call'){
+  message.data.declineExpires=String(expires);
+  message.data.declineToken=await orbitCallProof(alert.callId,device.user_id,expires);
+ }
  if(alert.isCall)message.android.collapse_key=alert.callId;
  for(let attempt=0;attempt<2;attempt++){
   const access=await orbitFcmAccessToken(config);
   const response=await fetch('https://fcm.googleapis.com/v1/projects/'+config.project+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({message}),signal:AbortSignal.timeout(6500)});
   if(response.ok)return 'sent';
   const body=await response.json().catch(()=>({}));
-  if(body.error?.details?.some((d:any)=>d['@type']==='type.googleapis.com/google.firebase.fcm.v1.FcmError'&&d.errorCode==='UNREGISTERED'))return 'expired';
+  if(body.error?.details?.some((d:any)=>d['@type']==='type.googleapis.com/google.firebase.fcm.v1.FcmError'&&d.errorCode==='UNREGISTERED'))return 'unregistered';
   if(response.status===401){orbitFcmAccess=null;if(attempt===0)continue;}
   if(attempt===0&&(response.status===429||response.status>=500)){await new Promise(resolve=>setTimeout(resolve,400));continue;}
   throw Error('Android push temporarily unavailable');
  }
  throw Error('Android push delivery incomplete');
+}
+
+function orbitCallProofBytes(id:string,account:string,expires:number){return new TextEncoder().encode(JSON.stringify(['orbit-call-decline-v1',id,account,expires]));}
+async function orbitCallProof(id:string,account:string,expires:number){
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(Deno.env.get('ORBIT_PUSH_WEBHOOK_SECRET')!),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return orbitBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC',key,orbitCallProofBytes(id,account,expires))));
+}
+async function orbitDeclineFromPush(req:Request,secret:string){
+ try{
+  const reader=req.body?.getReader();if(!reader)return new Response('Invalid action',{status:400});
+  let size=0;const chunks:Uint8Array[]=[];
+  while(true){const next=await reader.read();if(next.done)break;size+=next.value.length;if(size>2048){await reader.cancel();return new Response('Invalid action',{status:400});}chunks.push(next.value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+  const {id,account,expires,proof}=JSON.parse(new TextDecoder().decode(bytes));
+  if(!uuid(id)||!uuid(account)||!Number.isSafeInteger(expires)||expires<=Date.now()||expires>Date.now()+90000||typeof proof!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(proof))return new Response('Unauthorized',{status:401});
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  const signature=Uint8Array.from(atob(proof.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+  if(!await crypto.subtle.verify('HMAC',key,signature,orbitCallProofBytes(id,account,expires)))return new Response('Unauthorized',{status:401});
+  const {data:call,error}=await db.from('orbit_calls').select('id,callee_id,state').eq('id',id).single();
+  if(error||!call||call.callee_id!==account)return new Response('Unauthorized',{status:401});
+  if(call.state==='ringing'){
+   const update=await db.from('orbit_calls').update({state:'declined',ended_at:new Date().toISOString()}).eq('id',id).eq('callee_id',account).eq('state','ringing');
+   if(update.error)return new Response('Try again',{status:503});
+  }
+  return Response.json({accepted:true});
+ }catch(_){return new Response('Invalid action',{status:400});}
 }

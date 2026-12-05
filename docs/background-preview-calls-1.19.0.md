@@ -1,0 +1,32 @@
+# Orbit 1.19.0 · build 256
+
+Closed-app message previews use a separate notification identity for each Android installation/account binding. Its RSA private key is encrypted by Android Keystore and never exported to JavaScript, Supabase or Firebase. The device public key is certified by the account's existing OpenPGP chat identity. Senders verify this signature against the conversation's pinned account key before creating an AES-GCM snippet and RSA-OAEP wrapped content key. Message ID, conversation, recipient, installation and account binding are authenticated as associated data. Chat text/keys remain encrypted in storage and transit; only the recipient device opens the snippet. View-once content and ephemeral coordinates are excluded.
+
+The existing notification preview preference controls this feature. A successful setup is retained across page/crypto-worker locks, so the headless receiver does not need the app PIN or a running WebView to read a new notification snippet. Android lock-screen privacy settings still control what appears on the lock screen. Old messages, old senders, unavailable or uncertified keys and disabled previews fall back to a generic alert. Both Android users should install this version and open/unlock chat security once to register their certified preview key. The updated web sender also creates these envelopes. Notification snippets are capped; full messages still open through normal authenticated chat decryption.
+
+Incoming FCM calls now use the native incoming-call path instead of a generic message-style alert. A non-sticky, at most 45-second foreground ringing handoff posts CallStyle with answer/decline actions and a full-screen intent when Android grants that access. It does not capture the microphone; WebRTC starts after the user answers through the authenticated page. The call handoff and capability token survive Activity/process recreation. Expiry, account/binding changes, cancellation and late duplicate ringing events invalidate the handoff. Cancel/answer stops ringing; a cold page queues the authenticated call action rather than losing it before signaling loads. The app PIN/system screen lock still protects answering and account access.
+
+The incoming screen is a small native Android Activity: ringing does not initialize Flutter, a WebView or the account session. Answer unlocks the system screen before handing off to the protected chat. Decline works through an internal receiver with a short-lived, HMAC-authenticated capability issued for that call and callee. The backend accepts only a ringing-to-declined transition; it cannot grant account access, answer a call or end a connected call. Existing Edge JWT verification and secrets stay unchanged. Flutter automatic deep-link routing is disabled because the native Activity owns these guarded call links.
+
+Browser and Android push transports start concurrently. An expired event no longer deletes a valid Android registration; device removal requires FCM's confirmed UNREGISTERED result. Call cancellation also uses high-priority delivery. Repeated message alerts share bounded Android MessagingStyle history, and avatars can update after the headless alert without a second sound. Firebase acceptance is not proof that an OEM displayed a notification. Force stop, revoked notification/full-screen permissions, network loss, device battery policies and backend quotas can still prevent or delay delivery.
+
+The home profile, conversation list and direct-chat header show the reserved @username under the display name. Global resolves usernames from user_profiles instead of presenting an email prefix as the reserved handle. The small-screen header gives the profile its own row. Share invite and Copy link use the permanent https://orbit-messaging.vercel.app/download.html page, which resolves the latest signed APK release.
+
+## Deployment order
+
+1. Run `supabase/migrations/202612040001_notification_previews.sql` on the Orbit project after its PostgreSQL regression passes.
+2. Deploy the tested `supabase/functions/orbit-message-push/index.ts` without changing its existing secrets or authentication configuration.
+3. Install/test the APK, verify bundled source hashes and signing continuity, then publish the immutable APK release and web/update manifest together.
+4. On two updated devices, enable notification previews, open each app once, swipe the recipient away, then send text, photo, sticker and a call with the screen asleep. Verify caller display, ringing, answer/cancel and no stale alerts. Test full-screen access both granted and denied. This physical-device test is required before claiming OEM delivery reliability.
+
+Google Calendar OAuth consent remains pending and is outside this update. No Firebase billing plan or Supabase subscription is changed.
+
+## Validation
+
+- 283 JavaScript/crypto/transport regression tests and 14 PostgreSQL regression tests passed. The final decline endpoint also passed its 12 transport tests after the last backend change.
+- Final signed APK: 80,808,429 bytes; SHA-256 `58ab17186e7d448bef59e7714362e65c7cca8e97cafa96394b436a0c7e301d35`. Package version 256 / 1.19.0, existing signing certificate retained, bundled source checked.
+- Disposable Android emulator: authenticated preview decrypts; altered message context stays private; stale account/binding, expiry, mute, logout and duplicates are guarded. Full-screen access denied still permits native call actions, including a real Decline PendingIntent that clears ringing.
+- With full-screen access granted and the emulator screen asleep, Android automatically launched the native call Activity without manually sending its PendingIntent. Caller, Answer and Decline appeared; remote cancellation closed it. Initial runs were blocked by an emulator System UI ANR; after dismissing that dialog and lowering the emulator display resolution, the check passed. This is a local receiver test, not proof of Firebase delivery to a physical phone.
+- A 360px browser fixture verified the full home name/@username and Global handle. The permanent Android invite URL was checked.
+- Final APK Activity regression passed: bundled Python output/error-line routing, Notes/shared-note permissions/autosave/Back, notification diagnostics and tap routing, app PIN on/off, and locked-preview privacy.
+- Supabase migration applied and key/configuration RPCs checked. Persisted Edge source matches SHA-256 `861ce1103ed634205cde14ebd1afaca92f800f84a734520405f5985ea3a1608d` (LF normalized).

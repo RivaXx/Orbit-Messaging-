@@ -291,6 +291,23 @@ window.orbitHandleAndroidCall = (id, action) => {
     }
 };
 
+let orbitQueuedAndroidCall=null;
+window.orbitQueueAndroidCall=(id,action)=>{
+    if(!currentUser?.id||!['answer','decline'].includes(action)||!/^[0-9a-f-]{36}$/i.test(id))return false;
+    if(action==='answer'&&typeof orbitOpenCallNotification!=='function'||action==='decline'&&typeof orbitReportCallEnd!=='function')return false;
+    const owner=currentUser.id;
+    if(action==='decline'){orbitReportCallEnd(id,'declined',owner);if(_activeCallId===id)void endVoiceCall(true,'declined');return true;}
+    if(orbitQueuedAndroidCall?.id===id)return true;
+    orbitQueuedAndroidCall={id,owner};
+    void (async()=>{
+        try{
+            await orbitOpenCallNotification(id);
+            if(currentUser?.id===owner)window.orbitHandleAndroidCall(id,action);
+        }finally{if(orbitQueuedAndroidCall?.id===id)orbitQueuedAndroidCall=null;}
+    })();
+    return true;
+};
+
 // Keep an edit from carrying into a different chat or account.
 document.addEventListener('click',()=>{if(orbitEditingMessage&&(currentRoom!==orbitEditingMessage.viewRoom||currentUser?.id!==orbitEditingMessage.owner))orbitCancelEdit();},true);
 

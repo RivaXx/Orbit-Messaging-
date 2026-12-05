@@ -56,6 +56,8 @@ function orbitRenderConversationCard(card,item){
  const oldAvatar=card.querySelector('.c-av-wrap');const avatarKey=JSON.stringify([item.title,globalUsersMap.get(item.peerUserId)?.dp_url,item.dp_url,item.isGroup]);
  card.innerHTML=`<div class="c-av-wrap"></div><div class="c-info-wrap"><div class="c-top-row"><span class="c-name">${escapeHtml(item.title)}</span><span class="c-time">${escapeHtml(item.timeDisplay||'')}</span></div><div class="c-preview-row"><span class="c-last-msg">${escapeHtml(item.msgPreview||'Message')}</span><span class="orbit-chat-markers">${muted?'<i class="fa-solid fa-bell-slash" title="Muted"></i>':''}${item.isPinned?'<i class="fa-solid fa-thumbtack" title="Pinned"></i>':''}<span class="orbit-chat-count${isUnread?'':' hide'}" aria-label="${count?`${count} unread messages`:'Unread messages'}">${count?count>99?'99+':count:'•'}</span></span></div><div class="c-presence-line${presence==='Online'?' is-online':''}">${escapeHtml(presence)}</div></div>`;
  const slot=card.querySelector('.c-av-wrap');
+ const handle=!item.isGroup?globalUsersMap.get(item.peerUserId)?.username:null;
+ if(handle){const label=document.createElement('div');label.className='orbit-user-handle';label.textContent='@'+String(handle).replace(/^@/,'');card.querySelector('.c-top-row')?.after(label);}
  if(oldAvatar?.dataset?.sourceKey===avatarKey&&typeof slot?.replaceWith==='function')slot.replaceWith(oldAvatar);else{orbitPaintAvatar(slot,item.title,[globalUsersMap.get(item.peerUserId)?.dp_url,item.dp_url],item.isGroup,true);if(slot?.dataset)slot.dataset.sourceKey=avatarKey;}
 }
 function orbitRefreshChatPresence(){

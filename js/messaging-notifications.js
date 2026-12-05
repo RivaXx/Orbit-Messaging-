@@ -129,6 +129,13 @@ async function syncOrbitAlertPreferences(registration){
     try{registration=registration||await navigator.serviceWorker?.getRegistration();registration?.active?.postMessage({type:'ORBIT_ALERT_PREFERENCES',preferences:orbitAlertPreferences()});}catch(_){}
 }
 window.addEventListener('online',()=>{if(currentUser&&notificationPreference('orbit_device_notifications',true))enableOrbitBackgroundPush();});
+let orbitAndroidPreviewOwner=null;
+document.addEventListener('orbit-encryption-unlocked',()=>{
+    const owner=currentUser?.id;
+    if(window.OrbitDevice&&owner&&notificationPreference('orbit_device_notifications',true))void Promise.resolve(orbitPushConnectPromise).then(()=>{
+        if(currentUser?.id===owner&&orbitAndroidPreviewOwner!==owner)return enableOrbitBackgroundPush();
+    });
+});
 
 async function orbitConnectAndroidPush(){
     if(!currentUser?.id||!notificationPreference('orbit_device_notifications',true))return false;
@@ -148,9 +155,19 @@ async function orbitConnectAndroidPush(){
         }));
         if(result.error||result.data!==true)throw Error('Background notifications could not register. Check your connection and retry.');
         if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
-        await OrbitDevice('pushActivate',{...registration,silent,muted,callSilent:localStorage.getItem('orbit_call_ringtone')==='silent'});
+        const wanted=notificationPreference('orbit_notification_previews',true);
+        const signature=wanted?(window.OrbitCrypto?.isUnlocked()?await OrbitCrypto.certifyNotificationKey({user_id:owner,installation_id:registration.installation,binding:registration.binding,public_key:registration.previewPublicKey}):registration.previewSignature||null):null;
+        const previews=wanted&&!!signature;
+        const configured=await orbitAwaitPushQuery(client.rpc('orbit_configure_android_preview',{
+            p_installation:registration.installation,p_proof:registration.proof,p_binding:registration.binding,p_revision:registration.revision,
+            p_public_key:registration.previewPublicKey,p_previews:previews,p_signature:signature
+        }));
+        if(configured.error||configured.data!==true)throw Error('Notification previews could not register. Retry connecting notifications.');
+        if(currentUser?.id!==owner||epoch!==orbitPushEpoch)return false;
+        await OrbitDevice('pushActivate',{...registration,silent,muted,previews,signature,callSilent:localStorage.getItem('orbit_call_ringtone')==='silent'});
+        orbitAndroidPreviewOwner=previews?owner:null;
         clearTimeout(orbitAndroidPushRetry);orbitAndroidPushFailures=0;
-        orbitPushStatus='Background notifications connected with Firebase. Locked Orbit alerts hide private message text. Delivery depends on your connection and Android settings.';
+        orbitPushStatus='Background notifications connected with Firebase. '+(previews?'Device-encrypted message previews enabled.':'Private message previews hidden.')+' Delivery depends on your connection and Android settings.';
         return true;
     }catch(error){
         if(allowed&&currentUser?.id===owner&&epoch===orbitPushEpoch&&navigator.onLine&&orbitAndroidPushFailures<4){clearTimeout(orbitAndroidPushRetry);const delay=[5000,15000,45000,120000][orbitAndroidPushFailures++];orbitAndroidPushRetry=setTimeout(()=>{if(currentUser?.id===owner&&epoch===orbitPushEpoch&&!document.hidden&&notificationPreference('orbit_device_notifications',true))void enableOrbitBackgroundPush();},delay);}

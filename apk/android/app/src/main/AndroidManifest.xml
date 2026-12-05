@@ -26,6 +26,9 @@
         <service android:name=".OrbitMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
+        <service android:name=".OrbitIncomingRingService" android:exported="false" android:foregroundServiceType="shortService" />
+        <receiver android:name=".OrbitCallActionReceiver" android:exported="false" />
+        <activity android:name=".OrbitIncomingCallActivity" android:exported="false" android:launchMode="singleTop" android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.NoActionBar" android:showWhenLocked="true" android:turnScreenOn="true" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/orbit_notification" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <receiver android:name=".OrbitNoteAlarmReceiver" android:exported="false">
@@ -64,6 +67,10 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Call/message capability URIs are handled by OrbitActivity, not
+                 Flutter's named-route navigator. Cold call intents must not be
+                 pushed as unknown routes before the native call handoff loads. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

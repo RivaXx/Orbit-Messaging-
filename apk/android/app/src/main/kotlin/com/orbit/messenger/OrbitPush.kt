@@ -9,6 +9,8 @@ import java.util.UUID
 internal object OrbitPush {
     @Volatile var foreground = false
     @Volatile var webHeartbeat = 0L
+    private var backgroundAlerts:OrbitNotifications?=null
+    private fun clearBackgroundAlerts(){backgroundAlerts?.close();backgroundAlerts=null}
     private fun prefs(context: Context) = context.getSharedPreferences("orbit-fcm", Context.MODE_PRIVATE)
     private fun uuid(value: String) = value.matches(Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))
 
@@ -20,9 +22,12 @@ internal object OrbitPush {
         require(uuid(account))
         val p = prefs(context)
         if (p.getString("owner", "") != account) {
+            clearBackgroundAlerts()
+            OrbitNotificationPreview.clear(context)
+            OrbitIncomingPush.clear(context)
             OrbitNotifications(context).also { it.clearAll(); it.close() }
             p.edit().putString("owner", account).putString("binding", UUID.randomUUID().toString())
-                .putBoolean("enabled", false).remove("registeredToken").commit()
+                .putBoolean("enabled", false).remove("registeredToken").remove("previewSignature").commit()
         }
         p.edit().putLong("revision",p.getLong("revision",0L)+1L).commit()
         return p.getString("binding", "")!!
@@ -37,6 +42,8 @@ internal object OrbitPush {
         p.edit().putString("installation", installation).putString("proof", proof).putString("token", token).commit()
         return JSONObject().put("installation", installation).put("proof", proof)
             .put("binding", p.getString("binding", "")).put("revision",p.getLong("revision",0L)).put("token", token).put("account", account)
+            .put("previewPublicKey",OrbitNotificationPreview.publicKey(context,account,binding))
+            .put("previewSignature",p.getString("previewSignature",null))
     }
 
     @Synchronized fun activate(context: Context, args: JSONObject): Boolean {
@@ -45,6 +52,8 @@ internal object OrbitPush {
             p.getString("binding", "") == args.optString("binding") &&
             p.getString("token", "") == args.optString("token") && p.getLong("revision",0L) == args.optLong("revision")) { "Notification registration changed. Try again." }
         p.edit().putBoolean("enabled", true).putString("registeredToken", args.getString("token"))
+            .putBoolean("previews",args.optBoolean("previews",false))
+            .putString("previewSignature",args.optString("signature").takeIf{it.length in 100..4000}?:p.getString("previewSignature",null))
             .putBoolean("silent", args.optBoolean("silent"))
             .putBoolean("callSilent", args.optBoolean("callSilent"))
             .putString("muted", args.optJSONArray("muted")?.toString() ?: "[]")
@@ -53,10 +62,13 @@ internal object OrbitPush {
     }
 
     @Synchronized fun disable(context: Context): JSONObject {
+        clearBackgroundAlerts()
         val p = prefs(context)
         val previous = JSONObject().put("account", p.getString("owner", ""))
             .put("installation", p.getString("installation", "")).put("proof", p.getString("proof", "")).put("revision",p.getLong("revision",0L)+1L)
-        p.edit().putLong("revision",previous.getLong("revision")).remove("owner").remove("binding").remove("registeredToken").putBoolean("enabled", false).commit()
+        p.edit().putLong("revision",previous.getLong("revision")).remove("owner").remove("binding").remove("registeredToken").remove("previewSignature").putBoolean("enabled", false).commit()
+        OrbitIncomingPush.clear(context)
+        OrbitNotificationPreview.clear(context)
         OrbitNotifications(context).also { it.clearAll(); it.close() }
         return previous
     }
@@ -97,24 +109,49 @@ internal object OrbitPush {
         if (!tag.matches(Regex("orbit-(message|activity|call|note)-[a-zA-Z0-9_-]{1,80}"))) return false
         val room = data["room"].orEmpty()
         val muted = runCatching { org.json.JSONArray(p.getString("muted", "[]")) }.getOrDefault(org.json.JSONArray())
-        if ((0 until muted.length()).any { muted.optString(it) == room }) return false
+        if (data["kind"]!="call_stop"&&(0 until muted.length()).any { muted.optString(it) == room }) return false
         // A page heartbeat proves liveness, not delivery. Never drop a push just
         // because a stale/connecting WebView still looks foreground. The shared
         // event delivery ledger suppresses duplicate native/page presentations.
         val kind = data["kind"] ?: return false
         if (kind !in setOf("message", "activity", "call", "call_stop", "reminder")) return false
         p.edit().putLong("lastReceivedAt", now).apply()
-        val notifications = OrbitNotifications(context)
-        try {
-            if (kind == "call_stop") { notifications.clear(tag); return true }
+        val notifications = backgroundAlerts?:OrbitNotifications(context.applicationContext).also{backgroundAlerts=it}
+        run {
+            if (kind == "call_stop") {
+                OrbitIncomingPush.end(context,tag.removePrefix("orbit-call-"))
+                notifications.clear(tag)
+                return true
+            }
+            if(kind=="call") {
+                if(!notifications.enabled()){p.edit().putString("lastResult","Android call notifications blocked").apply();return false}
+                val id=tag.removePrefix("orbit-call-");if(!uuid(id))return false
+                val remaining=(expires-now).coerceAtMost(45000)
+                val preview=p.getBoolean("previews",false)
+                val call=OrbitIncomingPush.stage(context,id,account,data["binding"]!!,data["caller"].orEmpty().ifBlank{"Orbit caller"},now+remaining,preview,data["declineToken"],data["declineExpires"]?.toLongOrNull()?:0)?:return false
+                if(OrbitIncomingRingService.ringingId==id)return true
+                try {
+                    val service=android.content.Intent(context,OrbitIncomingRingService::class.java).putExtra("id",id)
+                    androidx.core.content.ContextCompat.startForegroundService(context,service)
+                }catch(_:RuntimeException){
+                    notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
+                }
+                p.edit().putLong("lastPostedAt",now).putString("lastResult","Native incoming call posted").apply()
+                return true
+            }
             val args = JSONObject().put("kind", kind).put("tag", tag).put("account", account)
                 .put("room", room).put("preview", false).put("silent", p.getBoolean(if(kind=="call")"callSilent" else "silent", false))
-            // Encrypted message contents and personal previews never enter a
-            // headless receiver. The branded alert opens Orbit's PIN gate.
-            val posted = notifications.show(args, false)
+            val detail=if(kind=="message"&&p.getBoolean("previews",false))OrbitNotificationPreview.open(context,account,p.getString("installation","")!!,
+                data["binding"]!!,tag.removePrefix("orbit-message-"),room,data["preview"].orEmpty())else null
+            if(detail!=null) {
+                args.put("preview",true).put("title",detail.optString("title").take(80)).put("body",detail.optString("body").take(500))
+                    .put("sender",detail.optString("sender")).put("avatar",detail.optString("avatar"))
+            }
+            // Only a locally authenticated device envelope can reveal a snippet.
+            val posted = notifications.show(args, detail!=null)
             p.edit().putString("lastResult", if (posted) "Accepted by Android notification manager" else "Android notifications or channel blocked")
                 .apply { if (posted) putLong("lastPostedAt", now) }.apply()
             return posted
-        } finally { notifications.close() }
+        }
     }
 }

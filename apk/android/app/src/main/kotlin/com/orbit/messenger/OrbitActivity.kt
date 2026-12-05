@@ -89,6 +89,9 @@ class OrbitActivity : FlutterFragmentActivity() {
     private var fullCallPresentation = false
     private val callHandler = Handler(Looper.getMainLooper())
     private val expireCall = Runnable { clearIncomingCall() }
+    private val callEndReceiver=object:android.content.BroadcastReceiver(){
+        override fun onReceive(context:android.content.Context,intent:Intent){if(incoming?.id==intent.getStringExtra("id"))clearIncomingCall()}
+    }
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder().addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
     }
@@ -118,6 +121,7 @@ class OrbitActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.core.content.ContextCompat.registerReceiver(this,callEndReceiver,android.content.IntentFilter("com.orbit.messenger.CALL_CLEARED"),androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         // Prepare the local renderer while Flutter builds its first frame.
         // Locked installations never load account content before unlock.
@@ -126,6 +130,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
         notifications.capture(intent)
+        handleCallIntent(intent)
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-notification-action'))",null)
         if (savedInstanceState == null) captureShare(intent)
         runCatching { OrbitReleaseFeed.schedule(this) }
@@ -149,6 +154,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(callEndReceiver)
         OrbitPush.foreground = false
         notifications.close()
         richContent.clear()
@@ -197,6 +203,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                         val canBio = vault.pinRequired && BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
                         if (vault.hasPin && !vault.pinRequired) unlock()
                         result.success(mapOf("hasPin" to vault.hasPin, "pinRequired" to vault.pinRequired, "biometrics" to canBio))
+                        handleCallIntent(intent)
                     }
                     "createPin" -> {
                         check(!vault.hasPin || unlocked && changingPin) { "Confirm your existing PIN first." }
@@ -288,13 +295,22 @@ class OrbitActivity : FlutterFragmentActivity() {
         val id = UUID.fromString(args.getString("id")).toString()
         val remaining = (args.getLong("expires") - System.currentTimeMillis()).coerceAtMost(47_000)
         if (remaining <= 0) return false
-        if (incoming?.id != id) { clearIncomingCall(); incoming = Incoming(id, args.optString("title", "Orbit caller").take(80), args.optBoolean("preview"), SystemClock.elapsedRealtime() + remaining, UUID.randomUUID().toString()) }
+        if(OrbitIncomingPush.current(this)?.let{it.optString("id")==id&&it.optBoolean("declining")}==true)return false
+        val pushState=getSharedPreferences("orbit-fcm",MODE_PRIVATE)
+        if(OrbitIncomingPush.current(this)?.optString("id")!=id&&pushState.getBoolean("enabled",false)) {
+            if(OrbitIncomingPush.stage(this,id,pushState.getString("owner","")!!,pushState.getString("binding","")!!,args.optString("title","Orbit caller"),System.currentTimeMillis()+remaining,args.optBoolean("preview"))==null)return false
+        }
+        if (incoming?.id != id) {
+            clearIncomingCall()
+            val saved=OrbitIncomingPush.current(this)?.takeIf{it.optString("id")==id}
+            incoming = Incoming(id, args.optString("title", "Orbit caller").take(80), args.optBoolean("preview"), SystemClock.elapsedRealtime() + remaining, saved?.optString("token")?:UUID.randomUUID().toString())
+        }
         val call = incoming ?: return false
         callHandler.removeCallbacks(expireCall)
         callHandler.postDelayed(expireCall, (call.expires - SystemClock.elapsedRealtime()).coerceAtLeast(1))
         if (!args.optBoolean("background")) paintIncoming(call, true)
         val title = if (unlocked && call.preview) call.name else "Orbit caller"
-        if (args.optBoolean("notify")) runCatching { notifications.incomingCall(id, title, call.token, args.optBoolean("silent"), remaining) }
+        if (args.optBoolean("notify")&&OrbitIncomingRingService.ringingId!=id) runCatching { notifications.incomingCall(id, title, call.token, args.optBoolean("silent"), remaining) }
         return true
     }
 
@@ -306,15 +322,24 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     private fun handleCallIntent(intent: Intent) {
+        if(incoming==null)OrbitIncomingPush.current(this)?.let { saved ->
+            incoming=Incoming(saved.getString("id"),saved.getString("title"),saved.optBoolean("preview"),SystemClock.elapsedRealtime()+saved.getLong("expires")-System.currentTimeMillis(),saved.getString("token"))
+            callHandler.postDelayed(expireCall,(incoming!!.expires-SystemClock.elapsedRealtime()).coerceAtLeast(1))
+        }
         val call = incoming ?: return
         val path = intent.data?.pathSegments ?: return
         if (intent.action != "com.orbit.messenger.CALL" || intent.getStringExtra("orbit-call-token") != call.token || path.size != 2 || path[0] != call.id) return
-        if (path[1] == "view") paintIncoming(call, true) else handleCallAction(call.id, path[1])
+        if (path[1] == "view"&&OrbitIncomingPush.current(this)?.optBoolean("declining")!=true) paintIncoming(call, true) else handleCallAction(call.id, if(path[1]=="view")"decline"else path[1])
     }
 
     private fun handleCallAction(id: String, action: String): Boolean {
         val call = incoming ?: return false
         if (id != call.id || call.expires <= SystemClock.elapsedRealtime() || action !in setOf("answer", "decline")) return false
+        if(action=="decline") {
+            OrbitIncomingPush.silence(this,id)
+            notifications.clear("orbit-call-$id")
+            channel?.invokeMethod("incomingCallCleared",null)
+        }
         val keyguard = getSystemService(KeyguardManager::class.java)
         if (action == "answer" && Build.VERSION.SDK_INT >= 26 && keyguard.isKeyguardLocked) {
             keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
@@ -327,9 +352,16 @@ class OrbitActivity : FlutterFragmentActivity() {
             channel?.invokeMethod("incomingCallCleared", null)
             return true
         }
+        if(action=="answer")answerOnUnlock=false
         val view = page ?: return false
-        view.evaluateJavascript("window.orbitHandleAndroidCall?.(${JSONObject.quote(id)},${JSONObject.quote(action)})", null)
-        clearIncomingCall()
+        // A cold page may still be loading its session/signaling code. Retain the
+        // intent and retry until JS accepts it; never clear a lost answer action.
+        val script="Boolean(typeof currentUser!=='undefined'&&currentUser&&window.orbitQueueAndroidCall?.(${JSONObject.quote(id)},${JSONObject.quote(action)}))"
+        view.evaluateJavascript(script) { accepted ->
+            if(incoming?.id!=id)return@evaluateJavascript
+            if(accepted=="true")clearIncomingCall()
+            else if(call.expires>SystemClock.elapsedRealtime())callHandler.postDelayed({handleCallAction(id,action)},400)
+        }
         return true
     }
 
@@ -340,6 +372,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         answerOnUnlock = false
         fullCallPresentation = false
         notifications.clear("orbit-call-" + call.id)
+        OrbitIncomingPush.end(this,call.id)
         channel?.invokeMethod("incomingCallCleared", null)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false) }
     }
@@ -524,7 +557,13 @@ class OrbitActivity : FlutterFragmentActivity() {
                             try {
                                 check(unlocked && !changingPin && !isDestroyed) { "Unlock Orbit to connect notifications." }
                                 check(task.isSuccessful) { "Google Play services could not connect. Check your connection and try again." }
-                                answer.put("value", OrbitPush.prepare(this@OrbitActivity, account, task.result, binding))
+                                val token=task.result
+                                work.execute {
+                                    runCatching{OrbitPush.prepare(this@OrbitActivity,account,token,binding)}.onSuccess { registration ->
+                                        runOnUiThread{reply.postMessage(answer.put("value",registration).toString())}
+                                    }.onFailure { failure ->runOnUiThread{reply.postMessage(answer.put("error",failure.message).toString())} }
+                                }
+                                return@addOnCompleteListener
                             } catch (error: Exception) { answer.put("error",error.message) }
                             reply.postMessage(answer.toString())
                         }
@@ -717,6 +756,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "incomingCall" -> showIncomingCall(args)
             "clearNotification" -> {
                 val tag = args.getString("tag")
+                if(tag.startsWith("orbit-call-"))OrbitIncomingPush.end(this,tag.removePrefix("orbit-call-"))
                 if (tag == "orbit-call-" + incoming?.id) clearIncomingCall() else notifications.clear(tag)
             }
             "clearNotifications" -> notifications.clearAll()

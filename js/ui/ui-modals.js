@@ -314,7 +314,7 @@ async function _bgFetchGlobalUsers() {
 
         // Update memory cache
         globalUsersArray = clean;
-        clean.forEach(u => globalUsersMap.set(u.user_id, {...u, dp_url: u.dp_url || globalUsersMap.get(u.user_id)?.dp_url}));
+        clean.forEach(u => globalUsersMap.set(u.user_id, {...u, username: u.username || globalUsersMap.get(u.user_id)?.username, dp_url: u.dp_url || globalUsersMap.get(u.user_id)?.dp_url}));
         if(typeof orbitRefreshChatPresence==='function')orbitRefreshChatPresence();
 
         // Persist to disk cache
@@ -322,6 +322,12 @@ async function _bgFetchGlobalUsers() {
 
         // Re-render
         renderGlobalUsersDOM(clean);
+        const profileOwner=currentUser?.id;
+        if(profileOwner)void orbitLoadChatProfiles(clean.map(user=>user.user_id),profileOwner).then(()=>{
+            if(currentUser?.id!==profileOwner)return;
+            clean.forEach(user=>{user.username=globalUsersMap.get(user.user_id)?.username||user.username;});
+            renderGlobalUsersDOM(clean);
+        });
 
         // Strictly count online users (is_online === true AND pinged within 120s)
         const activeOnlineCount = clean.filter(u => u.is_online === true && u.last_seen && (Date.now() - new Date(u.last_seen).getTime() < 65000)).length;
@@ -1192,7 +1198,7 @@ async function copyOrbitInvite(value, success) {
 }
 
 function copyShareAppUrl() {
-    return copyOrbitInvite(ORBIT_PUBLIC_URL, 'Orbit link copied.');
+    return copyOrbitInvite(ORBIT_DOWNLOAD_URL, 'Android download link copied.');
 }
 
 function copyInviteMessage() {

@@ -12,6 +12,16 @@ test('signed encryption hides plaintext and supports only the actual recipients'
  assert.ok(!wire.ciphertext.includes('Confidential synthetic text'));
  await assert.rejects(c.decrypt(ctx,wire.ciphertext,ra));
 });
+
+test('notification device certificates reject a substituted RSA key, binding or signing account',async()=>{
+ const device={user_id:ra.user_id,installation_id:crypto.randomUUID(),binding:crypto.randomUUID(),public_key:'synthetic-public-key'};
+ device.signature=await a.certifyNotificationKey(device);
+ assert.equal(await b.verifyNotificationKey(device,ra),true);
+ await assert.rejects(b.verifyNotificationKey({...device,public_key:'substituted'},ra));
+ await assert.rejects(b.verifyNotificationKey({...device,binding:crypto.randomUUID()},ra));
+ await assert.rejects(b.verifyNotificationKey(device,rb));
+ await assert.rejects(b.certifyNotificationKey(device));
+});
 test('sender signatures and conversation/message/revision binding reject substitution and replay',async()=>{
  await assert.rejects(b.decrypt(ctx,wire.ciphertext,{...rc,user_id:ra.user_id}));
  for(const change of [{room:'other-room'},{id:'55555555-5555-4555-8555-555555555555'},{revision:2}])await assert.rejects(b.decrypt({...ctx,...change},wire.ciphertext,ra));

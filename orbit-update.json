@@ -1,20 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.18.1",
-  "versionCode": 255,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.18.1/Orbit-Messenger-v1.18.1.apk",
-  "summary": "Notification recovery, expanded code editor and on-demand Python runtime",
+  "versionName": "1.19.0",
+  "versionCode": 256,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.19.0/Orbit-Messenger-v1.19.0.apk",
+  "summary": "Encrypted message previews, native incoming calls, visible usernames and Android sharing",
   "changes": [
-    "Web Python files load only on Run, with integrity checks, progress and offline reuse; APK files remain bundled",
-    "Fixed a native path that discarded valid pushes after a WebView heartbeat",
-    "Temporary Firebase registration failures retry with bounded backoff",
-    "Notification diagnostics show permissions, channel, registration and background restrictions",
-    "Full-screen call access is separate from message notifications; already-allowed access does not reopen settings",
-    "Earlier local renderer preparation and deferred keystore/highlighter work reduce startup work",
-    "Expanded Notes code workspace with line numbers and jump-to-line",
-    "Run bundled Python with input/output, Stop and syntax/runtime error-line navigation",
-    "Validated HTML preview keeps scripts and network access disabled",
-    "Invite friends using the permanent Android download page; Android controls special permissions and vendor battery restrictions"
+    "Device-encrypted background notification previews with authenticated sender, message and media labels",
+    "Lightweight native incoming-call screen, bounded ringing service, answer and closed-app decline actions",
+    "Call cancellation invalidates stale ringing alerts and persisted actions",
+    "Expired push events no longer remove valid Android registrations; browser and Android sends run concurrently",
+    "Reserved @username shown under profile names on Home, chats and Global",
+    "Share app and Copy link send the permanent Android download page",
+    "Both Android users should update and unlock chat security once to register certified notification keys; Android permissions still apply"
   ],
-  "sha256": "973c32caa0d84c3dd86a37d91317ecec1375b636c75fdc3a8b0e50ec2b7f7755"
+  "sha256": "58ab17186e7d448bef59e7714362e65c7cca8e97cafa96394b436a0c7e301d35"
 }

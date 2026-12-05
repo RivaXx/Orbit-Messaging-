@@ -153,6 +153,10 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
 
         const titleEl = document.getElementById('chat-target-name');
         if (titleEl) titleEl.innerText = roomTitle || 'Chat';
+        let handleEl=document.getElementById('chat-target-handle');
+        if(!handleEl&&titleEl){handleEl=document.createElement('div');handleEl.id='chat-target-handle';handleEl.className='orbit-user-handle';titleEl.after(handleEl);}
+        const paintHandle=()=>{if(!handleEl||currentRoom!==roomId)return;const handle=(isSelf?userProfile:globalUsersMap.get(activeChatPeerId))?.username;handleEl.textContent=handle?'@'+String(handle).replace(/^@/,''):'';handleEl.hidden=!handle;};
+        paintHandle();
         const statusEl = document.getElementById('chat-target-status');
         if (statusEl) {
             statusEl.innerHTML = isSelf
@@ -172,8 +176,9 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
                 const peer = activeChatPeerId, owner = currentUser.id;
                 const sources = [globalUsersMap.get(peer)?.dp_url, avatarUrl];
                 orbitPaintAvatar(av, roomTitle, sources, !!roomMeta && !roomMeta.is_direct);
-                if (peer && !sources.some(Boolean)) {
+                if (peer && (!sources.some(Boolean)||!globalUsersMap.get(peer)?.username)) {
                     void orbitLoadChatProfiles([peer], owner).then(() => {
+                        paintHandle();
                         const photo = globalUsersMap.get(peer)?.dp_url;
                         if (photo && currentUser?.id === owner && currentRoom === roomId && activeChatPeerId === peer) {
                             orbitPaintAvatar(av, roomTitle, [photo]);

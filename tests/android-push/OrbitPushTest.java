@@ -34,6 +34,31 @@ public class OrbitPushTest extends Instrumentation {
   JSONObject config=(JSONObject)prepare.invoke(state,context,account,"synthetic-token-12345678901234567890",binding);
   activate.invoke(state,context,config.put("muted",new JSONArray().put("muted-room")));
   Map<String,String> data=new HashMap<>();data.put("account",account);data.put("binding",binding);data.put("kind","message");data.put("tag","orbit-message-"+UUID.randomUUID());data.put("room","fcm-test-room");data.put("expires",String.valueOf(System.currentTimeMillis()+60000));data.put("body","PRIVATE_TEST_TEXT");
+  if("call-screen".equals(arguments.getString("mode"))){
+   // This account is synthetic and has no web login. Keep the chat page behind
+   // the PIN gate, so the fixture's intentional unauthenticated web bootstrap
+   // cannot sign out/clear its independently prepared native FCM registration.
+   Class<?> vaultType=loader.loadClass("com.orbit.messenger.DeviceVault");var ctor=vaultType.getDeclaredConstructor(Context.class);ctor.setAccessible(true);Object vault=ctor.newInstance(context);Method setPin=vaultType.getMethod("setPin",String.class);setPin.setAccessible(true);setPin.invoke(vault,"4836");
+   activate.invoke(state,context,config.put("previews",true));String id=UUID.randomUUID().toString();data.put("kind","call");data.put("tag","orbit-call-"+id);data.put("caller","Alex");data.put("expires",String.valueOf(System.currentTimeMillis()+45000));
+   getUiAutomation().executeShellCommand("input keyevent 223").close();SystemClock.sleep(500);
+   long started=SystemClock.elapsedRealtime();
+   require((Boolean)receive.invoke(state,context,data),"Sleeping-screen call rejected");
+   Notification notice=null;for(int i=0;i<60&&notice==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174)notice=row.getNotification();}
+   require(notice!=null&&notice.fullScreenIntent!=null,"Granted full-screen access produced no full-screen intent");
+   boolean shown=false;for(int i=0;i<80&&!shown;i++){SystemClock.sleep(250);shown=screenText(getUiAutomation().getRootInActiveWindow()).contains("Answer Orbit call");}
+   if(!shown){
+    System.out.println("Call screen tree: "+screenText(getUiAutomation().getRootInActiveWindow()));
+    System.out.println("Push state: "+context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getBoolean("enabled",false));
+    var bitmap=getUiAutomation().takeScreenshot();if(bitmap!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-call-screen.png"))){bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
+   }
+   require(shown,"Cold-start full-screen native call UI did not appear");
+   System.out.println("Native incoming screen after push (ms): "+(SystemClock.elapsedRealtime()-started));
+   var successImage=getUiAutomation().takeScreenshot();if(successImage!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-native-call-screen.png"))){successImage.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
+   data.put("kind","call_stop");receive.invoke(state,context,data);
+   boolean closed=false;for(int i=0;i<30&&!closed;i++){SystemClock.sleep(100);closed=!screenText(getUiAutomation().getRootInActiveWindow()).contains("Answer Orbit call");}
+   require(closed,"Cancelled call screen remains visible");disable.invoke(state,context);
+   result.putString("stream","PASS FCM full-screen: sleeping screen, cold Activity launch, native answer/decline UI and immediate remote cancellation.\n");finish(Activity.RESULT_OK,result);return;
+  }
   data.put("account",other);require(!(Boolean)receive.invoke(state,context,data),"Other account accepted");data.put("account",account);
   data.put("binding",UUID.randomUUID().toString());require(!(Boolean)receive.invoke(state,context,data),"Old binding accepted");data.put("binding",binding);
   data.put("expires","1");require(!(Boolean)receive.invoke(state,context,data),"Expired push accepted");data.put("expires",String.valueOf(System.currentTimeMillis()+60000));
@@ -43,11 +68,38 @@ public class OrbitPushTest extends Instrumentation {
   require((Boolean)receive.invoke(state,context,data),"Duplicate was not acknowledged");SystemClock.sleep(200);for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))require(post==row.getPostTime(),"Duplicate alerted twice");
   push.getMethod("setForeground",boolean.class).invoke(state,true);push.getMethod("setWebHeartbeat",long.class).invoke(state,SystemClock.elapsedRealtime());data.put("tag","orbit-message-"+UUID.randomUUID());require((Boolean)receive.invoke(state,context,data),"Stale foreground heartbeat dropped an undelivered push");push.getMethod("setForeground",boolean.class).invoke(state,false);
   JSONObject health=(JSONObject)push.getMethod("diagnostics",Context.class).invoke(state,context);require(health.getLong("lastReceivedAt")>0&&health.getBoolean("notifications"),"Notification diagnostics missing receiver state");
+  activate.invoke(state,context,config.put("previews",true));
+  String messageId=UUID.randomUUID().toString();data.put("tag","orbit-message-"+messageId);
+  data.put("preview",preview(config,messageId,"fcm-test-room","Alex","PRIVATE_ENCRYPTED_PREVIEW"));
+  require((Boolean)receive.invoke(state,context,data),"Encrypted preview push rejected");SystemClock.sleep(100);
+  Notification detail=null;for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))detail=row.getNotification();
+  require(detail!=null&&detail.extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Device could not decrypt its background preview");
+  data.put("tag","orbit-message-"+UUID.randomUUID());require((Boolean)receive.invoke(state,context,data),"Tampered context fallback failed");SystemClock.sleep(100);
+  for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))require(!row.getNotification().extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Wrong message context revealed preview");
+  data.remove("preview");String callId=UUID.randomUUID().toString();data.put("tag","orbit-call-"+callId);data.put("kind","call");data.put("caller","Alex");
+  require((Boolean)receive.invoke(state,context,data),"Headless incoming call rejected");
+  Notification call=null;for(int i=0;i<40&&call==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174||("orbit-call-"+callId).equals(row.getTag()))call=row.getNotification();}
+  require(call!=null&&Notification.CATEGORY_CALL.equals(call.category),"Headless receiver did not post a call notification");
+  require(call.actions!=null&&call.actions.length>=2,"Native answer/decline actions missing");
+  Class<?> handoff=loader.loadClass("com.orbit.messenger.OrbitIncomingPush");Field h=handoff.getDeclaredField("INSTANCE");h.setAccessible(true);Method current=handoff.getMethod("current",Context.class);current.setAccessible(true);
+  JSONObject saved=(JSONObject)current.invoke(h.get(null),context);require(saved!=null&&saved.getString("id").equals(callId),"Cold-start call handoff was not persisted");
+  data.put("kind","call_stop");require((Boolean)receive.invoke(state,context,data),"Call cancellation rejected");SystemClock.sleep(200);
+  require(current.invoke(h.get(null),context)==null,"Ended call remains actionable");
+  data.put("kind","call");require(!(Boolean)receive.invoke(state,context,data),"Out-of-order ringing resurrected an ended call");
+  String declinedId=UUID.randomUUID().toString();data.put("tag","orbit-call-"+declinedId);data.put("expires",String.valueOf(System.currentTimeMillis()+45000));
+  require((Boolean)receive.invoke(state,context,data),"Second call rejected");Notification second=null;
+  for(int i=0;i<50&&second==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174)second=row.getNotification();}
+  require(second!=null,"Second call notification missing");PendingIntent decline=null;
+  for(var action:second.actions)if(action.title.toString().toLowerCase(Locale.ROOT).contains("decline"))decline=action.actionIntent;
+  require(decline!=null,"Native decline action missing");decline.send();boolean declined=false;
+  for(int i=0;i<30&&!declined;i++){SystemClock.sleep(100);declined=current.invoke(h.get(null),context)==null;}
+  require(declined,"Closed-app decline did not clear the ringing handoff");
+  data.put("kind","message");data.put("tag","orbit-message-"+UUID.randomUUID());
   disable.invoke(state,context);require(!(Boolean)receive.invoke(state,context,data),"Signed-out installation accepted push");
   String stale=(String)begin.invoke(state,context,account);begin.invoke(state,context,other);
   try{prepare.invoke(state,context,account,"synthetic-token-12345678901234567890",stale);throw new AssertionError("Old account registration overwrote new account");}catch(InvocationTargetException expected){require(expected.getCause() instanceof IllegalStateException,"Unexpected registration error");}
   disable.invoke(state,context);
-  if("local".equals(arguments.getString("mode"))){result.putString("stream","PASS FCM local: native message posting, stale foreground heartbeat, diagnostics, deduplication, account binding, expiry, mute and logout guards.\n");finish(Activity.RESULT_OK,result);return;}
+  if("local".equals(arguments.getString("mode"))){result.putString("stream","PASS FCM local: device-encrypted preview, tampered-context rejection, headless call/answer/decline, persistent call handoff, cancellation and out-of-order rejection; stale heartbeat, deduplication, account binding, expiry, mute and logout guards.\n");finish(Activity.RESULT_OK,result);return;}
   // Get a real Google token only for this disposable emulator, never a user device.
   Class<?> firebase=loader.loadClass("com.google.firebase.messaging.FirebaseMessaging"),taskType=loader.loadClass("com.google.android.gms.tasks.Task");
   Object client=firebase.getMethod("getInstance").invoke(null),task=firebase.getMethod("getToken").invoke(client);
@@ -63,4 +115,18 @@ public class OrbitPushTest extends Instrumentation {
   try(FileOutputStream out=new FileOutputStream(fixtureFile)){out.write(fixture.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}
   result.putString("stream","PASS FCM preparation: account/nonce/expiry/mute/logout guards, duplicate suppression and account-switch race; real emulator token saved privately for killed-process delivery test.\n");finish(Activity.RESULT_OK,result);
  }catch(Throwable error){result.putString("stream",android.util.Log.getStackTraceString(error));finish(Activity.RESULT_CANCELED,result);}}
+ private String preview(JSONObject config,String message,String room,String title,String body)throws Exception{
+  byte[] secret=new byte[32],iv=new byte[12];new java.security.SecureRandom().nextBytes(secret);new java.security.SecureRandom().nextBytes(iv);
+  var pub=java.security.KeyFactory.getInstance("RSA").generatePublic(new java.security.spec.X509EncodedKeySpec(android.util.Base64.decode(config.getString("previewPublicKey"),0)));
+  var rsa=javax.crypto.Cipher.getInstance("RSA/ECB/OAEPPadding");rsa.init(javax.crypto.Cipher.ENCRYPT_MODE,pub,new javax.crypto.spec.OAEPParameterSpec("SHA-256","MGF1",java.security.spec.MGF1ParameterSpec.SHA256,javax.crypto.spec.PSource.PSpecified.DEFAULT));
+  var aes=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");aes.init(javax.crypto.Cipher.ENCRYPT_MODE,new javax.crypto.spec.SecretKeySpec(secret,"AES"),new javax.crypto.spec.GCMParameterSpec(128,iv));
+  aes.updateAAD(("orbit-notification-v1|"+message+"|"+room+"|"+config.getString("account")+"|"+config.getString("installation")+"|"+config.getString("binding")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  return new JSONObject().put("v",1).put("u",config.getString("account")).put("i",config.getString("installation")).put("b",config.getString("binding"))
+   .put("k",android.util.Base64.encodeToString(rsa.doFinal(secret),2)).put("n",android.util.Base64.encodeToString(iv,2))
+   .put("c",android.util.Base64.encodeToString(aes.doFinal(new JSONObject().put("title",title).put("body",body).put("sender","sender").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)),2)).toString();
+ }
+ private String screenText(android.view.accessibility.AccessibilityNodeInfo node){
+  if(node==null)return "";StringBuilder text=new StringBuilder();if(node.getText()!=null)text.append(node.getText());if(node.getContentDescription()!=null)text.append(node.getContentDescription());
+  for(int i=0;i<node.getChildCount();i++)text.append(screenText(node.getChild(i)));return text.toString();
+ }
 }

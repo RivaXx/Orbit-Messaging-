@@ -106,6 +106,12 @@
   const encrypted=await call('encrypt',context(row),content,recipientRecords);checkOwner(id);
   const wire={id:row.id,room:row.room,sender_id:id,username:row.username||'Orbit user',created_at:row.created_at||new Date().toISOString(),type:'encrypted',text:encrypted.ciphertext,attachments:refs,
    reply_to:null,metadata:{},e2ee_expires:content.type==='location',e2ee_version:VERSION,e2ee_revision:row.e2ee_revision||1,e2ee_sender_fingerprint:encrypted.fingerprint,e2ee_recipients:encrypted.recipients};
+  if(!row.e2ee_revision||row.e2ee_revision===1)try{
+   const devices=await result(rawRpc('orbit_notification_preview_keys',{chat_room:row.room}));checkOwner(id);
+   const verified=[];for(const device of devices||[])try{if(await call('verifyNotificationKey',device,await keyFor(device.user_id)))verified.push(device);}catch(_){/* Substituted notification keys never receive a snippet. */}
+   const {sealNotificationPreviews}=await import('./notification-preview.mjs');
+   wire.notification_previews=await sealNotificationPreviews({row:wire,content,devices:verified,title:row.username,avatar:typeof userProfile!=='undefined'?userProfile?.dp_url:''});checkOwner(id);
+  }catch(failure){if(id!==uid())throw failure;/* Older/revoked devices keep generic notifications. */}
   rememberWire(wire);return wire;
  }
  async function decode(row){
@@ -545,6 +551,7 @@
   blobs.delete(account+':'+ref.digest);const next=await materialize(message);const attachment=next.attachments.find(a=>a.digest===ref.digest);return attachment?.url||null;
  }
  window.OrbitCrypto={renewMediaUrl,install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
+ window.OrbitCrypto.certifyNotificationKey=async device=>{await mustUnlock();return call('certifyNotificationKey',device);};
  install(typeof getSupabase==='function'?getSupabase():null);
  document.addEventListener('DOMContentLoaded',setupUI);
  window.addEventListener('pagehide',reset);

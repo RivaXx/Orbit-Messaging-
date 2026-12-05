@@ -2,11 +2,12 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function fixture(kind='call',options={}){
  const now=new Date().toISOString(),id='11111111-1111-4111-8111-111111111111',event={id,kind,source_id:kind==='note'?'19':id,user_id:'callee',version:now},sent=[],writes=[];let handler,attempts=0,transient=false,allow=true;
  const rows={orbit_calls:{id,room:'room',caller_id:'caller',callee_id:'callee',caller_name:'Alex',state:'ringing',created_at:now},messages:{id,room:'room',sender_id:'caller',username:'Alex',type:'text',created_at:now},orbit_notification_deliveries:[],secure_notes:{id:'19',user_id:'callee',title:'Secret note',reminder_at:now},orbit_push_subscriptions:[{endpoint:'https://fcm.googleapis.com/test',subscription:{endpoint:'https://fcm.googleapis.com/test'},previews:true,muted_rooms:[]}]};
- const db={rpc:async(name)=>({data:name==='orbit_claim_notification'?[event]:name==='orbit_push_call_recipient'?(allow?[{user_id:'callee'}]:[]):name==='orbit_pair_blocked'?false:[{user_id:'callee'}]}),from(table){const q={select(){return q;},eq(){return q;},in(){return q;},single:async()=>({data:rows[table]}),maybeSingle:async()=>({data:rows[table]}),upsert(patch){writes.push({table,patch});return q;},update(patch){writes.push({table,patch});return q;},delete(){return q;},then(resolve){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve);}};return q;}};
+ const db={rpc:async(name)=>({data:name==='orbit_claim_notification'?[event]:name==='orbit_push_call_recipient'?(allow?[{user_id:'callee'}]:[]):name==='orbit_pair_blocked'?false:[{user_id:'callee'}]}),from(table){const q={select(){return q;},eq(){return q;},in(){return q;},single:async()=>({data:rows[table]}),maybeSingle:async()=>({data:rows[table]}),upsert(patch){writes.push({table,patch});return q;},update(patch){writes.push({table,patch});return q;},delete(){writes.push({table,deleted:true,patch:{}});return q;},then(resolve){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve);}};return q;}};
  let src=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/orbit-message-push/index.ts'),'utf8').replace(/^import .*;\r?\n/gm,'');src=stripTypeScriptTypes(src,{mode:'transform'});
- const c=vm.createContext({console,Date,JSON,URL,Request,Response,URLSearchParams,TextEncoder,Uint8Array,AbortSignal,atob,btoa,crypto:require('node:crypto').webcrypto,fetch:options.fetch,setTimeout:fn=>{fn();return 1;},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':options.env?.[key]??'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
+ const c=vm.createContext({console,Date,JSON,URL,Request,Response,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortSignal,atob,btoa,crypto:require('node:crypto').webcrypto,fetch:options.fetch,setTimeout:fn=>{fn();return 1;},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':options.env?.[key]??'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
  const request=(body,secret='secret')=>handler(new Request('https://edge.example',{method:'POST',headers:{'x-orbit-webhook-secret':secret,'Content-Type':'application/json'},body:JSON.stringify(body)}));
- return {request,event,id,rows,sent,writes,setTransient:v=>transient=v,setAllowed:v=>allow=v};
+ const callAction=body=>handler(new Request('https://edge.example',{method:'POST',headers:{'x-orbit-call-action':'decline','Content-Type':'application/json'},body:JSON.stringify(body)}));
+ return {request,callAction,event,id,rows,sent,writes,setTransient:v=>transient=v,setAllowed:v=>allow=v};
 }
 test('push endpoint rejects untrusted requests and authorizes calls independently of read receipts',async()=>{
  const f=fixture();assert.equal((await f.request({eventId:f.id},'wrong')).status,401);assert.equal((await f.request({table:'messages'})).status,400);const response=await f.request({eventId:f.id});assert.equal(response.status,200);assert.equal(f.sent[0].body.isCall,true);assert.equal(f.sent[0].body.callId,f.id);assert.equal(f.sent[0].options.urgency,'high');assert.equal(f.sent[0].options.topic.length,32);
@@ -67,4 +68,38 @@ test('native push respects mute and revokes only a confirmed unregistered token;
 test('native transport works independently of VAPID configuration and activity routes to inbox',async()=>{
  const f=await androidFixture('activity');f.rows.orbit_push_subscriptions=[];f.rows.orbit_activity={id:f.id,user_id:'callee',kind:'alert',body:'Personal information',created_at:new Date().toISOString(),target:{}};
  await f.request({eventId:f.id});const payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);assert.equal(payload.message.data.kind,'activity');assert.ok(!JSON.stringify(payload).includes('Personal information'));
+});
+
+test('only the matching registered device receives its opaque preview; browser endpoints receive none',async()=>{
+ const f=await androidFixture(),device=f.rows.orbit_android_push_devices[0];device.previews=true;
+ const box={v:1,u:device.user_id,i:device.installation_id,b:device.binding,k:'wrapped',n:'nonce',c:'ciphertext'};
+ f.rows.messages.notification_previews=[{...box,i:'another-device'},box];
+ await f.request({eventId:f.id});
+ const payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);
+ assert.deepEqual(JSON.parse(payload.message.data.preview),box);
+ assert.equal(f.sent[0].body.devicePreviews,undefined);
+ device.previews=false;f.calls.length=0;f.rows.orbit_notification_deliveries=[];
+ await f.request({eventId:f.id});
+ assert.equal(JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body).message.data.preview,undefined);
+});
+
+test('obsolete events never send an Android push or revoke a valid installation',async()=>{
+ const f=await androidFixture();f.event.expires_at=new Date(Date.now()-1000).toISOString();
+ await f.request({eventId:f.id});
+ assert.equal(f.calls.filter(c=>c.url.includes('fcm.googleapis')).length,0);
+ assert.ok(f.writes.some(w=>w.table==='orbit_notification_outbox'&&w.patch.sent_at));
+ assert.ok(!f.writes.some(w=>w.table==='orbit_android_push_devices'));
+});
+
+test('closed-app decline capability is call/callee/expiry bound and can only decline a ringing call',async()=>{
+ const f=fixture('call'),account='22222222-2222-4222-8222-222222222222',expires=Date.now()+45000;
+ f.rows.orbit_calls.callee_id=account;
+ const proof=(id=f.id,who=account,time=expires)=>require('node:crypto').createHmac('sha256','secret').update(JSON.stringify(['orbit-call-decline-v1',id,who,time])).digest('base64url');
+ const body={id:f.id,account,expires,proof:proof()};
+ assert.equal((await f.callAction({...body,proof:'x'.repeat(43)})).status,401);assert.equal(f.writes.length,0);
+ assert.equal((await f.callAction({...body,account:'33333333-3333-4333-8333-333333333333'})).status,401);
+ assert.equal((await f.callAction({...body,expires:Date.now()-1})).status,401);
+ const response=await f.callAction(body);assert.equal(response.status,200);assert.equal((await response.json()).accepted,true);
+ assert.ok(f.writes.some(w=>w.table==='orbit_calls'&&w.patch.state==='declined'));
+ const before=f.writes.length;f.rows.orbit_calls.state='connected';await f.callAction(body);assert.equal(f.writes.length,before,'A late decline must not terminate an answered call');
 });

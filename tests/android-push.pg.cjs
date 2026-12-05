@@ -11,8 +11,25 @@ test('Android installations protect tokens, require device proof, rebind account
   `);
   await db.query('insert into auth.users values($1),($2)',[a,b]);
   await db.exec(fs.readFileSync('supabase/migrations/202612010003_android_push.sql','utf8'));
+  await db.exec(`create table public.messages(id uuid primary key, text text);
+   create function public.orbit_encryption_members_for(room text, viewer uuid) returns uuid[] language plpgsql as $$begin
+    if viewer is null or room<>'allowed' then raise exception 'Conversation unavailable' using errcode='42501';end if;
+    return array[viewer];end $$;`);
+  await db.exec(fs.readFileSync('supabase/migrations/202612040001_notification_previews.sql','utf8'));
   await db.exec('set role anon');await assert.rejects(register(),e=>e.code==='42501');
   await db.exec('set role authenticated');await login(a);await register();
+  const publicKey='A'.repeat(392);
+  await assert.rejects(db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,proof,binding,'invalid']),e=>e.code==='22023');
+  assert.equal((await db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,proof,binding,publicKey])).rows[0].orbit_configure_android_preview,true);
+  assert.equal((await db.query("select * from orbit_notification_preview_keys('allowed')")).rows.length,1);
+  await assert.rejects(db.query("select * from orbit_notification_preview_keys('unrelated')"),e=>e.code==='42501');
+  assert.equal((await db.query('select orbit_configure_android_preview($1,$2,$3,1,$4,true,$4)',[installation,crypto.randomUUID(),binding,publicKey])).rows[0].orbit_configure_android_preview,false);
+  await db.exec('reset role');
+  await assert.rejects(db.query("insert into messages values($1,'x',$2)",[crypto.randomUUID(),JSON.stringify([{v:1,u:a,i:installation,b:binding,k:null,n:'a'.repeat(16),c:'a'.repeat(24)}])]),e=>/Invalid encrypted/.test(e.message));
+  const box={v:1,u:a,i:installation,b:binding,k:'a'.repeat(344),n:'a'.repeat(16),c:'a'.repeat(24)};
+  const mid=crypto.randomUUID();await db.query('insert into messages values($1,$2,$3)',[mid,'ciphertext',JSON.stringify([box])]);
+  await assert.rejects(db.query("update messages set notification_previews='[]' where id=$1",[mid]),e=>/immutable/.test(e.message));
+  await db.exec('set role authenticated');
   await assert.rejects(db.query('select token from orbit_android_push_devices'),e=>e.code==='42501');
   await assert.rejects(register(installation,crypto.randomUUID()),e=>e.code==='42501');
   await assert.rejects(register(crypto.randomUUID(),proof,binding,'bad'),e=>e.code==='22023');
