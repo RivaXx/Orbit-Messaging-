@@ -12,5 +12,5 @@
     "Common Tkinter controls, callbacks, timers and Canvas drawing; unsupported desktop APIs report clear errors",
     "Install over the existing app and open it once; web senders should reload Orbit"
   ],
-  "sha256": "2ffcdb183a6cee8824c7be50d6a27be0c38792a492ffc634b5aed457a51b36d4"
+  "sha256": "b87d62edeb16e0178d82d303fa5884bc87a3dcd4113a464567fc33c5f7f52b0d"
 }

@@ -86,6 +86,8 @@ public class OrbitPushTest extends Instrumentation {
    require(photo,"Downloaded sender photo did not replace notification initial");
    Class<?> cacheType=loader.loadClass("com.orbit.messenger.OrbitNotificationAvatars");var constructor=cacheType.getDeclaredConstructor(Context.class);constructor.setAccessible(true);Object cache=constructor.newInstance(context);Method cached=cacheType.getMethod("cached",String.class,String.class);cached.setAccessible(true);
    require(cached.invoke(cache,account,data.get("avatar"))!=null,"Avatar was lost when cache instance was recreated");require(cached.invoke(cache,other,data.get("avatar"))==null,"Avatar cache crossed accounts");
+   for(int i=0;i<40;i++)require(cached.invoke(cache,account,data.get("avatar")+"?rotated="+i)!=null,"Stable avatar path lost its disk cache");
+   Field entries=cacheType.getDeclaredField("cache");entries.setAccessible(true);require(((Map<?,?>)entries.get(cache)).size()<=32,"Rotating photo links bypassed the memory-cache bound");
    var close=cacheType.getMethod("close");close.setAccessible(true);close.invoke(cache);disable.invoke(state,context);
    result.putString("stream","PASS FCM avatar: actual HTTPS download replaces MessagingStyle sender icon; cold cache reuse and account isolation.\n");finish(Activity.RESULT_OK,result);return;
   }

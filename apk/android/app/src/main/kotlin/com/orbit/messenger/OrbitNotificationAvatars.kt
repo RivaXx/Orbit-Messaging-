@@ -46,7 +46,7 @@ internal class OrbitNotificationAvatars(private val context:Context) {
             Entry(image,System.currentTimeMillis())
         }.getOrNull()?:return null
         if(System.currentTimeMillis()-entry.at>900000)return null
-        cache[key]=entry;return entry.bitmap
+        cache[key]=entry;while(cache.size>32)cache.remove(cache.keys.first());return entry.bitmap
     }
     @Synchronized fun request(account:String,url:String,ready:(Bitmap)->Unit){
         if(!allowed(url))return
