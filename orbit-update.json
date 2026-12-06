@@ -1,17 +1,15 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.21.0",
-  "versionCode": 259,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.21.0/Orbit-Messenger-v1.21.0.apk",
-  "summary": "My Debts in Notes, full-screen code output, modern chat profiles and visible logo shimmer",
+  "versionName": "1.21.1",
+  "versionCode": 260,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.21.1/Orbit-Messenger-v1.21.1.apk",
+  "summary": "Early debt payoff, settled strike-through and reliable repayment feedback",
   "changes": [
-    "My Debts: repayments, exact balances, due dates, Calendar and Insights backed by Notes sync",
-    "Tap a chat name to open the correct full public profile, with signed-avatar fallback",
-    "Original Orbit logo now has a visible slow shimmer above its image layer",
-    "Run HTML and Python full screen or in a separate browser result with no editor chrome",
-    "Android HTML output runs in an isolated process with native Back and visible error lines",
-    "More tested Tkinter controls: Menu, Notebook, Progressbar and PNG images; full desktop extensions remain unavailable",
-    "Reduced startup work for cached chats, clock UI and weather; install over the existing app and open it once"
+    "My Debts: pay off the exact remaining balance early, with confirmation",
+    "Settled debts show ₹0 and a struck-through name; repayment history is retained",
+    "Undo a payment to restore the balance and due reminder",
+    "Prevent duplicate payment submissions and show readable save errors",
+    "Matching Notes changes on the website and Android APK"
   ],
-  "sha256": "858c6f5aad7c0a33600088997a9c46a9f5b4a3b61cc4a01a5b133c3e63f1d53e"
+  "sha256": "4eb41ac1f61e27a87332b259c72c203c0ae83d08f2ad2c1590d5304763ffab9f"
 }
