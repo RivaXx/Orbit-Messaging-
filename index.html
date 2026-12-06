@@ -265,8 +265,8 @@
                 <button class="btn-reset" onclick="closeLiveCameraModal()" style="font-size:18px; color:var(--text-muted);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div style="position:relative; width:100%; border-radius:18px; overflow:hidden; background:#000; aspect-ratio:4/3; margin-bottom:14px; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center;">
-                <video id="live-camera-video" autoplay playsinline muted style="width:100%; height:100%; object-fit:cover;"></video>
+            <div id="live-camera-frame" style="position:relative; width:100%; border-radius:18px; overflow:hidden; background:#000; aspect-ratio:4/3; margin-bottom:14px; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center;">
+                <video id="live-camera-video" autoplay playsinline muted style="width:100%; height:100%; object-fit:contain;"></video>
                 <canvas id="live-camera-canvas" style="display:none;"></canvas>
             </div>
 
@@ -274,7 +274,7 @@
                 <button type="button" id="camera-torch-btn" class="glass-icon-btn touch-fix" onclick="toggleCameraTorch()" title="Torch / Flash" style="width:44px; height:44px;">
                     <i class="fa-solid fa-bolt"></i>
                 </button>
-                <button type="button" class="btn-reset touch-fix camera-snap-btn" onclick="snapCameraToPreview()" title="Take and send photo" style="width:64px; height:64px; border-radius:50%; background:var(--accent-gradient); color:#08080A; font-size:24px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 20px rgba(255, 215, 0, 0.45); cursor:pointer;">
+                <button type="button" class="btn-reset touch-fix camera-snap-btn" disabled onclick="snapCameraToPreview()" title="Take and send photo" style="width:64px; height:64px; border-radius:50%; background:var(--accent-gradient); color:#08080A; font-size:24px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 20px rgba(255, 215, 0, 0.45); cursor:pointer;">
                     <i class="fa-solid fa-camera"></i>
                 </button>
                 <button type="button" class="glass-icon-btn touch-fix" onclick="flipLiveCamera()" title="Flip Camera (Front/Back)" style="width:44px; height:44px;">
@@ -315,7 +315,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.21.1</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.22.0</div>
                 </div>
             </div>
 
@@ -2678,7 +2678,7 @@
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-lightbox.js?v=orbit-1.10.0"></script>
     <script defer src="js/media-source.js?v=orbit-1.6.0"></script>
-    <script defer src="js/actions/media-preview.js?v=orbit-1.7.2"></script>
+    <script defer src="js/actions/media-preview.js?v=finance-261"></script>
     <script defer src="js/actions/file-viewer.js?v=messaging-253"></script>
     <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
     <script defer src="js/notification-content.js?v=orbit-1.11.0"></script>
@@ -2796,14 +2796,18 @@
 <script defer src="js/orbit-note-media-ui.js?v=notes-studio-250"></script>
 <script defer src="js/orbit-activity.js?v=firebase-240"></script>
 <script defer src="js/orbit-note-sharing.js?v=notes-fullscreen-220"></script>
-<script defer src="js/orbit-code-runner.js?v=power-259"></script>
+<script defer src="js/orbit-code-runner.js?v=finance-261"></script>
 <script defer src="js/orbit-note-code.js"></script>
-<script defer src="js/orbit-notes.js?v=power-259"></script>
+<script defer src="js/orbit-notes.js?v=finance-261"></script>
 <link rel="stylesheet" href="chat-data.css?v=orbit-1.6.0">
 <script defer src="js/share-inbox.js"></script>
 <script defer src="js/chat-data.js?v=orbit-1.7.2"></script>
 <link rel="stylesheet" href="power-update.css?v=debt-260">
 <script defer src="js/orbit-profile.js?v=power-259"></script>
-<script defer src="js/orbit-debts.js?v=debt-260"></script>
+<script defer src="js/orbit-debts.js?v=finance-261"></script>
+<link rel="stylesheet" href="finance-update.css?v=finance-261">
+<script defer src="js/finance-ui.js?v=finance-261"></script>
+<script defer src="js/finance-python.js?v=finance-261"></script>
+<script defer src="js/orbit-expenses.js?v=finance-261"></script>
 </body>
 </html>

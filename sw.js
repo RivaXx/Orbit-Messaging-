@@ -1,9 +1,17 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-260';
+const CACHE_NAME = 'orbit-runtime-261';
 const PRECACHE_URLS = [
+    "./finance-update.css?v=finance-261",
+    "./js/finance-ui.js?v=finance-261",
+    "./js/finance-python.js?v=finance-261",
+    "./js/finance-export.mjs?v=finance-261",
+    "./js/orbit-expenses.js?v=finance-261",
+    "./js/expenses-core.mjs?v=finance-261",
+    "./js/debts-core.mjs?v=finance-261",
+    "./assets/finance/expenses.py?v=finance-261",
     "./js/notification-preview.mjs?v=previews-257",
-    "./js/orbit-code-runner.js?v=power-259",
+    "./js/orbit-code-runner.js?v=finance-261",
     "./assets/vendor/htmlhint.min.js",
     "./assets/vendor/highlight.min.js",
     "./assets/vendor/highlight-vbscript.min.js",
@@ -173,12 +181,12 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=power-259",
+    "./js/orbit-notes.js?v=finance-261",
     "./",
     "./index.html",
     "./power-update.css?v=debt-260",
     "./js/orbit-profile.js?v=power-259",
-    "./js/orbit-debts.js?v=debt-260",
+    "./js/orbit-debts.js?v=finance-261",
     "./js/debts-core.mjs?v=debt-260",
     "./intro.css?v=orbit-1.6.0",
     "./js/orbit-introduction.js?v=orbit-1.6.0",
@@ -202,7 +210,7 @@ const PRECACHE_URLS = [
     "./js/rooms.js?v=power-259",
     "./js/chat-actions.js?v=orbit-1.6.0",
     "./js/actions/media-lightbox.js?v=orbit-1.10.0",
-    "./js/actions/media-preview.js?v=orbit-1.7.2",
+    "./js/actions/media-preview.js?v=finance-261",
     "./js/actions/file-viewer.js?v=messaging-253",
     "./js/actions/voice-recorder.js?v=orbit-1.6.0",
     "./js/actions/chat-extras.js?v=firebase-240",
@@ -278,7 +286,7 @@ self.addEventListener('fetch', event => {
     const entryPath=new URL('./',self.registration?.scope||self.location.origin+'/').pathname;
     const appEntry=navigation&&(url.pathname===entryPath||url.pathname===entryPath+'index.html');
     const staticArt = local && /^assets\/(brand|emoji|picker|weather)\/[^/]+\.(png|webp|gif|svg)$/i.test(url.pathname.slice(entryPath.length));
-    const shellAsset = local && (/\.(m?js|css|json|svg|ttf|woff2?)$/i.test(url.pathname) || staticArt);
+    const shellAsset = local && (/\.(m?js|css|json|svg|ttf|woff2?)$/i.test(url.pathname) || staticArt || url.pathname === entryPath + 'assets/finance/expenses.py');
     const library = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname);
     if (!navigation && !shellAsset && !library) return;
     event.respondWith((async () => {

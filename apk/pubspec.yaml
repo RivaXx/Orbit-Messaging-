@@ -1,7 +1,7 @@
 name: messenger
 description: Orbit Messenger for Android.
 publish_to: none
-version: 1.21.1+260
+version: 1.22.0+261
 
 environment:
   sdk: ^3.12.0

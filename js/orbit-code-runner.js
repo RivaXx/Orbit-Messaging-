@@ -104,5 +104,5 @@ window.OrbitCodeRunner=(()=>{
  window.addEventListener('message',event=>{const run=current;if(!run?.frame||event.source!==run.frame.contentWindow)return;if(event.data?.channel==='orbit-python-frame-ready'){run.start?.();run.start=null;}if(event.data?.channel==='orbit-code-result'&&event.data.token===run.token)run.receive(event.data);});
  // Stop execution before an editor closes, locks or goes into the background.
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});window.addEventListener('orbit-code-close',close);window.addEventListener('orbit-android-pause',close);document.addEventListener('orbit-encryption-locked',close);
- return {open,close,htmlDocument};
+ return {open,close,htmlDocument,runtimeFiles};
 })();

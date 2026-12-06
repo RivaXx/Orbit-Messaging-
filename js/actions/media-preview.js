@@ -61,50 +61,33 @@ let liveCameraStream = null;
 let currentCameraFacing = 'environment';
 let isTorchOn = false;
 
-async function openLiveCameraModal() {
-    const modal = document.getElementById('modal-live-camera');
-    const video = document.getElementById('live-camera-video');
-    try {
-        liveCameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: currentCameraFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-        });
-        if (video) video.srcObject = liveCameraStream;
-        if (modal) modal.classList.add('active');
-    } catch(err) {
-        console.warn('Webcam stream fallback note:', err);
-        const inpCam = document.getElementById('inp-camera') || document.getElementById('inp-gallery');
-        if (inpCam) inpCam.click();
-    }
+let liveCameraGeneration=0;
+function syncLiveCameraFrame(){
+ const video=document.getElementById('live-camera-video'),frame=document.getElementById('live-camera-frame'),button=document.querySelector('#modal-live-camera .camera-snap-btn');
+ const ready=!!(liveCameraStream&&video?.videoWidth&&video?.videoHeight&&video.readyState>=2);
+ if(frame&&video?.videoWidth&&video?.videoHeight)frame.style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
+ if(button)button.disabled=!ready;
 }
-
-function closeLiveCameraModal() {
-    const modal = document.getElementById('modal-live-camera');
-    if (modal) modal.classList.remove('active');
-    if (liveCameraStream) {
-        try {
-            liveCameraStream.getTracks().forEach(track => track.stop());
-        } catch(e) {}
-        liveCameraStream = null;
-    }
+async function startLiveCameraStream(){
+ const token=++liveCameraGeneration,video=document.getElementById('live-camera-video');
+ liveCameraStream?.getTracks().forEach(t=>t.stop());liveCameraStream=null;isTorchOn=false;
+ const torch=document.getElementById('camera-torch-btn');if(torch)torch.style.color='';syncLiveCameraFrame();
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:currentCameraFacing,width:{ideal:1280},height:{ideal:720}},audio:false});
+ if(token!==liveCameraGeneration){stream.getTracks().forEach(t=>t.stop());return false;}
+ liveCameraStream=stream;if(video){video.onloadedmetadata=syncLiveCameraFrame;video.onloadeddata=syncLiveCameraFrame;video.onresize=syncLiveCameraFrame;video.srcObject=stream;await video.play().catch(()=>{});syncLiveCameraFrame()}return true;
 }
-
-async function flipLiveCamera() {
-    currentCameraFacing = currentCameraFacing === 'environment' ? 'user' : 'environment';
-    if (liveCameraStream) {
-        liveCameraStream.getTracks().forEach(t => t.stop());
-        liveCameraStream = null;
-    }
-    const video = document.getElementById('live-camera-video');
-    try {
-        liveCameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: currentCameraFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-        });
-        if (video) video.srcObject = liveCameraStream;
-    } catch(err) {
-        console.warn('Camera flip error:', err);
-    }
+async function openLiveCameraModal(){
+ const modal=document.getElementById('modal-live-camera');modal?.classList.add('active');
+ try{await startLiveCameraStream()}catch(err){if(!modal?.classList.contains('active'))return;closeLiveCameraModal();showToast('Camera unavailable. Choose the device camera instead.','info');const input=document.getElementById('inp-camera')||document.getElementById('inp-gallery');input?.click();}
+}
+function closeLiveCameraModal(){
+ ++liveCameraGeneration;document.getElementById('modal-live-camera')?.classList.remove('active');
+ liveCameraStream?.getTracks().forEach(t=>t.stop());liveCameraStream=null;isTorchOn=false;
+ const video=document.getElementById('live-camera-video');if(video){video.pause();video.srcObject=null;}syncLiveCameraFrame();
+}
+async function flipLiveCamera(){
+ currentCameraFacing=currentCameraFacing==='environment'?'user':'environment';
+ try{await startLiveCameraStream()}catch(err){syncLiveCameraFrame();showToast('Could not switch camera. Try the other camera again.','error');}
 }
 
 async function toggleCameraTorch() {
@@ -131,10 +114,10 @@ async function toggleCameraTorch() {
 async function snapCameraToPreview() {
     const video = document.getElementById('live-camera-video');
     const canvas = document.getElementById('live-camera-canvas');
-    if (!video || !canvas) return;
+    if (!video || !canvas || !liveCameraStream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {showToast('Wait for the camera preview to be ready.','info');return;}
 
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const base64 = canvas.toDataURL('image/jpeg', 0.88);

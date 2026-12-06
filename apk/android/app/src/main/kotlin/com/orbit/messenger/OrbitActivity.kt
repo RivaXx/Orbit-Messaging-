@@ -505,7 +505,9 @@ class OrbitActivity : FlutterFragmentActivity() {
                                         val isFile = method == "finishFileExport"
                                         documentExport = DocumentExport(value, if (isFile) "File" else if (isNotes) "Notes backup" else "Sticker pack")
                                         try {
-                                            val mime = if (isFile) "application/octet-stream" else if (isNotes) args.optString("mime","application/json") else "application/json"
+                                            val mime = if (isFile) args.optString("mime","application/octet-stream").takeIf {
+                                                it in setOf("application/pdf", "text/csv", "text/plain", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                                            } ?: "application/octet-stream" else if (isNotes) args.optString("mime","application/json") else "application/json"
                                             val suffix = mapOf("application/json" to "json","application/zip" to "zip","application/pdf" to "pdf",
                                                 "text/plain" to "txt","text/markdown" to "md")[mime] ?: if(isFile)"bin" else error("Unsupported document type.")
                                             saveOrbitDocument.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime)

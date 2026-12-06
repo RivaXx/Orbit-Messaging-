@@ -1,15 +1,16 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.21.1",
-  "versionCode": 260,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.21.1/Orbit-Messenger-v1.21.1.apk",
-  "summary": "Early debt payoff, settled strike-through and reliable repayment feedback",
+  "versionName": "1.22.0",
+  "versionCode": 261,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.22.0/Orbit-Messenger-v1.22.0.apk",
+  "summary": "Python expenses, finance exports, modern navigation and true camera framing",
   "changes": [
-    "My Debts: pay off the exact remaining balance early, with confirmation",
-    "Settled debts show ₹0 and a struck-through name; repayment history is retained",
-    "Undo a payment to restore the balance and due reminder",
-    "Prevent duplicate payment submissions and show readable save errors",
-    "Matching Notes changes on the website and Android APK"
+    "Notes now has daily Expenses: small/major purchases, categories, payment methods and monthly budgets",
+    "Python calculates exact expense totals, daily Calendar and category/payment Insights offline in the APK",
+    "Export Debts and Expenses as real Excel XLSX, CSV or PDF; choose filtered or all active records",
+    "Modern finance cards and SVG icons, with debt status filters and existing early payoff/undo",
+    "Camera viewfinder now shows the complete frame that is captured, with capture disabled until ready",
+    "Native Android save dialogs use the correct Excel, CSV and PDF file types"
   ],
-  "sha256": "4eb41ac1f61e27a87332b259c72c203c0ae83d08f2ad2c1590d5304763ffab9f"
+  "sha256": "461a8ff77cf2e1aee4a41331120e5070848eaf2816b34f9b00a946c027b58dbb"
 }
