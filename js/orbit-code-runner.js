@@ -2,9 +2,9 @@
 window.OrbitCodeRunner=(()=>{
  let current=null;
  const runtimeHashes={
-  'runner.html':'30117466fd7b998cf7c474153d4e40616608719d02d241988b3d0c3ddd0a2bcc',
-  'orbit_tkinter.py':'d60c59b37038a7e8c9addcfb841d24ce557f0fedab95e564cefc53242ba1efe0',
-  'gui.js':'d7c05b3fe1c8b14e4fbca8ef4a53f7d1d937de48028ba7dc58bc51dc2e012eda',
+  'runner.html':'c3aed5a4f4ec89621ae37564d3e71160ce9a61f038bd222746002591fe088791',
+  'orbit_tkinter.py':'024b38a7126b6aa31078722fcb4ea30a6a633ef280bb1851ecbf0f910489b2dd',
+  'gui.js':'f02cbe0000c0bdce1900cfc49c209aa68848f599a8374d0cc232d6e0c0673242',
   'pyodide.js':'b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98',
   'pyodide.asm.js':'6b4c90de5b7172873f04f21884d0e9d2274e305fe32116558fe3e4fbe3618d51',
   'pyodide.asm.wasm':'a50dd1843f805a0b7c45b61037ee0d7b26dfe85efe0e18ef95a34ad24e401f5f',
@@ -31,40 +31,47 @@ window.OrbitCodeRunner=(()=>{
  }
  function stop(message='Stopped'){if(!current)return;clearTimeout(current.timer);current.abort?.abort();current.frame?.remove();current.frame=null;current.stop.disabled=true;if(message)current.status.textContent=message;}
  function close(){stop('');current?.dialog.remove();current=null;}
+ function htmlDocument(source){return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; connect-src \'none\'; worker-src \'none\'; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'">'+source;}
  async function browserWorkspace(source,language,stdin){
-  const native=!!window.OrbitDevice,target=native?null:window.open('about:blank','_blank');if(target)target.opener=null;
+  const target=window.OrbitDevice?null:window.open('about:blank','_blank');if(target)target.opener=null;
   try{
-   const response=await fetch(new URL('js/orbit-code-runner.js?v=workspace-258',document.baseURI),{credentials:'omit'});if(!response.ok)throw Error('Could not prepare the browser workspace.');
-   const script=(await response.text()).replace(/<\/script/gi,'<\\/script');
-   const cssResponse=await fetch(new URL('notes.css?v=workspace-258',document.baseURI),{credentials:'omit'});if(!cssResponse.ok)throw Error('Could not prepare workspace styles.');
-   const css=(await cssResponse.text()).replace(/<\/style/gi,'<\\/style');
-   const data=JSON.stringify({source,language,stdin}).replace(/</g,'\\u003c');
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\' blob: https://orbit-messaging.vercel.app/assets/vendor/; style-src \'unsafe-inline\' https://orbit-messaging.vercel.app/; connect-src https://orbit-messaging.vercel.app/assets/runtime/python/; frame-src \'self\' blob:; worker-src blob:; base-uri https://orbit-messaging.vercel.app/; form-action \'none\'"><title>Orbit code workspace</title><style>'+css+'</style></head><body><script id="orbit-workspace" type="application/json">'+data+'</script><script>'+script+'</script><script>window.OrbitCodeAssetBase="https://orbit-messaging.vercel.app/";const project=JSON.parse(document.getElementById("orbit-workspace").textContent);OrbitCodeRunner.open({...project,standalone:true});document.querySelector(".orbit-code-runner").classList.add("is-expanded");document.querySelector("[data-stdin]").value=project.stdin;document.querySelector("[data-browser]").hidden=true;document.querySelector("[data-close]").onclick=()=>window.close();</script></body></html>';
-   if(native)await OrbitDevice('openCodeDocument',{html});
-   else{const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));if(target)target.location.href=url;else{const link=document.createElement('a');link.href=url;link.download='Orbit-Code-Workspace.html';link.click();}setTimeout(()=>URL.revokeObjectURL(url),600000);}
+  const project=JSON.stringify({source,language,stdin});if(new TextEncoder().encode(project).length>5500000)throw Error('Code exceeds the 5 MB limit.');
+  let bytes=new TextEncoder().encode(project),mode='raw';
+  if(typeof CompressionStream!=='undefined'){bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());mode='gz';}
+  if(bytes.length>120000)throw Error('This code is too large to transfer to a browser. Use Run full screen in Orbit.');
+  const encoded=btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const url=new URL('https://orbit-messaging.vercel.app/code-output.html');url.hash=mode+'.'+encoded;
+  if(window.OrbitDevice)await OrbitDevice('openCodeOutput',{url:url.href});
+  else if(target)target.location.href=url.href;else throw Error('Allow Orbit to open a browser tab and try again.');
   }catch(error){target?.close();throw error;}
  }
- function open({source,language,onLine,standalone=false}){
+ function open({source,language,onLine,standalone=false,outputOnly=false}){
   const originalSource=source;
   close();const dialog=document.createElement('dialog');dialog.className='orbit-code-runner';
-  dialog.innerHTML='<header><div><strong>Code workspace</strong><p>On this device · HTML / Python</p></div><button data-expand aria-label="Toggle full-screen code runner">⛶</button><button data-close aria-label="Close code runner">✕</button></header><div class="code-run-controls"><label>Language<select data-language><option value="html">HTML preview</option><option value="python">Python</option></select></label><button data-run>Run</button><button data-stop disabled>Stop</button><button data-browser>Open in browser</button></div><details><summary>Python input (stdin)</summary><textarea data-stdin rows="3" maxlength="20000" aria-label="Python standard input" placeholder="One input per line"></textarea></details><p data-status role="status">Ready. Python standard library and common Tkinter widgets are available. Desktop extensions and Android APIs are unavailable.</p><button data-line hidden></button><pre data-output aria-label="Program output"></pre><div data-preview></div>';
+  dialog.innerHTML='<header><div><strong>Code workspace</strong><p>On this device · HTML / Python</p></div><button data-expand aria-label="Toggle full-screen code runner">⛶</button><button data-close aria-label="Close code runner">✕</button></header><div class="code-run-controls"><label>Language<select data-language><option value="html">HTML preview</option><option value="python">Python</option></select></label><button data-run>Run full screen</button><button data-stop disabled>Stop</button><button data-browser>Run in browser</button></div><details><summary>Python input (stdin)</summary><textarea data-stdin rows="3" maxlength="20000" aria-label="Python standard input" placeholder="One input per line"></textarea></details><p data-status role="status">Ready. Python standard library and common Tkinter widgets are available. Desktop extensions and Android APIs are unavailable.</p><button data-line hidden></button><pre data-output aria-label="Program output"></pre><div data-preview></div>';
   document.body.append(dialog);dialog.showModal();const select=dialog.querySelector('[data-language]');select.value=language==='python'?'python':'html';
   const sourcePanel=document.createElement('details');sourcePanel.className='code-run-draft';sourcePanel.innerHTML='<summary>Source · run draft</summary><div class="code-run-source"><pre data-numbers aria-hidden="true"></pre><textarea spellcheck="false" aria-label="Code source"></textarea></div>';
   dialog.querySelector('.code-run-controls').after(sourcePanel);const sourceEditor=sourcePanel.querySelector('textarea'),numbers=sourcePanel.querySelector('[data-numbers]');sourceEditor.value=source;
   function numberLines(){numbers.textContent=Array.from({length:Math.min(100000,sourceEditor.value.split('\n').length)},(_,i)=>i+1).join('\n');}numberLines();let numberTimer;sourceEditor.oninput=()=>{clearTimeout(numberTimer);numberTimer=setTimeout(numberLines,120);};sourceEditor.onscroll=()=>numbers.scrollTop=sourceEditor.scrollTop;
+  const exit=document.createElement('button');exit.type='button';exit.className='code-output-exit';exit.textContent='×';exit.setAttribute('aria-label','Back to code workspace');exit.hidden=true;dialog.append(exit);exit.onclick=()=>{dialog.classList.remove('is-output-only');exit.hidden=true;};
+  if(standalone)exit.remove();
   current={dialog,status:dialog.querySelector('[data-status]'),stop:dialog.querySelector('[data-stop]'),frame:null,timer:null};
   dialog.querySelector('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});current.stop.onclick=()=>stop();
   dialog.querySelector('[data-expand]').onclick=()=>{const expanded=dialog.classList.toggle('is-expanded');dialog.querySelector('[data-expand]').setAttribute('aria-pressed',String(expanded));};
-  dialog.querySelector('[data-browser]').title='Open a local HTML workspace. Python may download its verified public runtime.';
+  dialog.querySelector('[data-browser]').title='Run the result in your browser. Code stays in the URL fragment and is removed from browser history after loading.';
   dialog.querySelector('[data-browser]').onclick=async()=>{const button=dialog.querySelector('[data-browser]');button.disabled=true;try{await browserWorkspace(sourceEditor.value,select.value,dialog.querySelector('[data-stdin]').value);}catch(error){if(current?.dialog===dialog)current.status.textContent=error.message;}finally{button.disabled=false;}};
   dialog.querySelector('[data-run]').onclick=async()=>{
    source=sourceEditor.value;
+   if(window.OrbitDevice&&!standalone&&select.value==='html'){const run=current,button=dialog.querySelector('[data-run]');if(button.disabled)return;button.disabled=true;run.status.textContent='Checking HTML…';try{if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',document.baseURI).href;script.onload=resolve;script.onerror=()=>reject(Error('HTML checker could not load'));document.head.append(script)});if(current!==run)return;const issues=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});if(issues.length){run.status.textContent='HTML validation found '+issues.length+' issue(s)';dialog.querySelector('[data-output]').textContent=issues.slice(0,30).map(e=>'Line '+e.line+': '+e.message).join('\n');const line=dialog.querySelector('[data-line]');line.hidden=false;line.textContent='Go to error · line '+issues[0].line;line.onclick=()=>{if(onLine){close();onLine(issues[0].line)}else{sourcePanel.open=true;sourceEditor.focus()}};return;}run.status.textContent='Opening full-screen result…';await OrbitDevice('runHtmlOutput',{html:htmlDocument(source)});if(current===run)close();}catch(error){if(current===run)run.status.textContent=error.message;}finally{if(current===run)button.disabled=false;}return;}
+   dialog.classList.remove('is-console-output');dialog.classList.add('is-expanded','is-output-only');exit.hidden=false;
    stop('');const run=current,token=crypto.randomUUID(),output=dialog.querySelector('[data-output]'),line=dialog.querySelector('[data-line]');output.textContent='';line.hidden=true;run.token=token;run.ready=false;run.stop.disabled=false;run.status.textContent=select.value==='python'?'Starting bundled Python…':'Running HTML preview…';
    const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Isolated code preview';run.frame=frame;dialog.querySelector('[data-preview]').replaceChildren(frame);
    function result(data){if(current!==run||run.token!==token)return;if(data.type==='gui'){clearTimeout(run.timer);frame.hidden=false;run.stop.disabled=false;run.status.textContent='Python GUI running · Stop to close';return;}
     if(data.type==='busy'){clearTimeout(run.timer);run.timer=setTimeout(()=>stop('Stopped after 10 seconds. Check loops or reduce the input.'),10000);return;}
     if(data.type==='ready'){if(run.ready)return;run.ready=true;clearTimeout(run.timer);run.status.textContent='Running Python…';run.timer=setTimeout(()=>stop('Stopped after 10 seconds. Check loops or reduce the input.'),10000);return;}
     if(data.type==='console'){output.textContent=(output.textContent+data.output+'\n').slice(0,20000);return;}
+    if(data.error){dialog.classList.remove('is-output-only');exit.hidden=true;}
+    if(!data.gui&&!data.error&&select.value==='python')dialog.classList.add('is-console-output');
     clearTimeout(run.timer);output.textContent=String(data.output||'').slice(0,20000)+(data.error?'\n'+String(data.error).slice(0,4000):'');run.status.textContent=data.error?'Program reported an error':data.gui?'Python GUI running · Stop to close':'Finished';run.stop.disabled=!data.gui;
     const number=Number(data.line);if(Number.isInteger(number)&&number>0&&number<=source.split('\n').length){line.hidden=false;line.textContent='Go to error · line '+number;line.onclick=()=>{if(!standalone&&source===originalSource&&typeof onLine==='function'){close();onLine(number);return;}sourcePanel.open=true;const start=source.split('\n').slice(0,number-1).join('\n').length+(number>1?1:0);sourceEditor.focus();sourceEditor.setSelectionRange(start,source.indexOf('\n',start)<0?source.length:source.indexOf('\n',start));sourceEditor.scrollTop=(number-1)*22;};}
    }
@@ -82,13 +89,13 @@ window.OrbitCodeRunner=(()=>{
      run.status.textContent='Starting Python…';frame.srcdoc=template;
     }catch(error){if(current===run&&run.token===token&&run.frame&&!run.abort.signal.aborted){run.abort.abort();result({type:'result',error:error.message,line:0});}}
    }else{
-    frame.setAttribute('sandbox','');
-    frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; style-src \'unsafe-inline\'; img-src data: blob:; connect-src \'none\'; frame-src \'none\'; form-action \'none\'; base-uri \'none\'">'+source;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.srcdoc=htmlDocument(source);
     try{
      if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',window.OrbitCodeAssetBase||document.baseURI).href;script.onload=resolve;script.onerror=()=>reject(Error('HTML checker could not load'));document.head.append(script);});
      if(current!==run||run.token!==token)return;
      const errors=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});
-     result({type:'result',output:errors.length?errors.slice(0,30).map(e=>'Line '+e.line+', column '+e.col+': '+e.message).join('\n'):'HTML preview ready. Scripts and network access are disabled.',error:errors.length?'HTML validation found '+errors.length+' issue(s)':'',line:errors[0]?.line||0});
+     result({type:'result',output:errors.length?errors.slice(0,30).map(e=>'Line '+e.line+', column '+e.col+': '+e.message).join('\n'):'HTML running in an isolated preview. Network and Orbit access are unavailable.',error:errors.length?'HTML validation found '+errors.length+' issue(s)':'',line:errors[0]?.line||0});
     }catch(error){result({type:'result',error:error.message,line:0});}
 
    }
@@ -97,5 +104,5 @@ window.OrbitCodeRunner=(()=>{
  window.addEventListener('message',event=>{const run=current;if(!run?.frame||event.source!==run.frame.contentWindow)return;if(event.data?.channel==='orbit-python-frame-ready'){run.start?.();run.start=null;}if(event.data?.channel==='orbit-code-result'&&event.data.token===run.token)run.receive(event.data);});
  // Stop execution before an editor closes, locks or goes into the background.
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});window.addEventListener('orbit-code-close',close);window.addEventListener('orbit-android-pause',close);document.addEventListener('orbit-encryption-locked',close);
- return {open,close};
+ return {open,close,htmlDocument};
 })();

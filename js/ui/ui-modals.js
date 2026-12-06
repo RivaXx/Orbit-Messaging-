@@ -11,9 +11,9 @@ window.previewUserDp = previewUserDp;
 function openProfileScreen() {
     document.getElementById('user-dropdown').classList.remove('open');
     
-    const name = userProfile?.first_name ? `${userProfile.first_name} ${userProfile.last_name || ''}`.trim() : currentUser.email.split('@')[0];
+    const name = userProfile?.first_name ? `${userProfile.first_name} ${userProfile.last_name || ''}`.trim() : (currentUser?.email?.split('@')[0] || 'Orbit user');
     const about = userProfile?.about || 'Set About';
-    const username = userProfile?.username || currentUser.email.split('@')[0];
+    const username = userProfile?.username || (currentUser?.email?.split('@')[0] || 'Orbit user');
 
     document.getElementById('profile-display-name-val').innerText = name;
     document.getElementById('profile-about-val').innerText = about;
@@ -1272,7 +1272,7 @@ function toggleTabVisibility(tabKey, isVisible) {
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(initScheduleButtonListener, 800);
     setTimeout(initTabVisibilitySettings, 300);
-    setTimeout(initClockSuite, 500);
+    if(!window.OrbitDevice)setTimeout(initClockSuite, 500); // Android restores alarms natively; build clock UI when its tab opens.
 });
 
 

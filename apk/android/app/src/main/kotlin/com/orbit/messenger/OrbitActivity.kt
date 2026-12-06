@@ -715,6 +715,20 @@ class OrbitActivity : FlutterFragmentActivity() {
                     .putExtra(Intent.EXTRA_TEXT,content), "Share Orbit note"))
                 true
             }
+            "runHtmlOutput" -> {
+                check(Build.VERSION.SDK_INT>=28){"Full-screen HTML needs Android 9 or newer. Choose Run in browser."}
+                val html=args.getString("html");require(html.toByteArray(Charsets.UTF_8).size in 1..8000000)
+                val dir=java.io.File(cacheDir,"orbit-code-output").apply{mkdirs()}
+                dir.listFiles()?.filter{System.currentTimeMillis()-it.lastModified()>86400000}?.forEach{it.delete()}
+                val file=java.io.File(dir,"${UUID.randomUUID()}.html").apply{writeText(html)}
+                startActivity(Intent(this,OrbitCodeOutputActivity::class.java).putExtra("code-file",file.name));true
+            }
+            "openCodeOutput" -> {
+                val uri=Uri.parse(args.getString("url"))
+                require(uri.scheme=="https"&&uri.host=="orbit-messaging.vercel.app"&&uri.port==-1&&uri.userInfo==null&&uri.path=="/code-output.html"&&uri.query==null)
+                require(uri.encodedFragment.orEmpty().length in 5..170000&&uri.encodedFragment.orEmpty().matches(Regex("(gz|raw)\\.[A-Za-z0-9_-]+")))
+                openExternal(uri);true
+            }
             "openCodeDocument" -> {
                 val html=args.getString("html");require(html.toByteArray(Charsets.UTF_8).size in 1..8000000)
                 val dir=java.io.File(cacheDir,"orbit-shared-media/code").apply{mkdirs()}

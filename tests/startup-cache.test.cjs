@@ -1,5 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..');
+test('painting cached chats neither initializes auth nor waits for an unresponsive SDK',async()=>{
+ const source=fs.readFileSync(path.join(root,'js/rooms.js'),'utf8'),body=source.slice(source.indexOf('async function loadMainChats(')).match(/^async function loadMainChats[\s\S]*?^}/m)[0];
+ let painted=0,cleared=0;const list={firstElementChild:null};
+ const c=vm.createContext({AbortController,currentUser:{id:'self'},recentChatsController:null,document:{getElementById:()=>list},window:{},navigator:{onLine:true},localStorage:{getItem:()=>JSON.stringify([{roomId:'saved-room'}])},setTimeout:()=>1,clearTimeout:()=>cleared++,renderRecentChatsFromCache:()=>{painted++;list.firstElementChild={}},ensureSupabase:()=>{throw Error('Cached paint tried to initialize auth')}});
+ vm.runInContext(body,c);await c.loadMainChats(true);assert.equal(painted,1);assert.equal(cleared,1);
+});
 test('bundled branding images are served offline without caching contact photo URLs',async()=>{
  const handlers={};let response,calls=0;
  const c=vm.createContext({importScripts(){},URL,Response,Promise,fetch:()=>{calls++;throw Error('offline');},self:{registration:{scope:'https://orbit.example/'},location:{origin:'https://orbit.example'},addEventListener:(k,fn)=>handlers[k]=fn},caches:{open:async()=>({match:async request=>String(request.url||request).includes('?')?null:new Response('cached brand image')})}});

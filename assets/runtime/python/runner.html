@@ -1,9 +1,9 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; connect-src http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"></head><body><script>
+<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; connect-src http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; worker-src blob:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"></head><body><script>
 // This frame has an opaque origin. It receives only the current source and stdin.
 // Preload public runtime assets in the owner frame. Older Android WebViews do not route worker module/network loads through their asset loader.
 /* ORBIT_GUI_RENDERER */
 const base=new URL('./',location.href).href;
-const policy=document.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; script-src 'wasm-unsafe-eval' blob: "+base+"; connect-src "+base+"; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";document.head.append(policy);
+const policy=document.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; script-src 'wasm-unsafe-eval' blob: "+base+"; connect-src "+base+"; worker-src blob:; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";document.head.append(policy);
 let worker,busy=false,stopped=false;const downloads=new AbortController();
 window.addEventListener('pagehide',()=>{stopped=true;downloads.abort();worker?.terminate();});
 

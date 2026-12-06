@@ -125,6 +125,7 @@ const OrbitNotes = (() => {
             const records = await store.list(owner);
             if (account(owner)) {
                 state.rows = records.map(record => record.row);
+                window.dispatchEvent(new Event('orbit-debts-refresh'));
                 if (!editor) render();
                 syncCalendar();
             }
@@ -213,7 +214,7 @@ const OrbitNotes = (() => {
         toolbar.id = 'notes-toolbar';
         toolbar.className = 'notes-toolbar';
         toolbar.innerHTML = '<div class="notes-search-row"><label class="notes-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="notes-search" type="search" placeholder="Search notes" aria-label="Search notes"></label><button type="button" class="notes-icon" id="notes-open-filters" aria-label="Filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button><button type="button" class="notes-icon" id="notes-open-menu" aria-label="More Notes options"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button></div><div class="notes-filters" role="group" aria-label="Note collections">' +
-            [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
+            [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates'],['debts','My Debts']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
             '</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
         const appearance = document.createElement('button'); appearance.type='button';appearance.className='notes-icon';appearance.setAttribute('aria-label','Notes wallpaper');appearance.textContent='◐';appearance.onclick=()=>appearanceSheet();toolbar.querySelector('.notes-search-row').append(appearance);
@@ -226,6 +227,7 @@ const OrbitNotes = (() => {
         toolbar.onclick = event => {
             const button = event.target.closest('button');
             if (!button) return;
+            if (button.dataset.noteFilter === 'debts') {void window.OrbitDebts?.open();return;}
             if (button.dataset.noteFilter) {
                 state.filter = button.dataset.noteFilter;
                 OrbitNoteSharing.show(state.filter === 'shared');
@@ -494,7 +496,7 @@ const OrbitNotes = (() => {
         const completed = tasks.filter(block => block.task[2].toLowerCase() === 'x').length;
         const selected = state.selected.has(row.id), color = colors.includes(row.color) ? row.color : 'default';
         const mediaItems = row.lockbox ? [] : attachments(row);
-        const preview = row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
+        const preview = window.OrbitDebts?.preview(row) || row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
         return '<article class="orbit-note-card" data-color="' + color + '" data-note-id="' + esc(row.id) + '" data-selected="' + selected + '">' +
             '<header><button class="note-open" type="button" data-note-action="open" draggable="' + !row.deleted_at + '"><span class="note-card-title">' +
             (row.lockbox ? '<i class="fa-solid fa-lock" aria-label="Locked"></i> ' : '') + (row.pinned ? '<i class="fa-solid fa-thumbtack" aria-label="Pinned"></i> ' : '') + esc(row.title) + '</span>' +
@@ -1166,6 +1168,7 @@ const OrbitNotes = (() => {
         if (id && !row) return showToast('This note is not on this device yet.','info');
         if (row?.deleted_at) return showToast('Restore this note from Trash before editing.','info');
         if (row?.lockbox && !unlocked) return unlockSheet(row);
+        if(!options.rawDebt&&window.OrbitDebts?.preview(row)&&!row.title.endsWith(' (conflict copy)')){if(row.archived)return showToast('Unarchive this debt to edit it.','info');return OrbitDebts.open(id);}
         editor = {owner,id:id || store.id(),base:row,lock:unlocked,values:store.canonical({...row,id:id || '',title:row?.title || '',...options,...unlocked?.values}),
             timer:null,lastValues:row && !unlocked ? store.payload(row) : null,queue:Promise.resolve(true),dirty:false,undo:[],redo:[],previousFocus:document.activeElement};
         el('note-title-inp').value = editor.values.title;
@@ -1288,6 +1291,7 @@ const OrbitNotes = (() => {
         window.orbitPendingNote = null;
     }
     function stop() {
+        window.OrbitDebts?.close();
         OrbitNoteSharing.stop();
         clearTimeout(session?.timer);
         clearTimeout(editor?.timer);
@@ -1342,7 +1346,13 @@ const OrbitNotes = (() => {
         else resetWindow();
         return open(null,{is_template:template});
     }
-    return {load,open,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
+    async function saveRecord(patch,previous,expectedOwner){
+        const owner=expectedOwner||currentUser?.id;if(!owner||owner!==currentUser?.id)throw Error('Account changed.');
+        await load();if(!account(owner))throw Error('Account changed.');
+        const record=await store.save(owner,previous?.id||store.id(),patch,previous);
+        await changed(owner);return record.row;
+    }
+    return {saveRecord,load,open,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
 })();
 window.orbitOpenNoteLink = id => OrbitNotes.openLink(id);
 

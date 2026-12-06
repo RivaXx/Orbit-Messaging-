@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // 7. Profile Screen / Profile Inspector
-            const profileInspector = document.getElementById('modal-user-profile-inspector');
+            const profileInspector = document.getElementById('modal-user-inspector');
             if (profileInspector && profileInspector.classList.contains('active')) {
                 closeUserProfileInspector();
                 return;
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const profileScreen = document.getElementById('screen-profile');
             if (profileScreen && profileScreen.classList.contains('active')) {
-                closeUserProfile();
+                closeProfileScreen();
                 return;
             }
 

@@ -367,11 +367,11 @@ async function loadMainChats(fromCacheFirst = false) {
         } catch(e) {}
     }
 
+    // Cached painting does not initialize auth, start a request or wait for SDK I/O.
+    if(fromCacheFirst || !navigator.onLine){clearTimeout(timer);return;}
     try {
         const client = await ensureSupabase();
         if (!isCurrent()) return;
-
-        if (fromCacheFirst || !navigator.onLine) return;
         // Step 1: Pre-populate rooms index strictly for current user
         if (currentUser && currentUser.id) {
             try {

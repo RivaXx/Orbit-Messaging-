@@ -1,9 +1,9 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-258';
+const CACHE_NAME = 'orbit-runtime-259';
 const PRECACHE_URLS = [
     "./js/notification-preview.mjs?v=previews-257",
-    "./js/orbit-code-runner.js",
+    "./js/orbit-code-runner.js?v=power-259",
     "./assets/vendor/htmlhint.min.js",
     "./assets/vendor/highlight.min.js",
     "./assets/vendor/highlight-vbscript.min.js",
@@ -173,9 +173,13 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=messaging-253",
+    "./js/orbit-notes.js?v=power-259",
     "./",
     "./index.html",
+    "./power-update.css?v=power-259",
+    "./js/orbit-profile.js?v=power-259",
+    "./js/orbit-debts.js?v=power-259",
+    "./js/debts-core.mjs",
     "./intro.css?v=orbit-1.6.0",
     "./js/orbit-introduction.js?v=orbit-1.6.0",
     "./js/orbit-intro-scene.js?v=orbit-1.6.0",
@@ -195,7 +199,7 @@ const PRECACHE_URLS = [
     "./clock-reliable.css?v=orbit-1.10.0",
     "./app-polish.css?v=orbit-1.6.0",
     "./js/config.js?v=orbit-1.10.0",
-    "./js/rooms.js?v=activity-230",
+    "./js/rooms.js?v=power-259",
     "./js/chat-actions.js?v=orbit-1.6.0",
     "./js/actions/media-lightbox.js?v=orbit-1.10.0",
     "./js/actions/media-preview.js?v=orbit-1.7.2",
@@ -216,9 +220,9 @@ const PRECACHE_URLS = [
     "./js/tools.js?v=orbit-1.10.0",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=previews-257-activity-230",
-    "./js/ui/ui-navigation.js?v=activity-230",
-    "./js/ui/ui-modals.js?v=activity-230",
-    "./js/ui/ui-notifications.js?v=orbit-1.7.1",
+    "./js/ui/ui-navigation.js?v=power-259",
+    "./js/ui/ui-modals.js?v=power-259",
+    "./js/ui/ui-notifications.js?v=power-259",
     "./js/ui.js?v=orbit-1.6.0",
     "./js/orbit-chat-services.js?v=workspace-258",
     "./js/orbit-media-editor.js?v=experience-190",

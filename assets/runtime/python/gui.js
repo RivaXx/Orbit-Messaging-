@@ -4,7 +4,7 @@ window.OrbitTkGui=(()=>{
  style.textContent='*{box-sizing:border-box}body{margin:0;background:#edf1f7;color:#142235;font:15px system-ui}main{padding:14px;min-height:100vh}.tk-window{max-width:100%;min-height:240px;background:#fff;border:1px solid #bac6d6;border-radius:16px;overflow:hidden;margin:0 auto 16px;box-shadow:0 8px 24px #18294418}.tk-title{display:flex;align-items:center;justify-content:space-between;background:#e2e8f1;padding:10px 14px;font-weight:650}.tk-title button{border:0;background:transparent;font-size:20px}.tk-content{padding:14px;position:relative;min-height:160px;gap:8px}.tk-widget{min-width:0;max-width:100%;position:relative;gap:6px}.tk-widget input,.tk-widget textarea,.tk-widget select{font:inherit;max-width:100%;padding:9px 11px;border:1px solid #aebdd0;border-radius:8px;background:#fff;color:#142235}.tk-widget button,button.tk-widget{font:inherit;border:1px solid #b0c1d7;border-radius:9px;padding:10px 18px;background:#edf3fc;color:#143762;min-height:40px;cursor:pointer}.tk-widget input:focus,.tk-widget textarea:focus{outline:2px solid #4f85c7;outline-offset:1px}.tk-widget:disabled{opacity:.45}canvas.tk-widget{touch-action:none;background:white;border:1px solid #c2cddd}fieldset.tk-widget{border:1px solid #b9c7d9;border-radius:10px;padding:12px}.tk-label{white-space:pre-wrap;padding:5px}.tk-check{display:flex;align-items:center;gap:8px;min-height:40px}';
  document.head.append(style);document.body.append(host);
  const timers=new Map();let send=()=>{},nodes=new Map(),drag=null,lastDrag=0;
- const kinds=new Set(['window','frame','labelframe','label','button','entry','text','checkbutton','radiobutton','scale','spinbox','combobox','listbox','canvas']);
+ const kinds=new Set(['menu','notebook','progressbar','window','frame','labelframe','label','button','entry','text','checkbutton','radiobutton','scale','spinbox','combobox','listbox','canvas']);
  const num=(v,f=0)=>Number.isFinite(Number(v))?Math.max(-10000,Math.min(10000,Number(v))):f;
  const text=v=>String(v??'').slice(0,20000);
  function event(w,event,value,extra={}){send({id:w.id,event,value,...extra});}
@@ -30,7 +30,7 @@ window.OrbitTkGui=(()=>{
   if(l.method==='grid'){el.style.gridRow=(num(l.row)+1)+' / span '+Math.max(1,num(l.rowspan,1));el.style.gridColumn=(num(l.column)+1)+' / span '+Math.max(1,num(l.columnspan,1));}
   if(l.method==='place'){el.style.position='absolute';el.style.left=num(l.x)+'px';el.style.top=num(l.y)+'px';if(l.relx!==undefined)el.style.left=num(l.relx)*100+'%';if(l.rely!==undefined)el.style.top=num(l.rely)*100+'%';}
   if(o.state==='disabled')el.disabled=true;
-  if(w.kind==='label'||w.kind==='button'){el.textContent=text(o.textvariable??o.text);if(w.kind==='label')el.classList.add('tk-label');else el.onclick=()=>event(w,'click');}
+  if(w.kind==='label'||w.kind==='button'){el.textContent=text(o.textvariable??o.text);if(typeof o.image==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(o.image)){const image=document.createElement('img');image.src=o.image;image.alt=text(o.text||'Python image');image.style.maxWidth='100%';image.style.maxHeight='70vh';el.prepend(image);}if(w.kind==='label')el.classList.add('tk-label');else el.onclick=()=>event(w,'click');}
   else if(['entry','text','scale','spinbox'].includes(w.kind)){
    if(w.kind==='scale'){el.type='range';el.min=num(o.from_,0);el.max=num(o.to,100);el.step=num(o.resolution,1);el.setAttribute('aria-label',text(o.label||'Scale'));}
    else if(w.kind==='spinbox'){el.type='number';el.min=num(o.from_,0);el.max=num(o.to,100);}
@@ -42,6 +42,18 @@ window.OrbitTkGui=(()=>{
   }else if(w.kind==='combobox'||w.kind==='listbox'){
    const values=w.kind==='listbox'?w.items:o.values||[];el.setAttribute('aria-label',w.kind==='listbox'?'Python list':'Python options');if(w.kind==='listbox'){el.size=Math.min(15,Math.max(3,num(o.height,5)));el.multiple=['multiple','extended'].includes(o.selectmode);}
    for(const [i,v]of values.slice(0,1000).entries()){const option=document.createElement('option');option.textContent=text(v);option.value=w.kind==='listbox'?String(i):text(v);el.append(option);}if(w.kind==='combobox')el.value=text(o.value??o.textvariable);el.onchange=()=>{event(w,'change',w.kind==='listbox'?[...el.selectedOptions].map(x=>Number(x.value)):el.value);if((w.events||[]).includes('<<ComboboxSelected>>'))event(w,'<<ComboboxSelected>>',el.value);};
+  }else if(w.kind==='progressbar'){
+   const p=document.createElement('progress');p.max=Number.isFinite(Number(o.maximum))&&Number(o.maximum)>0?Math.min(Number.MAX_SAFE_INTEGER,Number(o.maximum)):100;p.value=Number(o.variable??o.value)||0;p.setAttribute('aria-label','Python progress');p.style.width='100%';el.append(p);
+  }else if(w.kind==='menu'){
+   el.style.display='flex';el.style.flexWrap='wrap';for(const [i,item]of (w.items||[]).entries()){
+    if(item.kind==='separator'){el.append(document.createElement('hr'));continue;}
+    if(item.kind==='cascade'){const nested=(w.children||[]).find(c=>String(c.id)===String(item.menu));if(nested){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=text(item.label);details.append(summary,widget(nested,depth+1));el.append(details);}}
+    else{const button=document.createElement('button');button.type='button';button.textContent=text(item.label);button.disabled=item.state==='disabled';button.onclick=()=>event(w,'menu',String(i));el.append(button);}
+   }
+  }else if(w.kind==='notebook'){
+   const tabs=document.createElement('div');tabs.setAttribute('role','tablist');tabs.style.display='flex';tabs.style.gap='6px';
+   for(const item of w.items||[]){const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=text(item.text);b.setAttribute('aria-selected',String(item.id===o.selected));b.onclick=()=>event(w,'select',item.id);tabs.append(b);}el.append(tabs);
+   const child=(w.children||[]).find(c=>c.id===o.selected);if(child){const panel=widget(child,depth+1);panel.setAttribute('role','tabpanel');el.append(panel);}
   }else if(w.kind==='canvas'){
    canvas(el,w);el.onpointerdown=e=>{drag={w,box:el.getBoundingClientRect()};if((w.events||[]).includes('<Button-1>'))pointer(w,e,'<Button-1>');};
   }else{

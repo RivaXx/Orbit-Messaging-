@@ -1,16 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.20.0",
-  "versionCode": 258,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.20.0/Orbit-Messenger-v1.20.0.apk",
-  "summary": "Call history repair, native incoming calls, notification photos and full-screen Python GUI workspace",
+  "versionName": "1.21.0",
+  "versionCode": 259,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.21.0/Orbit-Messenger-v1.21.0.apk",
+  "summary": "My Debts in Notes, full-screen code output, modern chat profiles and visible logo shimmer",
   "changes": [
-    "Ended, declined and missed calls update their chat history instead of staying Calling",
-    "Incoming Android call screen posts before the ring service starts, with redesigned answer and decline controls",
-    "Short-lived private profile-photo links and account-scoped Android notification avatar caching",
-    "Full-screen HTML/Python workspace with line numbers, error navigation and independent browser view",
-    "Common Tkinter controls, callbacks, timers and Canvas drawing; unsupported desktop APIs report clear errors",
-    "Install over the existing app and open it once; web senders should reload Orbit"
+    "My Debts: repayments, exact balances, due dates, Calendar and Insights backed by Notes sync",
+    "Tap a chat name to open the correct full public profile, with signed-avatar fallback",
+    "Original Orbit logo now has a visible slow shimmer above its image layer",
+    "Run HTML and Python full screen or in a separate browser result with no editor chrome",
+    "Android HTML output runs in an isolated process with native Back and visible error lines",
+    "More tested Tkinter controls: Menu, Notebook, Progressbar and PNG images; full desktop extensions remain unavailable",
+    "Reduced startup work for cached chats, clock UI and weather; install over the existing app and open it once"
   ],
-  "sha256": "b87d62edeb16e0178d82d303fa5884bc87a3dcd4113a464567fc33c5f7f52b0d"
+  "sha256": "858c6f5aad7c0a33600088997a9c46a9f5b4a3b61cc4a01a5b133c3e63f1d53e"
 }

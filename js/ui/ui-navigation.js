@@ -51,7 +51,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         if(currentUser?.id!==launchOwner)return;
         window.OrbitChatData?.receiveShare();
         window.OrbitChatData?.receiveAndroidShare();
-        initOrbitWeather().catch(()=>{});
+        setTimeout(()=>{if(currentUser?.id===launchOwner)initOrbitWeather().catch(()=>{});},450);
         if(window.orbitPendingNote&&typeof orbitOpenNoteLink==='function')orbitOpenNoteLink(window.orbitPendingNote);
         initOrbitChatServices().catch(error=>console.warn('[Orbit Services]',error.message));
         if(typeof enableOrbitBackgroundPush==='function'&&notificationPreference('orbit_device_notifications',true))enableOrbitBackgroundPush();
