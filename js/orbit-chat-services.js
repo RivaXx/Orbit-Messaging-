@@ -271,6 +271,7 @@ async function startVoiceCall() {
 }
 async function receiveOrbitCall(row) {
     if(!row?.id||!currentUser||![row.caller_id,row.callee_id].includes(currentUser.id))return;
+    orbitRefreshCallHistory(row);
     if(orbitTerminalCalls.has(row.state))orbitRememberClosedCall(row.id);
     else if(orbitClosedCallIds.has(row.id))return;
     if(row.id!==_activeCallId){
@@ -311,6 +312,7 @@ async function endVoiceCall(notifyPeer=true,outcome=null) {
     if(orbitCallClosing)return;orbitCallClosing=true;
     orbitCallEpoch++;
     const id=_activeCallId,row=orbitCallRow,role=_activeCallRole;
+    if(row&&notifyPeer)orbitRefreshCallHistory({...row,state:outcome||(row.state==='ringing'&&role==='callee'?'declined':'ended'),ended_at:new Date().toISOString()});
     orbitRememberClosedCall(id);
     try {
         if(notifyPeer&&id)orbitReportCallEnd(id,outcome||(row?.state==='ringing'&&role==='callee'?'declined':'ended'),row?(role==='caller'?row.caller_id:row.callee_id):currentUser?.id);
@@ -365,6 +367,13 @@ function formatOrbitMessageText(raw) {
     text=text.replace(/(^|\n)&gt; ([^\n]*)/g,'$1<blockquote class="orbit-chat-quote">$2</blockquote>');
     text=text.replace(/@([a-zA-Z0-9_.-]+)/g,'<span class="mention-tag">@$1</span>');
     return text.replace(/\u0000(\d+)\u0000/g,(_,index)=>tokens[Number(index)]);
+}
+function orbitRefreshCallHistory(row){
+ if(!orbitTerminalCalls.has(row.state)||typeof messageCache==='undefined')return;
+ const seconds=row.connected_at&&row.ended_at?Math.max(0,Math.floor((Date.parse(row.ended_at)-Date.parse(row.connected_at))/1000)):null;
+ const text='Voice call · '+(Number.isFinite(seconds)?seconds+' seconds':row.state);
+ let updated=null;for(const rows of messageCache.values())for(let i=0;i<rows.length;i++)if(rows[i].id===row.id&&rows[i].type==='call'){rows[i]={...rows[i],text};updated=rows[i];}
+ if(updated&&typeof handleRealtimeUpdate==='function')handleRealtimeUpdate({new:updated},row.room,typeof resolveRoomAliases==='function'?resolveRoomAliases(row.room):[row.room]);
 }
 function formatOrbitCallDetail(raw) {
     const value=String(raw||'Voice call').replace(/^Voice call(?: · )?/,'');

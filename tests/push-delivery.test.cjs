@@ -2,9 +2,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function fixture(kind='call',options={}){
  const now=new Date().toISOString(),id='11111111-1111-4111-8111-111111111111',event={id,kind,source_id:kind==='note'?'19':id,user_id:'callee',version:now},sent=[],writes=[];let handler,attempts=0,transient=false,allow=true;
  const rows={orbit_calls:{id,room:'room',caller_id:'caller',callee_id:'callee',caller_name:'Alex',state:'ringing',created_at:now},messages:{id,room:'room',sender_id:'caller',username:'Alex',type:'text',created_at:now},orbit_notification_deliveries:[],secure_notes:{id:'19',user_id:'callee',title:'Secret note',reminder_at:now},orbit_push_subscriptions:[{endpoint:'https://fcm.googleapis.com/test',subscription:{endpoint:'https://fcm.googleapis.com/test'},previews:true,muted_rooms:[]}]};
- const db={rpc:async(name)=>({data:name==='orbit_claim_notification'?[event]:name==='orbit_push_call_recipient'?(allow?[{user_id:'callee'}]:[]):name==='orbit_pair_blocked'?false:[{user_id:'callee'}]}),from(table){const q={select(){return q;},eq(){return q;},in(){return q;},single:async()=>({data:rows[table]}),maybeSingle:async()=>({data:rows[table]}),upsert(patch){writes.push({table,patch});return q;},update(patch){writes.push({table,patch});return q;},delete(){writes.push({table,deleted:true,patch:{}});return q;},then(resolve){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve);}};return q;}};
+ const db={storage:{from:()=>({createSignedUrl:async path=>({data:{signedUrl:options.avatarUrl||null}})})},rpc:async(name)=>({data:name==='orbit_claim_notification'?[event]:name==='orbit_push_call_recipient'?(allow?[{user_id:'callee'}]:[]):name==='orbit_pair_blocked'?false:[{user_id:'callee'}]}),from(table){const q={select(){return q;},eq(){return q;},in(){return q;},single:async()=>({data:rows[table]}),maybeSingle:async()=>({data:rows[table]}),upsert(patch){writes.push({table,patch});return q;},update(patch){writes.push({table,patch});return q;},delete(){writes.push({table,deleted:true,patch:{}});return q;},then(resolve){return Promise.resolve({data:rows[table]||[],error:null}).then(resolve);}};return q;}};
  let src=fs.readFileSync(require('node:path').join(__dirname,'../supabase/functions/orbit-message-push/index.ts'),'utf8').replace(/^import .*;\r?\n/gm,'');src=stripTypeScriptTypes(src,{mode:'transform'});
- const c=vm.createContext({console,Date,JSON,URL,Request,Response,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortSignal,atob,btoa,crypto:require('node:crypto').webcrypto,fetch:options.fetch,setTimeout:fn=>{fn();return 1;},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':options.env?.[key]??'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
+ const c=vm.createContext({console,Date,JSON,URL,Request,Response,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortSignal,atob,btoa,crypto:require('node:crypto').webcrypto,fetch:options.fetch,clearTimeout,setTimeout:(fn,delay)=>{if(delay===400){fn();return 1;}return setTimeout(fn,delay);},Deno:{env:{get:key=>key==='ORBIT_PUSH_WEBHOOK_SECRET'?'secret':options.env?.[key]??'test'},serve:fn=>handler=fn},createClient:()=>db,webpush:{setVapidDetails(){},sendNotification:async(_sub,body,options)=>{attempts++;if(transient&&attempts===1)throw {statusCode:503};sent.push({body:JSON.parse(body),options});}}});vm.runInContext(src,c);
  const request=(body,secret='secret')=>handler(new Request('https://edge.example',{method:'POST',headers:{'x-orbit-webhook-secret':secret,'Content-Type':'application/json'},body:JSON.stringify(body)}));
  const callAction=body=>handler(new Request('https://edge.example',{method:'POST',headers:{'x-orbit-call-action':'decline','Content-Type':'application/json'},body:JSON.stringify(body)}));
  return {request,callAction,event,id,rows,sent,writes,setTransient:v=>transient=v,setAllowed:v=>allow=v};
@@ -40,11 +40,11 @@ test('activity push routes to inbox, masks private text and skips read or resolv
  const i=fixture('activity');i.rows.orbit_activity={...f.rows.orbit_activity,read_at:new Date().toISOString()};await i.request({eventId:i.id});assert.equal(i.sent.length,0);
 });
 
-async function androidFixture(kind='message',failures=[]){
+async function androidFixture(kind='message',failures=[],avatarUrl=null){
  const {privateKey}=require('node:crypto').generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
  const config={private_key:privateKey,private_key_id:'test-key',client_email:'push@example.test',project_id:'orbit-test'};
  const calls=[],env={ORBIT_FCM_PROJECT_ID:'orbit-test',ORBIT_FCM_SERVICE_ACCOUNT_BASE64:Buffer.from(JSON.stringify(config)).toString('base64')};
- const f=fixture(kind,{env,fetch:async(url,options)=>{
+ const f=fixture(kind,{env,avatarUrl,fetch:async(url,options)=>{
   calls.push({url,body:String(options.body)});
   if(url.includes('oauth2'))return Response.json({access_token:'test-access',expires_in:3600});
   const error=failures.shift();return error?Response.json({error},{status:error.code}):Response.json({name:'projects/orbit-test/messages/test'});
@@ -81,6 +81,16 @@ test('only the matching registered device receives its opaque preview; browser e
  device.previews=false;f.calls.length=0;f.rows.orbit_notification_deliveries=[];
  await f.request({eventId:f.id});
  assert.equal(JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body).message.data.preview,undefined);
+});
+
+test('private profile photos get signed for native alerts, remain private when previews are disabled, and cannot exceed FCM limits',async()=>{
+ const signed='https://dhtbiggamuwoqurguhib.supabase.co/storage/v1/object/sign/chat-assets/avatars/caller/photo.jpg?token='+'a'.repeat(900);
+ const f=await androidFixture('message',[],signed),device=f.rows.orbit_android_push_devices[0];device.previews=true;
+ f.rows.user_profiles={dp_url:'https://dhtbiggamuwoqurguhib.supabase.co/storage/v1/object/public/chat-assets/avatars/caller/photo.jpg'};
+ await f.request({eventId:f.id});let payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);assert.equal(payload.message.data.avatar,signed);assert.ok(!JSON.stringify(f.sent).includes('?token='));
+ f.calls.length=0;f.rows.orbit_notification_deliveries=[];f.rows.messages.notification_previews=[{v:1,u:device.user_id,i:device.installation_id,b:device.binding,k:'k'.repeat(344),n:'n'.repeat(16),c:'c'.repeat(2300)}];
+ await f.request({eventId:f.id});payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);assert.ok(payload.message.data.preview);assert.equal(payload.message.data.avatar,undefined);assert.ok(Buffer.byteLength(JSON.stringify(payload))<4096);
+ f.calls.length=0;f.rows.orbit_notification_deliveries=[];device.previews=false;await f.request({eventId:f.id});payload=JSON.parse(f.calls.find(c=>c.url.includes('fcm.googleapis')).body);assert.equal(payload.message.data.avatar,undefined);
 });
 
 test('obsolete events never send an Android push or revoke a valid installation',async()=>{

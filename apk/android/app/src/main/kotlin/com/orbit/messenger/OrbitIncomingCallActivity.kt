@@ -19,6 +19,8 @@ import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ImageView
+import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
@@ -26,6 +28,7 @@ import org.json.JSONObject
 class OrbitIncomingCallActivity:Activity() {
     private val handler=Handler(Looper.getMainLooper())
     private var call:JSONObject?=null
+    private val avatars by lazy {OrbitNotificationAvatars(this)}
     private val ended=object:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){if(call?.optString("id")==i.getStringExtra("id"))finish()}}
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
@@ -41,28 +44,38 @@ class OrbitIncomingCallActivity:Activity() {
         val row=OrbitIncomingPush.current(this);val path=intent.data?.pathSegments
         if(row==null||path?.size!=2||path[0]!=row.optString("id")||intent.getStringExtra("orbit-call-token")!=row.optString("token")||row.optBoolean("declining")){finish();return}
         call=row;handler.removeCallbacksAndMessages(null);handler.postDelayed({finish()},(row.getLong("expires")-System.currentTimeMillis()).coerceAtLeast(1))
-        val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(28),dp(36),dp(28),dp(36));setBackgroundColor(Color.rgb(12,18,28))}
-        fun label(text:String,size:Float,color:Int=Color.WHITE)=TextView(this).apply{this.text=text;textSize=size;setTextColor(color);gravity=Gravity.CENTER;setPadding(0,dp(12),0,dp(12))}
-        root.addView(label("ORBIT",15f,Color.rgb(255,217,56)).apply{typeface=Typeface.DEFAULT_BOLD;letterSpacing=.18f})
-        root.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
+        val compact=resources.configuration.screenHeightDp<700
+        val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(24),dp(if(compact)24 else 42),dp(24),dp(if(compact)20 else 34));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(48,66,91),Color.rgb(22,33,53),Color.rgb(9,17,31)))}
+        fun label(text:String,size:Float,color:Int=Color.WHITE)=TextView(this).apply{this.text=text;textSize=size;setTextColor(color);gravity=Gravity.CENTER;setPadding(0,dp(if(compact)8 else 12),0,dp(if(compact)8 else 12))}
+        root.addView(label("ORBIT AUDIO",12f,Color.rgb(194,209,228)).apply{typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);letterSpacing=.22f})
         val name=if(row.optBoolean("preview"))row.optString("title","Orbit caller")else "Orbit caller"
+        root.addView(label(name,if(compact)30f else 36f).apply{typeface=Typeface.create("sans-serif-light",Typeface.NORMAL);maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END},LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(18)})
+        root.addView(label("Incoming voice call",16f,Color.rgb(188,201,220)))
+        root.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
         val letter=String(Character.toChars(name.codePoints().findFirst().orElse(79))).uppercase()
-        root.addView(label(letter,48f).apply{background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(Color.rgb(44,57,77))}},LinearLayout.LayoutParams(dp(104),dp(104)))
-        root.addView(label(name,30f).apply{typeface=Typeface.DEFAULT_BOLD})
-        root.addView(label("Incoming Orbit voice call",15f,Color.rgb(179,193,212)))
-        root.addView(View(this),LinearLayout.LayoutParams(1,0,1.5f))
+        val portrait=FrameLayout(this).apply{background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColors(intArrayOf(Color.rgb(93,117,149),Color.rgb(45,62,87)));setStroke(dp(2),0x55ffffff)};clipToOutline=true;elevation=dp(10).toFloat()}
+        val initial=label(letter,64f).apply{typeface=Typeface.create("sans-serif-light",Typeface.NORMAL)}
+        val photo=ImageView(this).apply{scaleType=ImageView.ScaleType.CENTER_CROP;visibility=View.GONE;contentDescription="Caller profile photo"}
+        portrait.addView(initial,FrameLayout.LayoutParams(-1,-1));portrait.addView(photo,FrameLayout.LayoutParams(-1,-1));root.addView(portrait,LinearLayout.LayoutParams(dp(if(compact)112 else 152),dp(if(compact)112 else 152)))
+        if(row.optBoolean("preview")){
+            val url=row.optString("avatar");val owner=row.optString("account")
+            fun paint(bitmap:android.graphics.Bitmap){if(!isFinishing&&OrbitIncomingPush.current(this)?.optString("id")==row.optString("id")){photo.setImageBitmap(bitmap);photo.visibility=View.VISIBLE;initial.visibility=View.GONE}}
+            avatars.cached(owner,url)?.let{paint(it)}?:avatars.request(owner,url){paint(it)}
+        }
+        root.addView(View(this),LinearLayout.LayoutParams(1,0,1.3f))
+        if(!compact)root.addView(label("Microphone off until you answer",12f,Color.rgb(155,175,201)))
         val actions=LinearLayout(this).apply{gravity=Gravity.CENTER;orientation=LinearLayout.HORIZONTAL}
         fun button(title:String,color:Int,isDecline:Boolean):LinearLayout{
-            val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(22),0,dp(22),0)}
+            val column=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER;setPadding(dp(28),dp(16),dp(28),0)}
             val button=ImageButton(this).apply {
                 contentDescription=title+" Orbit call";setImageResource(android.R.drawable.sym_action_call);setColorFilter(Color.WHITE)
                 if(isDecline)rotation=135f
-                setPadding(dp(24),dp(24),dp(24),dp(24));background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(color)}
+                setPadding(dp(25),dp(25),dp(25),dp(25));background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x55ffffff),GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(color)},null);elevation=dp(3).toFloat()
                 setOnClickListener {if(isDecline)decline()else answer()}
             }
             column.addView(button,LinearLayout.LayoutParams(dp(80),dp(80)));column.addView(label(title,14f));return column
         }
-        actions.addView(button("Decline",Color.rgb(195,55,70),true));actions.addView(button("Answer",Color.rgb(25,143,88),false));root.addView(actions)
+        actions.addView(button("Decline",Color.rgb(232,70,80),true));actions.addView(button("Answer",Color.rgb(48,183,112),false));root.addView(actions)
         setContentView(root)
         if(path[1]=="answer")answer()
     }
@@ -83,5 +96,5 @@ class OrbitIncomingCallActivity:Activity() {
         finish()
     }
     private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
-    override fun onDestroy(){handler.removeCallbacksAndMessages(null);unregisterReceiver(ended);super.onDestroy()}
+    override fun onDestroy(){handler.removeCallbacksAndMessages(null);avatars.close();unregisterReceiver(ended);super.onDestroy()}
 }

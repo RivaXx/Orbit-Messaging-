@@ -1,0 +1,21 @@
+# Orbit Messenger 1.20.0 (258)
+
+Call history now follows every terminal call state, including a decline handled while the app is closed. A database trigger updates the matching call message and repairs older unfinished labels. The client also updates its cached history immediately at hangup.
+
+Incoming Android calls post their initial CallStyle notification before starting the ring service. The service preserves that first full-screen handoff instead of launching it twice. The native screen has a lightweight dark gradient, caller portrait and large answer/decline controls, with a compact layout for smaller displays. Cancellation and answer clear the early notification too. Android still controls full-screen eligibility; this update cannot bypass disabled call notifications or manufacturer background restrictions.
+
+Profile photos in Android notifications use a short-lived signed avatar link from the backend, with a bounded private cache scoped to the signed-in account. Message text still requires the authenticated encrypted preview. Disabling previews hides the sender photo as well. Logout/account change removes cached photos. A photo lookup has a 350 ms budget and cannot indefinitely delay a call.
+
+Notes code runs have a full-screen mode, editable run draft with line numbers, error-line navigation and an independent local HTML workspace opened through the Android browser chooser. Python output, standard input and errors remain available. Note code is not uploaded to a code-execution server. Browser workspaces fetch only the verified public runtime; their first run needs internet. Android browsers differ in support for opening local HTML documents; the in-app full-screen workspace remains available.
+
+Common Tkinter-style Python GUI scripts now run through a browser widget adapter. Supported controls include Tk/Toplevel, frames, labels, buttons, entry/text fields, checkboxes, radio buttons, scales, spinboxes, comboboxes, lists and basic Canvas drawing. Variables, callbacks, basic bindings, layout and timers are supported. This is not desktop Tcl/Tk: native extensions, Menu, PhotoImage and other unsupported desktop APIs report an explicit error. GUI state is bounded (200 widgets, 1,000 shapes/items, 32 timers); each active computation/callback has a 10-second limit. Idle GUI windows remain interactive until Stop, close, lock or backgrounding. HTML is a static validated preview; scripts and network access in pasted HTML remain disabled.
+
+Install the signed APK over the existing Orbit app and open it once. Web senders should reload Orbit so their current encryption worker supplies notification previews for registered Android recipients. Existing PIN, encryption, mute and account-binding protections remain in place.
+
+Backend deployment: call-history migration `202612060001_call_history.sql` and the matching `orbit-message-push` Edge Function. Both were deployed and source/results verified. The production repair reported zero terminal call rows retaining unfinished labels.
+
+Validation: 286 logic/crypto tests, 13 push transport tests, PostgreSQL trigger regression, and real bundled-Python browser tests covering callbacks, timers, Canvas, full-screen and independent browser output. The installed Android 1.20.0 APK passed encrypted preview/authentication/account/mute/logout tests; a real HTTPS avatar download replaced its MessagingStyle sender icon and survived cache recreation without crossing accounts. A sleeping-screen local push automatically launched the native call screen, and cancellation closed it. Android Notes ran Python output/error navigation and an interactive Tkinter button callback in full-screen mode; autosave/Back, notification taps, branding and locked-preview checks passed. These are local receiver/emulator tests, not a measurement of Google's delivery time to a physical phone.
+
+APK verification: package `com.orbit.messenger`, version code `258`, version `1.20.0`; certificate matches the earlier Orbit APK; bundled assets match source, including all eight Python runtime files. SHA-256: `2ffcdb183a6cee8824c7be50d6a27be0c38792a492ffc634b5aed457a51b36d4`.
+
+Physical-device FCM latency, Xiaomi power management and arbitrary desktop Tkinter programs are not guaranteed by emulator or transport tests. Google Calendar OAuth consent remains pending as previously requested.

@@ -40,6 +40,14 @@ test('hangup releases microphone and peer immediately while the end RPC is pendi
  c.orbitCallRing=()=>{};c.orbitReportCallEnd=()=>{reports++;return new Promise(()=>{});};c.localAudioStream={getTracks:()=>[{stop(){stopped++;}}]};c.peerConnection={close(){closed++;}};
  await c.endVoiceCall(true);assert.equal(stopped,1);assert.equal(closed,1);assert.equal(reports,1);assert.equal(c._activeCallId,null);assert.equal(node('remote-call-audio').muted,false);
 });
+
+test('terminal calls update cached history even when the call panel is already closed',async()=>{
+ const {c}=setup();vm.runInContext(read('js/orbit-chat-services.js'),c);c._activeCallId=null;c.messageCache=new Map([['room',[{id,type:'call',text:'Voice call'}]]]);
+ await c.receiveOrbitCall({id,room:'room',caller_id:'peer',callee_id:'owner',state:'declined',ended_at:new Date().toISOString()});
+ assert.equal(c.messageCache.get('room')[0].text,'Voice call · declined');
+ const end=new Date(),start=new Date(end-83000);c.orbitRefreshCallHistory({id,room:'room',state:'ended',connected_at:start.toISOString(),ended_at:end.toISOString()});
+ assert.equal(c.messageCache.get('room')[0].text,'Voice call · 83 seconds');
+});
 test('end-of-call queue retries failed updates and keeps other accounts isolated',async()=>{
  const {c,store}=setup();c.navigator.onLine=false;c.orbitReportCallEnd(id,'ended','owner');assert.equal(c.orbitPendingCallEnds('owner').length,1);assert.equal(c.orbitPendingCallEnds('another').length,0);
  c.navigator.onLine=true;let fail=true;c.ensureSupabase=async()=>({rpc:()=>({abortSignal:async()=>({error:fail?{message:'offline'}:null})})});await c.orbitRetryCallEnds();assert.equal(c.orbitPendingCallEnds('owner').length,1);fail=false;await c.orbitRetryCallEnds();assert.equal(c.orbitPendingCallEnds('owner').length,0);

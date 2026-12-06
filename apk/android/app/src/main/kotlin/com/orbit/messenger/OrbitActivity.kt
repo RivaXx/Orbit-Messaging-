@@ -715,6 +715,15 @@ class OrbitActivity : FlutterFragmentActivity() {
                     .putExtra(Intent.EXTRA_TEXT,content), "Share Orbit note"))
                 true
             }
+            "openCodeDocument" -> {
+                val html=args.getString("html");require(html.toByteArray(Charsets.UTF_8).size in 1..8000000)
+                val dir=java.io.File(cacheDir,"orbit-shared-media/code").apply{mkdirs()}
+                val file=java.io.File(dir,"Orbit-Code-${UUID.randomUUID()}.html").apply{writeText(html)}
+                dir.listFiles()?.sortedByDescending{it.lastModified()}?.drop(4)?.forEach{it.delete()}
+                val uri=androidx.core.content.FileProvider.getUriForFile(this,"$packageName.updates",file)
+                val view=Intent(Intent.ACTION_VIEW).setDataAndType(uri,"text/html").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(view,"Open code workspace in browser"));true
+            }
             "shareGiphyLink" -> {
                 val id = args.getString("id")
                 require(id.matches(Regex("[a-zA-Z0-9]{1,48}")))

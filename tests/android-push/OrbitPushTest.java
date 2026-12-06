@@ -44,7 +44,7 @@ public class OrbitPushTest extends Instrumentation {
    long started=SystemClock.elapsedRealtime();
    require((Boolean)receive.invoke(state,context,data),"Sleeping-screen call rejected");
    Notification notice=null;for(int i=0;i<60&&notice==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174)notice=row.getNotification();}
-   require(notice!=null&&notice.fullScreenIntent!=null,"Granted full-screen access produced no full-screen intent");
+   require(notice!=null&&Notification.CATEGORY_CALL.equals(notice.category),"Incoming foreground call notification missing");
    boolean shown=false;for(int i=0;i<80&&!shown;i++){SystemClock.sleep(250);shown=screenText(getUiAutomation().getRootInActiveWindow()).contains("Answer Orbit call");}
    if(!shown){
     System.out.println("Call screen tree: "+screenText(getUiAutomation().getRootInActiveWindow()));
@@ -71,10 +71,24 @@ public class OrbitPushTest extends Instrumentation {
   activate.invoke(state,context,config.put("previews",true));
   String messageId=UUID.randomUUID().toString();data.put("tag","orbit-message-"+messageId);
   data.put("preview",preview(config,messageId,"fcm-test-room","Alex","PRIVATE_ENCRYPTED_PREVIEW"));
+  if("avatar".equals(arguments.getString("mode")))data.put("avatar","https://orbit-messaging.vercel.app/assets/brand/orbit.png");
   require((Boolean)receive.invoke(state,context,data),"Encrypted preview push rejected");SystemClock.sleep(100);
   Notification detail=null;for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))detail=row.getNotification();
   require(detail!=null&&detail.extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Device could not decrypt its background preview");
   require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("Specific message preview decrypted"),"Preview success diagnostic missing");
+  if("avatar".equals(arguments.getString("mode"))){
+   boolean photo=false;
+   for(int attempt=0;attempt<90&&!photo;attempt++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag())){
+    var messages=row.getNotification().extras.getParcelableArray("android.messages");if(messages==null||messages.length==0)continue;
+    var person=(Person)((Bundle)messages[messages.length-1]).getParcelable("sender_person");if(person==null||person.getIcon()==null)continue;
+    var image=person.getIcon().loadDrawable(context);photo=image instanceof android.graphics.drawable.BitmapDrawable&&((android.graphics.drawable.BitmapDrawable)image).getBitmap().getWidth()==192;
+   }}
+   require(photo,"Downloaded sender photo did not replace notification initial");
+   Class<?> cacheType=loader.loadClass("com.orbit.messenger.OrbitNotificationAvatars");var constructor=cacheType.getDeclaredConstructor(Context.class);constructor.setAccessible(true);Object cache=constructor.newInstance(context);Method cached=cacheType.getMethod("cached",String.class,String.class);cached.setAccessible(true);
+   require(cached.invoke(cache,account,data.get("avatar"))!=null,"Avatar was lost when cache instance was recreated");require(cached.invoke(cache,other,data.get("avatar"))==null,"Avatar cache crossed accounts");
+   var close=cacheType.getMethod("close");close.setAccessible(true);close.invoke(cache);disable.invoke(state,context);
+   result.putString("stream","PASS FCM avatar: actual HTTPS download replaces MessagingStyle sender icon; cold cache reuse and account isolation.\n");finish(Activity.RESULT_OK,result);return;
+  }
   data.put("tag","orbit-message-"+UUID.randomUUID());require((Boolean)receive.invoke(state,context,data),"Tampered context fallback failed");SystemClock.sleep(100);
   for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))require(!row.getNotification().extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Wrong message context revealed preview");
   require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("failed authentication"),"Preview failure diagnostic missing");

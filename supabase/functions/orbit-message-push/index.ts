@@ -12,7 +12,7 @@ Deno.serve(async req=>{
  if(!secret||req.headers.get('x-orbit-webhook-secret')!==secret)return new Response('Unauthorized',{status:401});
 
  try{
-  const payload=await req.json();let event:any=null,alert:any=null,recipients:string[]=[],room:string|null=null,isCall=false;
+  const payload=await req.json();let event:any=null,alert:any=null,recipients:string[]=[],room:string|null=null,isCall=false,avatarUser:string|null=null;
   if(uuid(payload.eventId)){
    const {data,error}=await db.rpc('orbit_claim_notification',{event_id:payload.eventId});if(error)throw error;event=data?.[0];if(!event)return Response.json({sent:0});
    if(event.kind==='call'||event.kind==='call_stop'){
@@ -21,7 +21,7 @@ Deno.serve(async req=>{
     // Member verification is independent of the message history record.
     const {data:members}=await db.rpc('orbit_push_call_recipient',{call_key:call.id});
     if(!members?.some((r:any)=>r.user_id===call.callee_id)){await db.from('orbit_notification_outbox').update({sent_at:new Date().toISOString()}).eq('id',event.id);return Response.json({sent:0});}
-    isCall=true;room=call.room;recipients=[call.callee_id];
+    isCall=true;room=call.room;recipients=[call.callee_id];avatarUser=call.caller_id;
     const ended=call.state!=='ringing'||Date.parse(call.created_at)<Date.now()-45000;
     alert={title:call.caller_name||'Orbit call',body:ended?(call.state==='connecting'||call.state==='connected'?'Call answered':'Missed or ended voice call'):'Incoming voice call · Open Orbit to answer',isCall:true,ended,callId:call.id,roomId:call.room,timestamp:Date.parse(ended?event.version:call.created_at),tag:'orbit-call-'+call.id};
    }else if(event.kind==='note'){
@@ -51,7 +51,7 @@ Deno.serve(async req=>{
     if(!message||message.deleted_at||message.type==='call'||!members?.some((r:any)=>r.user_id===event.user_id)){
      await db.from('orbit_notification_outbox').update({sent_at:new Date().toISOString()}).eq('id',event.id);return Response.json({sent:0});
     }
-    room=message.room;recipients=[event.user_id];alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
+    room=message.room;recipients=[event.user_id];avatarUser=message.sender_id;alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
    }else return new Response('Invalid event',{status:400});
   }else{
    if(payload.type!=='INSERT'||payload.table!=='messages'||payload.schema!=='public'||!uuid(payload.record?.id))return new Response('Invalid event',{status:400});
@@ -59,9 +59,10 @@ Deno.serve(async req=>{
    // Calls use the dedicated outbox, never a generic message chime at hangup.
    if(message.type==='call')return Response.json({sent:0});
    const {data,error:recipError}=await db.rpc('orbit_push_message_recipients',{message_id:message.id});if(recipError)throw recipError;recipients=(data||[]).map((r:any)=>r.user_id);room=message.room;
-   alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
+   avatarUser=message.sender_id;alert={title:message.username||'New message',body:'You have a new message.',roomId:room,msgId:message.id,timestamp:Date.parse(message.created_at),tag:'orbit-message-'+message.id,devicePreviews:message.notification_previews};
   }
   if(!recipients.length)return Response.json({sent:0});
+  const avatar=avatarUser&&!alert.ended?orbitPushAvatar(avatarUser):Promise.resolve('');
   const {data:devices,error}=await db.from('orbit_push_subscriptions').select('*').in('user_id',recipients);if(error)throw error;
   const completed=event?await db.from('orbit_notification_deliveries').select('endpoint').eq('event_id',event.id):{data:[]};
   if(completed.error)throw completed.error;
@@ -91,7 +92,7 @@ Deno.serve(async req=>{
    if(!uuid(device.installation_id)||!uuid(device.binding)||!recipients.includes(device.user_id)||
       !device.token||Date.parse(device.updated_at)<Date.now()-45*86400000)return;
    try{
-    const result=await orbitSendAndroidPush(device,alert,event?.expires_at);
+    const result=await orbitSendAndroidPush(device,alert,event?.expires_at,avatar);
     if(result==='obsolete')return;
     if(result==='unregistered'){
      const removed=await db.from('orbit_android_push_devices').delete().eq('installation_id',device.installation_id).eq('binding',device.binding).eq('token',device.token);
@@ -134,11 +135,12 @@ async function orbitFcmAccessToken(config:any):Promise<string>{
  })();
  try{return await orbitFcmAuthPromise;}finally{orbitFcmAuthPromise=null;}
 }
-async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string):Promise<'sent'|'unregistered'|'obsolete'>{
+async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string,avatar?:Promise<string>):Promise<'sent'|'unregistered'|'obsolete'>{
  const config=orbitFcmConfig();
  const kind=alert.activity?'activity':alert.isCall?(alert.ended?'call_stop':'call'):alert.noteId?'reminder':'message';
  const expires=Math.min(Date.now()+86400000,alert.isCall&&!alert.ended?alert.timestamp+45000:eventExpiry?Date.parse(eventExpiry):Date.now()+86400000);
  if(!Number.isFinite(expires)||expires<=Date.now())return 'obsolete';
+ const [photo,firstAccess]=await Promise.all([device.previews&&avatar?avatar:Promise.resolve(''),orbitFcmAccessToken(config)]);
  const message:any={token:device.token,data:{account:device.user_id,binding:device.binding,kind,room:alert.roomId||'',tag:alert.tag,expires:String(Math.floor(expires))},android:{priority:'high',ttl:Math.max(1,Math.floor((expires-Date.now())/1000))+'s'}};
  if(device.previews&&kind==='message'&&Array.isArray(alert.devicePreviews)){
   const box=alert.devicePreviews.find((b:any)=>b?.u===device.user_id&&b?.i===device.installation_id&&b?.b===device.binding);
@@ -151,8 +153,10 @@ async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string):Pr
   message.data.declineToken=await orbitCallProof(alert.callId,device.user_id,expires);
  }
  if(alert.isCall)message.android.collapse_key=alert.callId;
+ if(photo)message.data.avatar=photo;
+ if(new TextEncoder().encode(JSON.stringify(message)).length>3900)delete message.data.avatar;
  for(let attempt=0;attempt<2;attempt++){
-  const access=await orbitFcmAccessToken(config);
+  const access=attempt===0?firstAccess:await orbitFcmAccessToken(config);
   const response=await fetch('https://fcm.googleapis.com/v1/projects/'+config.project+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify({message}),signal:AbortSignal.timeout(6500)});
   if(response.ok)return 'sent';
   const body=await response.json().catch(()=>({}));
@@ -162,6 +166,31 @@ async function orbitSendAndroidPush(device:any,alert:any,eventExpiry?:string):Pr
   throw Error('Android push temporarily unavailable');
  }
  throw Error('Android push delivery incomplete');
+}
+
+const orbitPushAvatars=new Map<string,{until:number,url:string}>();
+async function orbitPushAvatar(user:string):Promise<string>{
+ let timer:number|undefined;
+ try{return await Promise.race([orbitFetchPushAvatar(user),new Promise<string>(resolve=>{timer=setTimeout(()=>resolve(''),350);})]);}
+ finally{clearTimeout(timer);}
+}
+async function orbitFetchPushAvatar(user:string):Promise<string>{
+ try{
+  const saved=orbitPushAvatars.get(user);if(saved&&saved.until>Date.now())return saved.url;
+  const {data}=await db.from('user_profiles').select('dp_url').eq('user_id',user).maybeSingle();
+  const raw=data?.dp_url;if(typeof raw!=='string'||raw.length>4096)return '';
+  const url=new URL(raw);if(url.protocol!=='https:')return '';
+  let photo='';
+  if(url.hostname==='dhtbiggamuwoqurguhib.supabase.co'){
+   const match=url.pathname.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/(chat-assets|avatars)\/(.+)$/);
+   if(!match||match[1]==='chat-assets'&&!match[2].startsWith('avatars/'))return '';
+   const path=decodeURIComponent(match[2]);if(path.split('/').some(p=>p==='..'||p==='.'))return '';
+   const signed=await db.storage.from(match[1]).createSignedUrl(path,300);photo=signed.data?.signedUrl||'';
+  }else if(/^lh[3-6]\.googleusercontent\.com$/.test(url.hostname)&&url.pathname.startsWith('/a'))photo=raw;
+  if(photo.length>1800)return '';
+  orbitPushAvatars.set(user,{until:Date.now()+120000,url:photo});while(orbitPushAvatars.size>200)orbitPushAvatars.delete(orbitPushAvatars.keys().next().value!);
+  return photo;
+ }catch(_){return '';}
 }
 
 function orbitCallProofBytes(id:string,account:string,expires:number){return new TextEncoder().encode(JSON.stringify(['orbit-call-decline-v1',id,account,expires]));}

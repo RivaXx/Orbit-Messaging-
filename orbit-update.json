@@ -1,16 +1,16 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.19.1",
-  "versionCode": 257,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.19.1/Orbit-Messenger-v1.19.1.apk",
-  "summary": "Closed-app preview continuity and compact fading home footer",
+  "versionName": "1.20.0",
+  "versionCode": 258,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.20.0/Orbit-Messenger-v1.20.0.apk",
+  "summary": "Call history repair, native incoming calls, notification photos and full-screen Python GUI workspace",
   "changes": [
-    "Updated the web encryption sender and worker together; web users should reload Orbit once",
-    "Queued encrypted messages rebuild previews for newly registered recipient devices at dispatch",
-    "Routine registration refresh no longer temporarily disables an existing certified preview key",
-    "Notification diagnostics identify missing sender previews separately from authentication failures",
-    "Shorter 30px home credit with chats scrolling and fading behind it; the last card stays reachable",
-    "Install over the existing app; open Orbit once, then ask the web sender to reload and send a new message"
+    "Ended, declined and missed calls update their chat history instead of staying Calling",
+    "Incoming Android call screen posts before the ring service starts, with redesigned answer and decline controls",
+    "Short-lived private profile-photo links and account-scoped Android notification avatar caching",
+    "Full-screen HTML/Python workspace with line numbers, error navigation and independent browser view",
+    "Common Tkinter controls, callbacks, timers and Canvas drawing; unsupported desktop APIs report clear errors",
+    "Install over the existing app and open it once; web senders should reload Orbit"
   ],
-  "sha256": "2dc782291fe537301536acd85153baf1caef612944ac2495e0a38f26c717389c"
+  "sha256": "2ffcdb183a6cee8824c7be50d6a27be0c38792a492ffc634b5aed457a51b36d4"
 }

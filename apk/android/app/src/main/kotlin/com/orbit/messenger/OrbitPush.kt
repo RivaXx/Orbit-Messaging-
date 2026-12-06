@@ -130,13 +130,20 @@ internal object OrbitPush {
                 val id=tag.removePrefix("orbit-call-");if(!uuid(id))return false
                 val remaining=(expires-now).coerceAtMost(45000)
                 val preview=p.getBoolean("previews",false)
-                val call=OrbitIncomingPush.stage(context,id,account,data["binding"]!!,data["caller"].orEmpty().ifBlank{"Orbit caller"},now+remaining,preview,data["declineToken"],data["declineExpires"]?.toLongOrNull()?:0)?:return false
+                val call=OrbitIncomingPush.stage(context,id,account,data["binding"]!!,data["caller"].orEmpty().ifBlank{"Orbit caller"},now+remaining,preview,data["declineToken"],data["declineExpires"]?.toLongOrNull()?:0,data["avatar"])?:return false
                 if(OrbitIncomingRingService.ringingId==id)return true
+                // Wake the call surface immediately; do not wait for the
+                // foreground service's main-thread startup to display it.
+                val manager=context.getSystemService(android.app.NotificationManager::class.java)
+                if(android.os.Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())runCatching {
+                    val notice=notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining,true)
+                    if(notice!=null){manager.notify(6174,notice);OrbitIncomingPush.earlyNotificationId=id}
+                }
                 try {
                     val service=android.content.Intent(context,OrbitIncomingRingService::class.java).putExtra("id",id)
                     androidx.core.content.ContextCompat.startForegroundService(context,service)
                 }catch(_:RuntimeException){
-                    notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
+                    if(OrbitIncomingPush.earlyNotificationId!=id)notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
                 }
                 p.edit().putLong("lastPostedAt",now).putString("lastResult","Native incoming call posted").apply()
                 return true
@@ -153,7 +160,7 @@ internal object OrbitPush {
             }).apply()
             if(detail!=null) {
                 args.put("preview",true).put("title",detail.optString("title").take(80)).put("body",detail.optString("body").take(500))
-                    .put("sender",detail.optString("sender")).put("avatar",detail.optString("avatar"))
+                    .put("sender",detail.optString("sender")).put("avatar",data["avatar"].orEmpty().ifBlank{detail.optString("avatar")})
             }
             // Only a locally authenticated device envelope can reveal a snippet.
             val posted = notifications.show(args, detail!=null)

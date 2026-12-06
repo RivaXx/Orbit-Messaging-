@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-257';
+const CACHE_NAME = 'orbit-runtime-258';
 const PRECACHE_URLS = [
     "./js/notification-preview.mjs?v=previews-257",
     "./js/orbit-code-runner.js",
@@ -161,7 +161,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=previews-257",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=messaging-253",
+    "./notes.css?v=workspace-258",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",
@@ -208,9 +208,9 @@ const PRECACHE_URLS = [
     "./js/chat-share.js?v=orbit-1.6.0",
     "./js/chat/message-controls.js?v=orbit-1.6.0",
     "./js/chat/chat-history.js?v=orbit-1.7.1",
-    "./js/chat/chat-feed.js?v=experience-190",
+    "./js/chat/chat-feed.js?v=workspace-258",
     "./js/chat/chat-dispatcher.js?v=orbit-1.6.0",
-    "./js/chat/chat-realtime.js?v=orbit-1.6.0",
+    "./js/chat/chat-realtime.js?v=workspace-258",
     "./js/chat.js?v=orbit-1.6.0",
     "./js/calculator.js?v=orbit-1.6.0",
     "./js/tools.js?v=orbit-1.10.0",
@@ -220,7 +220,7 @@ const PRECACHE_URLS = [
     "./js/ui/ui-modals.js?v=activity-230",
     "./js/ui/ui-notifications.js?v=orbit-1.7.1",
     "./js/ui.js?v=orbit-1.6.0",
-    "./js/orbit-chat-services.js?v=orbit-1.6.0",
+    "./js/orbit-chat-services.js?v=workspace-258",
     "./js/orbit-media-editor.js?v=experience-190",
     "./js/orbit-private-photos.js?v=orbit-1.6.0",
     "./js/orbit-banner-weather.js?v=orbit-1.6.0",
@@ -228,7 +228,7 @@ const PRECACHE_URLS = [
     "./js/messaging-experience.js?v=orbit-1.6.0",
     "./js/clock-reliable.js?v=orbit-1.11.0",
     "./js/notification-actions.js?v=activity-230",
-    "./js/call-experience.js?v=orbit-1.6.0",
+    "./js/call-experience.js?v=workspace-258",
     "./js/orbit-interface.js?v=orbit-1.11.0"
 ];
 

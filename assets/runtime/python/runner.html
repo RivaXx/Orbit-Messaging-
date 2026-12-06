@@ -1,8 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; connect-src http://127.0.0.1:* https://orbit-messaging.vercel.app/assets/runtime/python/ https://appassets.androidplatform.net/assets/assets/runtime/python/; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"></head><body><script>
 // This frame has an opaque origin. It receives only the current source and stdin.
 // Preload public runtime assets in the owner frame. Older Android WebViews do not route worker module/network loads through their asset loader.
+/* ORBIT_GUI_RENDERER */
 const base=new URL('./',location.href).href;
-const policy=document.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; script-src 'wasm-unsafe-eval' blob: "+base+"; connect-src "+base+"; worker-src blob:; base-uri 'none'; form-action 'none'";document.head.append(policy);
+const policy=document.createElement('meta');policy.httpEquiv='Content-Security-Policy';policy.content="default-src 'none'; script-src 'wasm-unsafe-eval' blob: "+base+"; connect-src "+base+"; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";document.head.append(policy);
 let worker,busy=false,stopped=false;const downloads=new AbortController();
 window.addEventListener('pagehide',()=>{stopped=true;downloads.abort();worker?.terminate();});
 
@@ -15,9 +16,26 @@ window.addEventListener('message',async event=>{
  if(stopped)return;
  const decoder=new TextDecoder();
 
- const text=decoder.decode(files['pyodide.js'])+'\n'+decoder.decode(files['pyodide.asm.js'])+'\n'+`self.onmessage=async event=>{'use strict';const send=self.postMessage.bind(self),nonce=event.data.nonce,report=data=>send({...data,nonce});try{
+ const text=decoder.decode(files['pyodide.js'])+'\n'+decoder.decode(files['pyodide.asm.js'])+'\n'+`let py=null,ownerNonce=null;self.onmessage=async event=>{'use strict';
+ if(py){if(event.data?.nonce!==ownerNonce||event.data.type!=='gui-event')return;const send=self.postMessage.bind(self),report=data=>send({...data,nonce:ownerNonce});report({type:'busy'});try{
+ py.globals.set('_orbit_gui_payload',JSON.stringify(event.data.event).slice(0,40000));
+ const result=py.runPython(\`_out=_OrbitOutput()
+_result={'output':'','line':0,'error':''}
+try:
+ with contextlib.redirect_stdout(_out),contextlib.redirect_stderr(_out): _orbit_gui_dispatch(_orbit_gui_payload)
+except BaseException as e:
+ _result['error']=''.join(traceback.format_exception_only(type(e),e))[:4000]
+ _result['line']=getattr(e,'lineno',0) or next((f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename=='<orbit-note>'),0)
+_result['output']=_out.text
+_result['gui']=bool(_gui_active and not _result['error'])
+if _result['gui']: _orbit_gui_flush()
+json.dumps(_result)\`);report({type:'result',...JSON.parse(result)});
+ }catch(error){report({type:'result',error:String(error.message).slice(0,1000),line:0,output:''});}return;}
+ const send=self.postMessage.bind(self),nonce=event.data.nonce,report=data=>send({...data,nonce});ownerNonce=nonce;try{
  const files=event.data.files;self.fetch=async request=>{const url=typeof request==='string'?request:request.url||String(request),name=url.startsWith(${JSON.stringify(base)})?url.slice(${base.length}):'';if(!Object.prototype.hasOwnProperty.call(files,name))throw Error('Network access is unavailable in the code runner');return new Response(files[name],{headers:{'Content-Type':name.endsWith('.wasm')?'application/wasm':name.endsWith('.json')?'application/json':'application/octet-stream'}});};
- const py=await loadPyodide({indexURL:${JSON.stringify(base)},fullStdLib:false});
+ py=await loadPyodide({indexURL:${JSON.stringify(base)},fullStdLib:false});
+ py.globals.set('_orbit_gui_emit',text=>{const data=String(text);if(data.length>300000)throw Error('GUI output is too large');report({type:'gui',gui:JSON.parse(data)});});
+ py.runPython(new TextDecoder().decode(event.data.guiShim));
  report({type:'ready'});
  py.globals.set('_orbit_source',event.data.source);py.globals.set('_orbit_stdin',event.data.stdin);
  const result=py.runPython(\`import io, sys, json, traceback, contextlib
@@ -31,18 +49,24 @@ sys.stdin=io.StringIO(_orbit_stdin)
 try:
  with contextlib.redirect_stdout(_out), contextlib.redirect_stderr(_out):
   exec(compile(_orbit_source, '<orbit-note>', 'exec'), {'__name__':'__main__'})
+except _OrbitMainloop:
+ pass
 except BaseException as e:
  _result['error']=''.join(traceback.format_exception_only(type(e), e))[:4000]
  _result['line']=getattr(e,'lineno',0) or next((f.lineno for f in reversed(traceback.extract_tb(e.__traceback__)) if f.filename=='<orbit-note>'),0)
 _result['output']=_out.text
+_result['gui']=bool(_gui_active and not _result['error'])
+if _result['gui']: _orbit_gui_flush()
 json.dumps(_result)\`);
  report({type:'result',...JSON.parse(result)});
  }catch(error){report({type:'result',error:'Python runtime could not start: '+String(error.message).slice(0,1000),line:0,output:''});}};`;
  const url=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
  worker=new Worker(url);window.addEventListener('pagehide',()=>URL.revokeObjectURL(url),{once:true});
- worker.onmessage=e=>{if(e.data?.nonce!==nonce)return;parent.postMessage({channel:'orbit-code-result',token,...e.data},'*');if(e.data.type==='result')worker.terminate();};
+ worker.onmessage=e=>{if(e.data?.nonce!==nonce)return;
+  if(e.data.type==='gui')try{OrbitTkGui.render(e.data.gui,event=>worker.postMessage({type:'gui-event',nonce,event}));}catch(error){worker.terminate();parent.postMessage({channel:'orbit-code-result',token,type:'result',error:'GUI rendering failed: '+error.message,line:0,output:''},'*');return;}
+  parent.postMessage({channel:'orbit-code-result',token,...e.data},'*');if(e.data.type==='result'&&!e.data.gui)worker.terminate();};
  worker.onerror=e=>{worker.terminate();parent.postMessage({channel:'orbit-code-result',token,type:'result',error:'Python runtime unavailable: '+(e.message||'Worker could not start'),line:0,output:''},'*');};
- const binary=Object.fromEntries(['pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(name=>[name,files[name]]));worker.postMessage({nonce,source:String(source).slice(0,5000000),stdin:String(stdin||'').slice(0,20000),files:binary},Object.values(binary));
+ const binary=Object.fromEntries(['pyodide.asm.wasm','python_stdlib.zip','pyodide-lock.json'].map(name=>[name,files[name]]));worker.postMessage({nonce,source:String(source).slice(0,5000000),stdin:String(stdin||'').slice(0,20000),guiShim:files['orbit_tkinter.py'],files:binary},[...Object.values(binary),files['orbit_tkinter.py']]);
  }catch(error){parent.postMessage({channel:'orbit-code-result',token,type:'result',error:'Python runtime could not load: '+error.message,line:0,output:''},'*');}
 });
 parent.postMessage({channel:'orbit-python-frame-ready'},'*');
