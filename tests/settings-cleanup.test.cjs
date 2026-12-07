@@ -86,7 +86,7 @@ test('cleanup drops old cached messages but preserves newer and unsent messages'
     assert.deepEqual(Array.from(context.messageCache.get('room'),m=>m.id),['new','pending']);
 });
 
-async function edgeContext({email='rivaldo.a.rodrigues@gmail.com',authError=false,secret,enabled=false,queue=[],photos=[],removeError=false,ready=true}={}) {
+async function edgeContext({email='rivaldo.a.rodrigues@gmail.com',authError=false,uid='dbf4c8c2-af2f-4aea-a317-a63773fb8e6b',confirmed=true,secret,enabled=false,queue=[],photos=[],removeError=false,removeNoop=false,ready=true}={}) {
     const helpers=await import('../supabase/functions/orbit-admin-cleanup/cleanup.ts');
     const calls={enqueue:0,removed:[],deleted:[],updates:[]};
     const remaining=[...queue],jobId='11111111-1111-4111-8111-111111111111';
@@ -96,12 +96,14 @@ async function edgeContext({email='rivaldo.a.rodrigues@gmail.com',authError=fals
             single:async()=>({data:{enabled},error:null}),then:resolve=>resolve({data:table==='orbit_cleanup_queue'?queue:[],count:removeError?queue.length:0,error:null})};
         return q;
     }
-    const db={auth:{getUser:async()=>({data:{user:authError?null:{email}},error:authError})},from:query,
+    const db={auth:{getUser:async()=>({data:{user:authError?null:{email,id:uid,email_confirmed_at:confirmed?'2026-01-01T00:00:00Z':null}},error:authError})},from:query,
         storage:{from:bucket=>({remove:async paths=>{calls.removed.push({bucket,paths});return {error:removeError?{message:'retry'}:null};}})},
         rpc:(name,args)=>{
-            if(name==='orbit_begin_cleanup'){calls.enqueue++;return Promise.resolve({data:[{id:jobId}],error:null});}
+            if(name==='orbit_cleanup_inventory')return Promise.resolve({data:{notes_protected:true,buckets:[]},error:null});
+            if(name==='orbit_cleanup_pending_keys')return Promise.resolve({data:remaining.filter(r=>args.object_keys.includes(r.id)).length,error:null});
+            if(name==='orbit_begin_cleanup'||name==='orbit_begin_reviewed_cleanup'){calls.enqueue++;return Promise.resolve({data:[{id:jobId}],error:null});}
             if(name==='orbit_cleanup_batch')return Promise.resolve({data:remaining.slice(0,100),error:null});
-            if(name==='orbit_finish_cleanup_batch'){for(const id of args.removed_keys){const i=remaining.findIndex(r=>r.id===id);if(i>=0)remaining.splice(i,1);calls.deleted.push(id);}return Promise.resolve({error:null});}
+            if(name==='orbit_finish_cleanup_batch'){for(const id of (removeNoop?[]:args.removed_keys)){const i=remaining.findIndex(r=>r.id===id);if(i>=0)remaining.splice(i,1);calls.deleted.push(id);}return Promise.resolve({error:null});}
             if(name==='orbit_cleanup_job_status')return Promise.resolve({data:{job_id:jobId,messages:3,files:queue.length-remaining.length,total_files:queue.length,pending:remaining.length,complete:!remaining.length},error:null});
             if(name==='orbit_cleanup_schedule_ready')return Promise.resolve({data:ready,error:null});
             return {range:async(offset)=>({data:offset?[]:name==='orbit_cleanup_protected_urls'?photos:[],error:null})};
@@ -112,12 +114,12 @@ async function edgeContext({email='rivaldo.a.rodrigues@gmail.com',authError=fals
     let source=fs.readFileSync(path.join(root,'supabase/functions/orbit-admin-cleanup/index.ts'),'utf8').replace(/^import .*;\r?\n/gm,'');
     vm.runInContext(stripTypeScriptTypes(source),context);
     return {calls,request:async(body,headers={'x-orbit-user-token':'test-token'})=>{
-        const response=await handler(new Request('https://project.supabase.co',{method:'POST',headers,body:JSON.stringify(body)}));
-        return {status:response.status,data:await response.json()};
+        const response=await handler(new Request('https://project.supabase.co',{method:'POST',headers,body:JSON.stringify(body.confirm==='CLEAR_ALL_MESSAGES'?{typed_confirmation:'DELETE ALL CHATS',preview_id:'22222222-2222-4222-8222-222222222222',...body}:body)}));
+        return {status:response.status,origin:response.headers.get('Access-Control-Allow-Origin'),data:await response.json()};
     }};
 }
 test('only exact primary admin is accepted; spoofed or invalid sessions cannot enqueue cleanup',async()=>{
-    for(const options of [{email:'rivacolony@gmail.com'},{email:'someone@example.com'},{authError:true}]) {
+    for(const options of [{email:'rivacolony@gmail.com'},{email:'someone@example.com'},{authError:true},{uid:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'},{confirmed:false}]) {
         const edge=await edgeContext(options); const result=await edge.request({action:'clear',confirm:'CLEAR_ALL_MESSAGES'});
         assert.ok([401,403].includes(result.status)); assert.equal(edge.calls.enqueue,0);
     }
@@ -151,3 +153,6 @@ test('failed storage deletion remains queued and is reported pending',async()=>{
     assert.equal(result.data.complete,false);assert.equal(result.data.retry,true);
     await edge.request({action:'continue',job_id:result.data.job_id});assert.equal(edge.calls.enqueue,1);
 });
+
+test('typed review and native APK origin are required and supported',async()=>{const edge=await edgeContext();assert.equal((await edge.request({action:'clear',confirm:'CLEAR_ALL_MESSAGES',typed_confirmation:''})).status,400);assert.equal((await edge.request({action:'clear',confirm:'CLEAR_ALL_MESSAGES',preview_id:'invalid'})).status,400);const r=await edge.request({action:'inventory'},{'x-orbit-user-token':'test-token',origin:'https://appassets.androidplatform.net'});assert.equal(r.status,200);assert.equal(r.origin,'https://appassets.androidplatform.net');assert.equal(r.data.notes_protected,true)});
+test('Storage API success with undeleted metadata stays pending and stops retry loop',async()=>{const edge=await edgeContext({removeNoop:true,queue:[{id:1,bucket:'chat-assets',path:'fixture.jpg'}]});const result=await edge.request({action:'clear',confirm:'CLEAR_ALL_MESSAGES'});assert.equal(result.status,200);assert.equal(result.data.complete,false);assert.equal(result.data.retry,true);assert.equal(result.data.pending,1);assert.equal(edge.calls.removed.length,1)});

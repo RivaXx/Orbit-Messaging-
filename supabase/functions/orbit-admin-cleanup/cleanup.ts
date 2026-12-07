@@ -1,4 +1,8 @@
 export const ADMIN_EMAIL = 'rivaldo.a.rodrigues@gmail.com';
+export const ADMIN_ID = 'dbf4c8c2-af2f-4aea-a317-a63773fb8e6b';
+export function isCleanupAdminUser(user: any): boolean {
+    return isCleanupAdmin(user?.email) && user?.id === ADMIN_ID && typeof user?.email_confirmed_at === 'string' && !!user.email_confirmed_at;
+}
 export function isCleanupAdmin(email: unknown): boolean {
     return typeof email === 'string' && email.trim().toLowerCase() === ADMIN_EMAIL;
 }

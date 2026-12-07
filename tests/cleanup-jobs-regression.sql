@@ -23,6 +23,7 @@ begin
  ('uploads',prefix||'/became-profile.jpg','1969-01-01','1969-01-01'),
  ('files',prefix||'/changed.bin','1969-01-01','1969-01-01'),
  ('files',prefix||'/new.bin',now(),now());
+ perform public.orbit_cleanup_refresh_note_protection();
  if not public.orbit_cleanup_object_protected('uploads',prefix||'/profile photo.jpg','1970-01-01') then raise exception 'Encoded profile URL was not protected';end if;
  job:=public.orbit_begin_cleanup('all','1970-01-01');
  resumed:=public.orbit_begin_cleanup('all',now());
@@ -35,10 +36,10 @@ begin
  select count(*) into n from public.orbit_cleanup_batch(job.id,lease_key);
  if n<>5 then raise exception 'Expected five eligible buckets, got %',n;end if;
  if exists(select 1 from public.orbit_cleanup_batch(job.id,gen_random_uuid())) then raise exception 'A leased object was claimed twice';end if;
- -- Simulate one successful API result and a failed batch; no physical files exist.
+ -- Simulate an HTTP success WITHOUT metadata removal; it must remain pending. No physical files exist.
  perform public.orbit_finish_cleanup_batch(job.id,lease_key,array[(select id from public.orbit_cleanup_objects where job_id=job.id and state='pending' limit 1)]);
  report:=public.orbit_cleanup_job_status(job.id);
- if (report->>'pending')::int<>4 or (report->>'complete')::boolean then raise exception 'Storage failure reported success';end if;
+ if (report->>'pending')::int<>5 or (report->>'complete')::boolean then raise exception 'Storage failure reported success';end if;
  if (select count(*) from storage.objects where name like prefix||'/%')<>10 then raise exception 'SQL removed storage metadata';end if;
  if has_function_privilege('authenticated','public.orbit_begin_cleanup(text,timestamptz)','EXECUTE') or has_table_privilege('authenticated','public.orbit_cleanup_objects','SELECT') then raise exception 'Client can perform cleanup directly';end if;
 end $$;

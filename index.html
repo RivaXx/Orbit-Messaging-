@@ -315,7 +315,7 @@
                 <div class="dash-title-wrap">
                     <div class="dash-title orbit-title-shimmer">Orbit</div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.22.0</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.22.1</div>
                 </div>
             </div>
 
@@ -1484,14 +1484,14 @@
                 </div>
                 <div class="admin-storage-card">
                     <p class="admin-storage-description">
-                        Clears all text messages and message attachments from every account, including the admin. <strong>Profile pictures and accounts are preserved.</strong> Manual cleanup covers all existing messages; scheduled cleanup removes messages older than 10 days.
+                        Clears all text messages and message attachments from every account, including the admin. <strong>Profile pictures and accounts are preserved.</strong> All Notes, attachments, shared notes, debts, expenses and history stay untouched. Review live usage before cleanup; actual file deletion is verified. Scheduled cleanup removes chat content older than 10 days.
                     </p>
                     <div class="admin-storage-toggle-row">
                         <span><strong>Scheduled cleanup</strong><small>All messages and attachments · older than 10 days</small></span>
                         <input type="checkbox" id="chk-auto-storage-clean" onchange="toggleAutoStorageClean(this.checked)" aria-label="Enable scheduled cleanup" style="accent-color:var(--accent); width:18px; height:18px; cursor:pointer;">
                     </div>
                     <button type="button" id="orbit-admin-clean-button" class="btn-reset touch-fix admin-storage-action" onclick="adminCleanOldNonAdminMedia()">
-                        <i class="fa-solid fa-broom"></i> Clear all messages &amp; media
+                        <i class="fa-solid fa-broom"></i> Review chat storage cleanup
                     </button>
                     <p id="orbit-cleanup-status" class="settings-subtext" role="status" aria-live="polite"></p>
                 </div>
@@ -2698,7 +2698,7 @@
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=previews-257-activity-230"></script>
     <script defer src="js/ui/ui-navigation.js?v=power-259"></script>
-    <script defer src="js/ui/ui-modals.js?v=power-259"></script>
+    <script defer src="js/ui/ui-modals.js?v=cleanup-262"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2809,5 +2809,7 @@
 <script defer src="js/finance-ui.js?v=finance-261"></script>
 <script defer src="js/finance-python.js?v=finance-261"></script>
 <script defer src="js/orbit-expenses.js?v=finance-261"></script>
+<link rel="stylesheet" href="admin-storage.css?v=cleanup-262">
+<script defer src="js/admin-storage.js?v=cleanup-262"></script>
 </body>
 </html>
