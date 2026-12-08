@@ -5,7 +5,14 @@ const OrbitNotes = (() => {
     const upcoming = row => media?.occurrence(row) ?? Date.parse(row.reminder_at);
     const locks = typeof OrbitNoteLock !== 'undefined' ? OrbitNoteLock : null;
     let nativeReminderRequest = "";
-    const colors = ['default','blue','green','rose','amber'];
+    const colors = ['default','blue','green','rose','amber','lavender','teal','peach','sand','slate','mint','coral'];
+    const colorNames = {default:'Neutral',blue:'Sky',green:'Sage',rose:'Rose',amber:'Honey',lavender:'Lavender',teal:'Teal',peach:'Peach',sand:'Sand',slate:'Slate',mint:'Mint',coral:'Coral'};
+    const categoryName = row => {
+        const folder=String(row.folder||'').trim().toLowerCase();
+        if(['personal','work'].includes(folder))return folder;
+        return (row.tags||[]).some(tag=>String(tag).trim().toLowerCase()==='work')?'work':
+            (row.tags||[]).some(tag=>String(tag).trim().toLowerCase()==='personal')?'personal':'';
+    };
     const state = {owner:null, rows:[], filter:'all', query:'', layout:'list', sort:'updated', selected:new Set(), visible:60};
     const filters = {tasks:'Checklist order',tag:'Label', color:'Colour', type:'Type', date:'Updated', reminder:'Reminder', image:'Image', folder:'Folder', sort:'Sort', layout:'View'};
     const el = id => document.getElementById(id);
@@ -219,6 +226,7 @@ const OrbitNotes = (() => {
             [['all','Notes','notes'],['shared','Shared with me','shared'],['pinned','Pinned','pin'],['archived','Archive','archive'],['trash','Trash','trash'],['templates','Templates','template']].map(([id,name,glyph]) => '<button type="button" data-note-filter="' + id + '" aria-label="'+name+'" title="'+name+'">'+icon(glyph)+'<span>' + name + '</span></button>').join('') +
             '</div><div class="notes-finance-shortcuts" role="group" aria-label="Personal finance">'+[['debts','My Debts','wallet'],['expenses','Expenses','receipt']].map(([id,name,glyph])=>'<button type="button" data-note-filter="'+id+'" aria-label="'+name+'" title="Open '+name+'"><span class="notes-finance-glyph">'+icon(glyph)+'</span><span>'+name+'</span>'+icon('chevron')+'</button>').join('')+'</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
+        const categories=document.createElement('div');categories.className='notes-category-shortcuts';categories.setAttribute('role','group');categories.setAttribute('aria-label','Note categories');categories.innerHTML=[['personal','Personal','profile'],['work','Work','major']].map(([id,name,glyph])=>'<button type="button" data-note-filter="'+id+'" aria-label="'+name+' notes" aria-pressed="false">'+icon(glyph)+'<span>'+name+'</span></button>').join('');toolbar.querySelector('.notes-finance-shortcuts').before(categories);
         const appearance = document.createElement('button'); appearance.type='button';appearance.className='notes-icon';appearance.setAttribute('aria-label','Notes wallpaper');appearance.title='Notes wallpaper';appearance.innerHTML=icon('wallpaper');appearance.onclick=()=>appearanceSheet();toolbar.querySelector('.notes-search-row').append(appearance);
         const overview=document.createElement('div');overview.className='notes-overview';overview.innerHTML='<div><h3 id="notes-collection-title">Your notes</h3><p id="notes-collection-count"></p></div><div class="notes-view-switch" role="group" aria-label="Notes view"><button type="button" data-notes-view="grid" aria-label="Grid view"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button><button type="button" data-notes-view="list" aria-label="List view"><i class="fa-solid fa-list" aria-hidden="true"></i></button></div>';
         overview.querySelectorAll('[data-notes-view]').forEach(button=>button.innerHTML=icon(button.dataset.notesView));
@@ -233,6 +241,7 @@ const OrbitNotes = (() => {
             if (button.dataset.noteFilter === 'expenses') {void window.OrbitExpenses?.open();return;}
             if (button.dataset.noteFilter === 'debts') {void window.OrbitDebts?.open();return;}
             if (button.dataset.noteFilter) {
+                if(['personal','work'].includes(button.dataset.noteFilter))state.folder='';
                 state.filter = button.dataset.noteFilter;
                 OrbitNoteSharing.show(state.filter === 'shared');
                 state.selected.clear();
@@ -292,12 +301,12 @@ const OrbitNotes = (() => {
     }
     let suppressClickUntil = 0;
     const unique = values => [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b));
-    const collections = () => unique(state.rows.map(row => row.folder));
+    const collections = () => unique(['Personal','Work',...state.rows.map(row => row.folder)]);
     const tags = () => unique(state.rows.flatMap(row => row.tags));
     function filterSheet() {
         const selections = {
             tasks:[['unchecked','Unchecked items first']],
-            tag:tags().map(value => [value,value]), color:colors.map(color => [color,color]),
+            tag:tags().map(value => [value,value]), color:colors.map(color => [color,colorNames[color]]),
             type:[['text','Text'],['checklist','Checklist'],['link','Contains link']],
             date:[['today','Today'],['week','Past 7 days'],['month','Past 30 days']],
             reminder:[['yes','Has a reminder'],['no','No reminder']],
@@ -343,7 +352,7 @@ const OrbitNotes = (() => {
         const element = document.createElement('dialog');
         element.className = 'notes-sheet';
         element.setAttribute('aria-label',title);
-        element.innerHTML = '<div class="notes-sheet-heading"><h2>' + title + '</h2><form method="dialog"><button type="submit" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form></div>' + content;
+        element.innerHTML = '<div class="notes-sheet-heading"><h2>' + title + '</h2><form method="dialog"><button type="submit" aria-label="Close">'+window.OrbitFinance.icon('close')+'</button></form></div>' + content;
         element.onclose = () => element.remove();
         document.body.append(element);
         element.showModal();
@@ -388,10 +397,11 @@ const OrbitNotes = (() => {
             // still expose records (including conflict copies) for recovery.
             const finance = /^ORBIT-(?:DEBT|EXPENSE|BUDGET)\/1\n/.test(row.content || '') ||
                 row.lockbox && ['Debts','Expenses'].includes(row.folder) && row.tags?.includes(row.folder);
-            if (finance && ['all','pinned'].includes(state.filter) && !['Debts','Expenses'].includes(state.folder)) return false;
+            if (finance && ['all','pinned','personal','work'].includes(state.filter) && !['Debts','Expenses'].includes(state.folder)) return false;
             if (state.filter === 'trash') return !!row.deleted_at && (!row.trash_expires_at || Date.parse(row.trash_expires_at) > +now);
             if (row.deleted_at || (state.filter === 'archived') !== row.archived) return false;
             if (state.filter === 'templates') return row.is_template;
+            if (['personal','work'].includes(state.filter) && categoryName(row)!==state.filter) return false;
             return !row.is_template && (state.filter !== 'pinned' || row.pinned);
         }).filter(row => {
             if (state.tag && !row.tags.includes(state.tag) || state.color && row.color !== state.color || state.folder && row.folder !== state.folder) return false;
@@ -419,7 +429,7 @@ const OrbitNotes = (() => {
         const shared=state.filter==='shared';
         el('notes-open-filters').disabled=shared;el('notes-open-filters').title=shared?'Use search to filter shared notes':'Filter notes';
         el('notes-chips').hidden=shared;
-        el('notes-collection-title').textContent=({all:'Your notes',shared:'Shared with you',pinned:'Pinned notes',archived:'Archive',trash:'Trash',templates:'Your templates'})[state.filter]||'Your notes';
+        el('notes-collection-title').textContent=({all:'Your notes',personal:'Personal notes',work:'Work notes',shared:'Shared with you',pinned:'Pinned notes',archived:'Archive',trash:'Trash',templates:'Your templates'})[state.filter]||'Your notes';
         el('notes-collection-count').textContent=shared?'Collaborate with your Orbit friends':rows.length+' '+(rows.length===1?'note':'notes')+' · Changes save automatically';
         document.querySelectorAll('[data-notes-view]').forEach(button=>{button.disabled=shared;button.setAttribute('aria-pressed',String(button.dataset.notesView===state.layout));});
         const createButton=document.querySelector('.notes-create');if(createButton)createButton.innerHTML=window.OrbitFinance.icon('add')+'<span>'+(state.filter==='templates'?'New template':'New note')+'</span>';
@@ -508,7 +518,7 @@ const OrbitNotes = (() => {
         const selected = state.selected.has(row.id), color = colors.includes(row.color) ? row.color : 'default';
         const mediaItems = row.lockbox ? [] : attachments(row);
         const preview = window.OrbitDebts?.preview(row) || window.OrbitExpenses?.preview(row) || row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
-        return '<article class="orbit-note-card" data-color="' + color + '" data-note-id="' + esc(row.id) + '" data-selected="' + selected + '">' +
+        return '<article class="orbit-note-card" data-color="' + color + '" data-template="'+!!row.is_template+'" data-note-id="' + esc(row.id) + '" data-selected="' + selected + '">' +
             '<header><button class="note-open" type="button" data-note-action="open" draggable="' + !row.deleted_at + '"><span class="note-card-title">' +
             (row.lockbox ? '<span aria-label="Locked">'+icon('lock')+'</span> ' : '') + (row.pinned ? '<span aria-label="Pinned">'+icon('pin')+'</span> ' : '') + esc(row.title) + '</span>' +
             (preview ? '<span class="note-excerpt">' + esc(preview) + '</span>' : '') + '</button><button class="notes-select-card" type="button" data-note-action="select" aria-pressed="' + selected +
@@ -895,13 +905,13 @@ const OrbitNotes = (() => {
     function initEditor() {
         const modal = el('modal-note');
         modal.querySelector('.glass-modal-box').outerHTML = '<div class="note-editor" role="dialog" aria-modal="true" aria-labelledby="note-editor-title">' +
-            '<header class="note-editor-header"><button id="note-close" type="button" class="notes-icon" aria-label="Back to notes"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>' +
+            '<header class="note-editor-header"><button id="note-close" type="button" class="notes-icon" aria-label="Back to notes">'+window.OrbitFinance.icon('back')+'</button>' +
             '<div><h2 id="note-editor-title">New note</h2><p id="note-draft-status" role="status"></p></div><div class="note-editor-tools"><button id="note-history" type="button" aria-label="Version history">History</button><button id="note-export-single" type="button" aria-label="Share or export note">Share</button><button id="note-preview-toggle" type="button" aria-pressed="false">Preview</button></div></header>' +
             '<main class="note-editor-paper"><input id="note-title-inp" maxlength="180" placeholder="Title" aria-label="Note title">' +
             '<textarea id="note-body-inp" maxlength="5000000" placeholder="Write a note…" aria-label="Note text"></textarea><div id="note-preview" hidden></div><div id="notes-editor-media" aria-label="Note attachments"></div></main>' +
             '<div id="note-format" aria-label="Note formatting" role="group">' + formats.map(([kind,label,icon]) => '<button type="button" data-format="' + kind + '" title="' + label +
                 '" aria-label="' + label + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>').join('') + '</div>' +
-            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Folder</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
+            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Category</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
             '<datalist id="notes-label-options"></datalist><datalist id="notes-folder-options"></datalist></div>';
         el('note-close').onclick = () => void close();
         el('note-history').onclick = () => {if (editor?.base) void historySheet(editor.base,editor);};
@@ -998,8 +1008,8 @@ const OrbitNotes = (() => {
         el('notes-folder-options').innerHTML = collections().map(value => option(value,value)).join('');
         const html = {
             tags:'<label>Add a label<input name="label" maxlength="60" list="notes-label-options"></label><div id="note-edit-labels" class="notes-filters"></div>',
-            folder:'<label>Folder<input name="folder" maxlength="100" list="notes-folder-options" value="' + esc(current.values.folder) + '"></label>',
-            color:'<label>Colour<select name="color">' + colors.map(value => option(value,value)).join('') + '</select></label>',
+            folder:'<div class="notes-category-choices" role="group" aria-label="Choose category">'+[['Personal','profile'],['Work','major'],['','notes']].map(([name,glyph])=>'<button type="button" data-category="'+name+'">'+window.OrbitFinance.icon(glyph)+(name||'Unfiled')+'</button>').join('')+'</div><label>Category or custom folder<input name="folder" maxlength="100" list="notes-folder-options" value="' + esc(current.values.folder) + '"></label>',
+            color:'<fieldset class="notes-palette"><legend>Note &amp; template colour</legend><div>'+colors.map(value=>'<label data-color="'+value+'"><input type="radio" name="color" value="'+value+'"><span class="notes-colour-swatch" aria-hidden="true">'+window.OrbitFinance.icon('check')+'</span><span>'+colorNames[value]+'</span></label>').join('')+'</div></fieldset>',
             reminder:'<div class="notes-filters" aria-label="Quick reminder times"><button type="button" data-reminder-quick="hour">In 1 hour</button><button type="button" data-reminder-quick="tomorrow">Tomorrow</button><button type="button" data-reminder-quick="week">Next week</button></div>' +
                 '<label>Remind me<input name="reminder" type="datetime-local" value="' + esc(noteTime(current.values.reminder_at)) + '"></label>' +
                 '<label>Repeat<select name="repeat"><option value="none">Never</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>' +
@@ -1007,11 +1017,12 @@ const OrbitNotes = (() => {
                 (current.values.reminder_at ? '<button type="button" data-reminder-quick="snooze">Snooze 10 minutes</button><button type="button" data-reminder-quick="clear">Remove reminder</button>' : '') +
                 (window.OrbitDevice ? '<button type="button" id="note-precise-alarms">Precise alarm settings</button>' : '')
         }[kind];
-        const sheet = dialog({tags:'Labels',folder:'Folder',color:'Colour',reminder:'Reminder'}[kind],
+        const sheet = dialog({tags:'Labels',folder:'Category',color:'Colour',reminder:'Reminder'}[kind],
             '<form class="notes-sheet-fields">' + html + '<div class="notes-sheet-actions"><button class="notes-accent" type="submit">' +
             (kind === 'tags' ? 'Add label' : 'Apply') + '</button></div></form>');
         const form = sheet.querySelector('.notes-sheet-fields');
-        if (kind === 'color') form.elements.color.value = current.values.color;
+        if (kind === 'color') form.elements.color.value = colors.includes(current.values.color)?current.values.color:'default';
+        if (kind === 'folder') sheet.querySelectorAll('[data-category]').forEach(button=>button.onclick=()=>{form.elements.folder.value=button.dataset.category;sheet.querySelectorAll('[data-category]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));});
         if (kind === 'reminder') {
             sheet.querySelector('#note-google-calendar').onclick=async()=>{
                 const when=new Date(form.elements.reminder.value);
@@ -1075,6 +1086,7 @@ const OrbitNotes = (() => {
                 sheet.close();
             } else {
                 current.values[kind] = form.elements[kind].value.trim();
+                if(kind==='folder'&&['','personal','work'].includes(current.values.folder.toLowerCase()))current.values.tags=current.values.tags.filter(tag=>!['personal','work'].includes(tag.trim().toLowerCase()));
                 sheet.close();
             }
             markDirty();
@@ -1353,11 +1365,12 @@ const OrbitNotes = (() => {
     });
     function create(){
         const template=state.filter==='templates';
+        const category=['personal','work'].includes(state.filter)?state.filter:'';
         for(const key of ['tag','color','type','date','reminder','image','folder'])state[key]='';
         state.query='';el('notes-search').value='';state.selected.clear();
-        if(!template){state.filter='all';OrbitNoteSharing.show(false);state.selected.clear();resetWindow();}
+        if(!template){state.filter=category||'all';OrbitNoteSharing.show(false);state.selected.clear();resetWindow();}
         else resetWindow();
-        return open(null,{is_template:template});
+        return open(null,{is_template:template,folder:category?category[0].toUpperCase()+category.slice(1):''});
     }
     async function saveRecord(patch,previous,expectedOwner){
         const owner=expectedOwner||currentUser?.id;if(!owner||owner!==currentUser?.id)throw Error('Account changed.');

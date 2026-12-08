@@ -1,10 +1,10 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js');
-const CACHE_NAME = 'orbit-runtime-263';
+const CACHE_NAME = 'orbit-runtime-264';
 const PRECACHE_URLS = [
     "./admin-storage.css?v=cleanup-262",
     "./js/admin-storage.js?v=cleanup-262",
-    "./finance-update.css?v=notes-finance-263",
+    "./finance-update.css?v=notes-categories-264",
     "./js/finance-ui.js?v=notes-finance-263",
     "./js/finance-python.js?v=finance-261",
     "./js/finance-export.mjs?v=finance-261",
@@ -183,7 +183,7 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=notes-finance-263",
+    "./js/orbit-notes.js?v=notes-categories-264",
     "./",
     "./index.html",
     "./power-update.css?v=debt-260",

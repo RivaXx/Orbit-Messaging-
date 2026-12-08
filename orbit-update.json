@@ -1,15 +1,15 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.22.2",
-  "versionCode": 263,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.22.2/Orbit-Messenger-v1.22.2.apk",
-  "summary": "Uncluttered Notes with dedicated finance sections and refined icons",
+  "versionName": "1.22.3",
+  "versionCode": 264,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.22.3/Orbit-Messenger-v1.22.3.apk",
+  "summary": "Personal and Work Notes with a coordinated 12-colour template palette",
   "changes": [
-    "Debt, expense and budget entries stay out of the default Notes and Pinned views",
-    "Dedicated My Debts and Expenses shortcuts keep your finance records easy to reach",
-    "Consistent bundled SVG icons for Notes controls, finance navigation, categories and actions",
-    "Compact mobile controls with accessible labels, plus refined light and dark themes",
-    "Existing notes, finance records, balances, exports and sync are preserved"
+    "Dedicated Personal and Work sections with automatic filing for new notes",
+    "Move notes between categories from the editor, with existing labels recognised",
+    "12 coordinated colours for notes and templates with an accessible visual swatch picker",
+    "Template accent colours carry over to notes created from them",
+    "Existing notes, templates and finance records remain intact and organised"
   ],
-  "sha256": "79e83da287bd3a20b7cbfd293a622404cf5baf59ef89af698251fef0603ecac7"
+  "sha256": "2a19f8115935b15b29c63d2b88e52d9093bfe854053025d99ae15284b401dc3c"
 }
