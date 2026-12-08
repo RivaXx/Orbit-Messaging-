@@ -5,3 +5,27 @@ body.light-mode .finance-screen{background:radial-gradient(ellipse at 100% 0,#ec
 #live-camera-frame{max-height:60dvh}#live-camera-video{object-fit:contain!important;transform:none!important}#modal-live-camera .camera-snap-btn:disabled{opacity:.4;cursor:wait}#modal-live-camera .glass-modal-box{max-height:94dvh;overflow:auto}
 @media(max-width:380px){.finance-screen{padding-left:14px;padding-right:14px}.finance-screen h2{font-size:26px}.finance-screen header>button{width:40px;height:40px;min-height:40px}.finance-form-grid{grid-template-columns:1fr}.expense-hero{padding:20px}.finance-screen .debt-bottom-nav svg{padding:5px 13px}}
 @media(prefers-reduced-motion:reduce){.finance-screen *, .finance-sheet *{transition:none!important;animation:none!important}}
+/* Shared vector language: recognizable shapes, consistent stroke and touch targets. */
+.notes-toolbar svg,.notes-overview svg{width:21px;height:21px;flex:none;vertical-align:middle;pointer-events:none}
+.notes-tab-heading svg,.orbit-note-card svg{width:21px;height:21px;flex:none;vertical-align:middle;pointer-events:none}.notes-tab-heading .notes-back{display:grid;place-items:center}.notes-tab-heading .notes-create{display:flex;align-items:center;justify-content:center;gap:8px}.orbit-note-card .note-card-title svg,.orbit-note-card .note-reminder-label svg{width:15px;height:15px}.notes-collections button[aria-pressed=true]{flex:1.5}
+.notes-toolbar .notes-search-row{grid-template-columns:minmax(0,1fr) repeat(3,44px);gap:7px}.notes-toolbar .notes-search{gap:10px;min-width:0}.notes-toolbar .notes-search input{min-width:0}
+.notes-toolbar .notes-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:14px}
+.notes-collections{display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;padding:6px 0 10px;flex-wrap:nowrap}
+.notes-collections::-webkit-scrollbar{display:none}
+.notes-collections button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;flex:none;padding:10px 13px;border-radius:14px;font-size:12px;white-space:nowrap}
+.notes-collections button[aria-pressed=true]{background:#ffe000;color:#171b24;border-color:transparent}
+#tab-notes .notes-collections button{border-radius:14px!important;padding:10px 12px!important}
+.notes-finance-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.notes-finance-shortcuts button{display:flex;align-items:center;gap:9px;min-width:0;min-height:58px;padding:8px 11px;border:1px solid var(--notes-edge);border-radius:18px;background:var(--notes-control,#202c3c);color:var(--notes-ink);font:650 13px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer}
+.notes-finance-shortcuts button>svg{margin-left:auto;width:16px;height:16px;color:var(--notes-muted)}
+.notes-finance-glyph{display:grid;place-items:center;border-radius:12px;width:36px;height:36px;flex:none;background:#a295ff20;color:#b9aaff}
+.notes-finance-shortcuts [data-note-filter=expenses] .notes-finance-glyph{background:#5ccea51c;color:#83dcba}
+.light-mode .notes-finance-glyph{color:#6e4dc2}.light-mode .notes-finance-shortcuts [data-note-filter=expenses] .notes-finance-glyph{color:#168263}
+.light-mode #tab-notes .notes-toolbar .notes-search{background:#edf1f8;color:#53627a}.light-mode .notes-toolbar .notes-search input{color:#17202e}.light-mode .notes-toolbar .notes-search input::placeholder{color:#64748b}
+.notes-finance-shortcuts button:hover{border-color:#a295ff88}.notes-finance-shortcuts button:focus-visible,.notes-collections button:focus-visible{outline:2px solid #a295ff;outline-offset:2px}
+.finance-screen .debt-search{display:flex;align-items:center;gap:10px}.finance-screen .debt-search>svg{width:20px;height:20px;color:#9bacc3}.finance-screen .debt-search input{min-width:0;flex:1}
+.debt-sheet svg{width:22px;height:22px;vertical-align:middle;flex:none;pointer-events:none}.debt-sheet header>button{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%}.debt-sheet [data-edit],.debt-sheet [data-note],.debt-sheet [data-trash],.finance-screen [data-alerts]{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:10px;margin:4px;border-radius:14px}
+.debt-sheet .debt-primary{display:flex;align-items:center;justify-content:center;gap:9px}
+.finance-screen .debt-bottom-nav button{min-height:52px;position:relative}.finance-screen .debt-bottom-nav button:not([aria-current=page]) small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:480px){.notes-collections button{padding:10px 12px}.notes-collections button:not([aria-pressed=true]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.notes-collections{justify-content:space-between;gap:4px}.notes-collections button{flex:1;padding:9px;min-width:40px}.notes-toolbar .notes-search-row{gap:5px}.notes-toolbar .notes-search{padding-left:12px;padding-right:8px}.notes-toolbar .notes-search input{font-size:14px}.notes-finance-shortcuts{gap:8px}.notes-finance-shortcuts button{font-size:12px;padding:8px;gap:7px}}
+@media(max-width:480px){#tab-notes .notes-collections button{padding:9px 8px!important}}

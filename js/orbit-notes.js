@@ -213,12 +213,15 @@ const OrbitNotes = (() => {
         const toolbar = document.createElement('div');
         toolbar.id = 'notes-toolbar';
         toolbar.className = 'notes-toolbar';
-        toolbar.innerHTML = '<div class="notes-search-row"><label class="notes-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="notes-search" type="search" placeholder="Search notes" aria-label="Search notes"></label><button type="button" class="notes-icon" id="notes-open-filters" aria-label="Filters"><i class="fa-solid fa-sliders" aria-hidden="true"></i></button><button type="button" class="notes-icon" id="notes-open-menu" aria-label="More Notes options"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button></div><div class="notes-filters" role="group" aria-label="Note collections">' +
-            [['all','Notes'],['shared','Shared with me'],['pinned','Pinned'],['archived','Archive'],['trash','Trash'],['templates','Templates'],['debts','My Debts'],['expenses','Expenses']].map(([id,name]) => '<button type="button" data-note-filter="' + id + '">' + name + '</button>').join('') +
-            '</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
+        const icon = name => window.OrbitFinance.icon(name);
+        const backButton=document.querySelector('.notes-back');if(backButton)backButton.innerHTML=icon('back');
+        toolbar.innerHTML = '<div class="notes-search-row"><label class="notes-search">'+icon('search')+'<input id="notes-search" type="search" placeholder="Search notes" aria-label="Search notes"></label><button type="button" class="notes-icon" id="notes-open-filters" aria-label="Filters" title="Filters">'+icon('filters')+'</button><button type="button" class="notes-icon" id="notes-open-menu" aria-label="More Notes options" title="More Notes options">'+icon('more')+'</button></div><div class="notes-filters notes-collections" role="group" aria-label="Note collections">' +
+            [['all','Notes','notes'],['shared','Shared with me','shared'],['pinned','Pinned','pin'],['archived','Archive','archive'],['trash','Trash','trash'],['templates','Templates','template']].map(([id,name,glyph]) => '<button type="button" data-note-filter="' + id + '" aria-label="'+name+'" title="'+name+'">'+icon(glyph)+'<span>' + name + '</span></button>').join('') +
+            '</div><div class="notes-finance-shortcuts" role="group" aria-label="Personal finance">'+[['debts','My Debts','wallet'],['expenses','Expenses','receipt']].map(([id,name,glyph])=>'<button type="button" data-note-filter="'+id+'" aria-label="'+name+'" title="Open '+name+'"><span class="notes-finance-glyph">'+icon(glyph)+'</span><span>'+name+'</span>'+icon('chevron')+'</button>').join('')+'</div><div id="notes-chips" class="notes-filters" aria-label="Active filters"></div><div id="notes-selection" hidden></div><div id="notes-undo" hidden></div><p id="notes-sync-status" role="status"></p>';
         el('notes-list').before(toolbar);
-        const appearance = document.createElement('button'); appearance.type='button';appearance.className='notes-icon';appearance.setAttribute('aria-label','Notes wallpaper');appearance.textContent='◐';appearance.onclick=()=>appearanceSheet();toolbar.querySelector('.notes-search-row').append(appearance);
+        const appearance = document.createElement('button'); appearance.type='button';appearance.className='notes-icon';appearance.setAttribute('aria-label','Notes wallpaper');appearance.title='Notes wallpaper';appearance.innerHTML=icon('wallpaper');appearance.onclick=()=>appearanceSheet();toolbar.querySelector('.notes-search-row').append(appearance);
         const overview=document.createElement('div');overview.className='notes-overview';overview.innerHTML='<div><h3 id="notes-collection-title">Your notes</h3><p id="notes-collection-count"></p></div><div class="notes-view-switch" role="group" aria-label="Notes view"><button type="button" data-notes-view="grid" aria-label="Grid view"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></button><button type="button" data-notes-view="list" aria-label="List view"><i class="fa-solid fa-list" aria-hidden="true"></i></button></div>';
+        overview.querySelectorAll('[data-notes-view]').forEach(button=>button.innerHTML=icon(button.dataset.notesView));
         el('notes-list').before(overview);overview.onclick=event=>{const layout=event.target.closest('[data-notes-view]')?.dataset.notesView;if(layout){state.layout=layout;savePreferences();resetWindow();}};
         el('notes-search').oninput = event => {
             clearTimeout(searchTimer);
@@ -380,6 +383,12 @@ const OrbitNotes = (() => {
         const now = new Date(), today = new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
         const lower = {today, week:+now - 7 * 86400000, month:+now - 30 * 86400000}[state.date];
         return state.rows.filter(row => {
+            // Finance remains in the same offline/synced store. Only the default
+            // Notes collections change; archive, trash and explicit folders
+            // still expose records (including conflict copies) for recovery.
+            const finance = /^ORBIT-(?:DEBT|EXPENSE|BUDGET)\/1\n/.test(row.content || '') ||
+                row.lockbox && ['Debts','Expenses'].includes(row.folder) && row.tags?.includes(row.folder);
+            if (finance && ['all','pinned'].includes(state.filter) && !['Debts','Expenses'].includes(state.folder)) return false;
             if (state.filter === 'trash') return !!row.deleted_at && (!row.trash_expires_at || Date.parse(row.trash_expires_at) > +now);
             if (row.deleted_at || (state.filter === 'archived') !== row.archived) return false;
             if (state.filter === 'templates') return row.is_template;
@@ -413,7 +422,7 @@ const OrbitNotes = (() => {
         el('notes-collection-title').textContent=({all:'Your notes',shared:'Shared with you',pinned:'Pinned notes',archived:'Archive',trash:'Trash',templates:'Your templates'})[state.filter]||'Your notes';
         el('notes-collection-count').textContent=shared?'Collaborate with your Orbit friends':rows.length+' '+(rows.length===1?'note':'notes')+' · Changes save automatically';
         document.querySelectorAll('[data-notes-view]').forEach(button=>{button.disabled=shared;button.setAttribute('aria-pressed',String(button.dataset.notesView===state.layout));});
-        const createButton=document.querySelector('.notes-create');if(createButton)createButton.innerHTML='<i class="fa-solid fa-plus" aria-hidden="true"></i> '+(state.filter==='templates'?'New template':'New note');
+        const createButton=document.querySelector('.notes-create');if(createButton)createButton.innerHTML=window.OrbitFinance.icon('add')+'<span>'+(state.filter==='templates'?'New template':'New note')+'</span>';
         el('notes-toolbar').querySelectorAll('[data-note-filter]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.noteFilter === state.filter)));
         el('notes-chips').innerHTML = Object.keys(filters).filter(key => !['layout','sort'].includes(key) && state[key]).map(key =>
             '<button type="button" data-clear-note-filter="' + key + '" aria-label="Clear ' + filters[key] + ' filter">' + filters[key] + ' · ' + esc(state[key]) + ' <span aria-hidden="true">×</span></button>').join('');
@@ -492,6 +501,7 @@ const OrbitNotes = (() => {
         }
     }
     function card(row) {
+        const icon=name=>window.OrbitFinance.icon(name);
         const tasks = store.blocks(row).map(block => ({...block,task:store.taskPattern.exec(block.text)})).filter(block => block.task);
         if (state.tasks === 'unchecked') tasks.sort((a,b) => Number(!!a.task[2].trim()) - Number(!!b.task[2].trim()));
         const completed = tasks.filter(block => block.task[2].toLowerCase() === 'x').length;
@@ -500,20 +510,20 @@ const OrbitNotes = (() => {
         const preview = window.OrbitDebts?.preview(row) || window.OrbitExpenses?.preview(row) || row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
         return '<article class="orbit-note-card" data-color="' + color + '" data-note-id="' + esc(row.id) + '" data-selected="' + selected + '">' +
             '<header><button class="note-open" type="button" data-note-action="open" draggable="' + !row.deleted_at + '"><span class="note-card-title">' +
-            (row.lockbox ? '<i class="fa-solid fa-lock" aria-label="Locked"></i> ' : '') + (row.pinned ? '<i class="fa-solid fa-thumbtack" aria-label="Pinned"></i> ' : '') + esc(row.title) + '</span>' +
+            (row.lockbox ? '<span aria-label="Locked">'+icon('lock')+'</span> ' : '') + (row.pinned ? '<span aria-label="Pinned">'+icon('pin')+'</span> ' : '') + esc(row.title) + '</span>' +
             (preview ? '<span class="note-excerpt">' + esc(preview) + '</span>' : '') + '</button><button class="notes-select-card" type="button" data-note-action="select" aria-pressed="' + selected +
-            '" aria-label="Select ' + esc(row.title) + '"><i class="fa-' + (selected ? 'solid fa-square-check' : 'regular fa-square') + '" aria-hidden="true"></i></button></header>' +
+            '" aria-label="Select ' + esc(row.title) + '">'+icon(selected?'selected':'square')+'</button></header>' +
             (mediaItems.some(asset => asset.kind !== 'voice') ? '<div class="note-card-cover" data-note-cover></div>' : '') +
             (mediaItems.some(asset => asset.kind === 'voice') ? '<small class="note-reminder-label">Voice recording</small>' : '') +
             (tasks.length ? '<div class="note-progress"><progress value="' + completed + '" max="' + tasks.length + '" aria-label="Checklist progress"></progress> ' + completed + '/' + tasks.length + '</div>' : '') +
             (tasks.length && !row.deleted_at ? '<div class="note-checklist">' + tasks.slice(0,3).map(block => '<label><input type="checkbox" data-note-task="' + esc(block.id) + '" ' +
             (block.task[2].toLowerCase() === 'x' ? 'checked' : '') + '><span>' + esc(block.task[3]) + '</span></label>').join('') + '</div>' : '') +
-            (row.tags.length || row.folder ? '<div class="note-tags">' + [...(row.folder ? [row.folder] : []),...row.tags].slice(0,6).map(tag => '<span>' + esc(tag) + '</span>').join('') + '</div>' : '') +
-            (row.reminder_at ? '<small class="note-reminder-label"><i class="fa-regular fa-bell" aria-hidden="true"></i> ' + esc(new Date(upcoming(row)).toLocaleString()) + '</small>' : '') +
+            (row.tags.length || row.folder ? '<div class="note-tags">' + [...new Set([...(row.folder ? [row.folder] : []),...row.tags])].slice(0,6).map(tag => '<span>' + esc(tag) + '</span>').join('') + '</div>' : '') +
+            (row.reminder_at ? '<small class="note-reminder-label">'+icon('bell')+' ' + esc(new Date(upcoming(row)).toLocaleString()) + '</small>' : '') +
             (row.deleted_at && row.trash_expires_at ? '<small>Expires ' + esc(dateLabel(row.trash_expires_at)) + '</small>' : '') +
             '<footer><small>' + esc(row.updated_at ? dateLabel(row.updated_at) : '') + '</small>' +
             (row.deleted_at ? '<button type="button" data-note-action="restore">Restore</button>' :
-                '<div class="notes-card-actions"><button type="button" class="notes-touch-reorder" data-note-action="drag" aria-label="Reorder ' + esc(row.title) + '"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></button><button type="button" data-note-action="options" aria-label="Actions for ' + esc(row.title) + '"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button></div>') + '</footer></article>';
+                '<div class="notes-card-actions"><button type="button" class="notes-touch-reorder" data-note-action="drag" aria-label="Reorder ' + esc(row.title) + '">'+icon('grip')+'</button><button type="button" data-note-action="options" aria-label="Actions for ' + esc(row.title) + '">'+icon('more')+'</button></div>') + '</footer></article>';
     }
     function listClick(event) {
         const button = event.target.closest('[data-note-action]');
