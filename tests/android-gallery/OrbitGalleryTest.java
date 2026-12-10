@@ -52,6 +52,15 @@ public class OrbitGalleryTest extends Instrumentation {
             result.setData(a);
             require(((Uri[]) read.invoke(parser, Activity.RESULT_OK, result, "com.orbit.messenger")).length == 2,
                 "Duplicate photo added");
+            result.setData(b);
+            selected=(Uri[]) read.invoke(parser,Activity.RESULT_OK,result,"com.orbit.messenger");
+            require(selected[0].equals(a)&&selected[1].equals(b),"Focused item reordered the selected album");
+            ClipData many=ClipData.newRawUri("ordered album",a);
+            for(int i=1;i<120;i++)many.addItem(new ClipData.Item(Uri.parse("content://com.android.providers.media.documents/document/image:"+(i+1))));
+            Intent manyResult=new Intent();manyResult.setClipData(many);
+            selected=(Uri[]) read.invoke(parser,Activity.RESULT_OK,manyResult,"com.orbit.messenger");
+            require(selected.length==120,"Large Gallery selection was truncated");
+            for(int i=0;i<120;i++)require(selected[i].equals(many.getItemAt(i).getUri()),"Album selection order changed");
 
             ContentValues metadata = new ContentValues();
             metadata.put(MediaStore.Images.Media.DISPLAY_NAME, "orbit-gallery-regression.png");

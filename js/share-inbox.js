@@ -2,7 +2,7 @@
 // Each share is encrypted at rest with a non-extractable, local CryptoKey and
 // expires in 15 minutes. This is local staging, not protection against same-origin XSS.
 (()=>{
- const DB='orbit-share-inbox-v1',TTL=15*60000,MAX_BYTES=100*1024*1024;
+ const DB='orbit-share-inbox-v1',TTL=15*60000,MAX_BYTES=512*1024*1024;
  const enc=new TextEncoder();
  function open(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('shares',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error('Device storage is unavailable. Open Orbit and attach the file instead.'));});}
  async function transaction(mode,work){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('shares',mode),store=tx.objectStore('shares');let value;tx.oncomplete=()=>{db.close();resolve(value);};tx.onerror=tx.onabort=()=>{db.close();reject(Error('Could not save the shared items. Device storage may be full.'));};work(store,v=>value=v);});}
@@ -12,7 +12,7 @@
  async function save(form){
   await prune();if((await list()).length>=3)throw Error('Open or discard the previous shares in Orbit before sharing more.');
   const files=form.getAll('files').filter(f=>f instanceof Blob&&f.size>0);
-  if(files.length>20||files.some(f=>f.size>49*1024*1024)||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Share up to 20 files, 49 MB each and 100 MB total.');
+  if(files.length>250||files.some(f=>f.size>49*1024*1024)||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Share up to 250 files, 49 MB each and 512 MB total.');
   const meta={title:String(form.get('title')||'').slice(0,1000),text:String(form.get('text')||'').slice(0,16000),url:String(form.get('url')||'').slice(0,4000),files:files.map(f=>({name:String(f.name||'Attachment').slice(0,250),type:f.type,size:f.size}))};
   if(!files.length&&!meta.text&&!meta.url&&!meta.title)throw Error('Nothing was shared.');
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),id=crypto.randomUUID(),payload=[];

@@ -50,8 +50,12 @@
  }
  async function mustUnlock(){syncOwner();if(!unlocked&&restoring)await restoring;if(!unlocked){void open();throw error('Unlock encrypted chats before sending. Your draft is still here.');}return owner;}
  async function result(query){const r=await query;if(r.error)throw r.error;return r.data;}
- async function keyFor(id,refresh=false){
+ async function keyFor(id,refresh=false,localRead=false){
   if(!refresh&&records.has(id))return records.get(id);
+  if(localRead&&!refresh)try{
+   const pin=localStorage.getItem(`orbit_key_pin_${uid()}_${id}`),saved=JSON.parse(localStorage.getItem(`orbit_read_key_${uid()}_${id}`)||'null');
+   if(pin&&saved?.user_id===id&&saved.fingerprint===pin&&typeof saved.public_key==='string'&&saved.public_key.length<=20000){return saved;}
+  }catch(_){}
   const account=uid();
   const record=await result(rawFrom('orbit_encryption_keys').select('*').eq('user_id',id).maybeSingle());
   checkOwner(account);
@@ -61,6 +65,7 @@
   const pinKey=`orbit_key_pin_${uid()}_${id}`,saved=localStorage.getItem(pinKey);
   if(saved&&saved!==record.fingerprint)throw error('An encryption identity changed. Sending is blocked. Verify the contact before continuing.');
   if(!saved)localStorage.setItem(pinKey,record.fingerprint);
+  try{localStorage.setItem(`orbit_read_key_${uid()}_${id}`,JSON.stringify({user_id:record.user_id,fingerprint:record.fingerprint,public_key:record.public_key}));}catch(_){}
   records.set(id,record);return record;
  }
  async function recipients(room){
@@ -124,7 +129,7 @@
   if(!row.e2ee_revision||row.e2ee_revision===1)wire=await attachNotificationPreviews(wire,content);
   rememberWire(wire);return wire;
  }
- async function decode(row){
+ async function decode(row,localRead=false){
   if(!row||row.e2ee_version!==1)return row;
   const wire=rememberWire(row._e2ee_wire||row);row=wire;
   if(row.deleted_at||row.is_deleted)return {...row,text:'🚫 This message was deleted',attachments:[],reply_to:null,reactions:{},_e2ee_wire:wire};
@@ -136,7 +141,7 @@
    return {...cached,read_by:row.read_by,delivered_to:row.delivered_to,pinned:row.pinned};
   }
   try{
-   const id=owner,sender=await keyFor(row.sender_id);
+   const id=owner,sender=await keyFor(row.sender_id,false,localRead);
    if(sender.fingerprint!==row.e2ee_sender_fingerprint)throw error('Sender encryption key does not match');
    const content=await call('decrypt',context(row),row.text,sender);checkOwner(id);
    const legacyFile=content&&['document','xlsx'].includes(content.type);
@@ -160,7 +165,7 @@
     value.expires_at=new Date(Math.min(expires,Date.parse(wire.created_at)+300000)).toISOString();
     if(Date.parse(value.expires_at)<=Date.now())return {...placeholder,text:'Location expired',is_deleted:true};
    }
-   if(decoded.size>300)decoded.delete(decoded.keys().next().value);decoded.set(cacheKey,value);return value;
+   if(!localRead){if(decoded.size>300)decoded.delete(decoded.keys().next().value);decoded.set(cacheKey,value);}return value;
   }catch(e){console.warn('[Orbit encryption] A message failed authentication');return {...placeholder,_e2ee_error:true};}
  }
  async function eventContent(event){
@@ -191,8 +196,14 @@
   return rows.map(row=>{const merged=byMessage.get(row?.id);if(!merged)return row;return {...merged,reply_to:{...merged.reply_to,reactions:merged.reactions}};});
  }
  async function mapData(value){
-  const rows=await Promise.all((Array.isArray(value)?value:[value]).map(decode));
+  const rows=await Promise.all((Array.isArray(value)?value:[value]).map(row=>decode(row)));
   const merged=await applyEvents(rows);return Array.isArray(value)?merged:merged[0];
+ }
+ async function decodeCached(value){
+  // Local history must not wait for the network-only reactions/poll query.
+  // Sender signatures and pinned key fingerprints are still verified by decode.
+  if(!unlocked&&restoring)await restoring;
+  return Promise.all(value.map(row=>decode(row,true)));
  }
  async function eventAction(messageId,kind,choice){
   await mustUnlock();const wire=await result(rawFrom('messages').select('*').eq('id',messageId).single());
@@ -560,7 +571,7 @@
   if(!message)throw error('Open this conversation again to load the photo.');
   blobs.delete(account+':'+ref.digest);const next=await materialize(message);const attachment=next.attachments.find(a=>a.digest===ref.digest);return attachment?.url||null;
  }
- window.OrbitCrypto={renewMediaUrl,install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
+ window.OrbitCrypto={renewMediaUrl,install,open,lock:reset,restoreTrusted,requireUnlocked:mustUnlock,seal,decode,decodeMany:mapData,decodeCached,encryptAttachment,decryptAttachment,materialize,animationBlob,mediaNode,selfSeal,selfOpen,saveDraft,readDraft,clearDraft,sealQueue,openQueue,sealLocalFile,openLocalFile,safeStorage,forgetBefore,wireFor:id=>wires.get(id),isUnlocked:()=>unlocked&&owner===uid()};
  window.OrbitCrypto.certifyNotificationKey=async device=>{await mustUnlock();return call('certifyNotificationKey',device);};
  window.OrbitCrypto.notificationPreviewStatus=()=>({...notificationPreviewState});
  install(typeof getSupabase==='function'?getSupabase():null);

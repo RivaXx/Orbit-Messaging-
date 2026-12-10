@@ -6,7 +6,7 @@ const normalize=(value:unknown):any[]=>{
 };
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
- const allowedOrigin=origin==='https://orbit-messaging.vercel.app'||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
+ const allowedOrigin=origin==='https://orbit-messaging.vercel.app'||origin==='https://appassets.androidplatform.net'||/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
  const headers={'Access-Control-Allow-Origin':allowedOrigin?origin:'https://orbit-messaging.vercel.app','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type,x-orbit-webhook-secret,x-orbit-user-token','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store, private, max-age=0','Pragma':'no-cache','X-Content-Type-Options':'nosniff'};
  const fail=(message:string,status:number)=>Response.json({error:message},{status,headers});
  if(req.method==='OPTIONS')return new Response('ok',{headers});

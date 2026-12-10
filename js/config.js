@@ -14,7 +14,7 @@ const _orbitLibraryPromises = new Map();
 function ensureOrbitLibrary(name) {
     const libraries = {
         tus: ['tus', 'assets/vendor/tus.min.js'],
-        cropper: ['Cropper', 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js', 'sha384-r+ljwOAhwY4/kdyzMnuBg7MEVoWpTMp5EYUDntB/E9qzNwL9dAEcNrb2XaV+mJc2'],
+        cropper: ['Cropper', 'assets/vendor/cropper.min.js', 'sha384-r+ljwOAhwY4/kdyzMnuBg7MEVoWpTMp5EYUDntB/E9qzNwL9dAEcNrb2XaV+mJc2'],
         pdf: ['pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'],
         xlsx: ['XLSX', 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT']
     };
@@ -43,7 +43,7 @@ function ensureOrbitLibrary(name) {
         if (name === 'cropper' && !document.getElementById('orbit-cropper-css')) {
             const css = document.createElement('link');
             css.id = 'orbit-cropper-css'; css.rel = 'stylesheet';
-            css.href = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css';
+            css.href = 'assets/vendor/cropper.min.css';
             document.head.appendChild(css);
         }
     });

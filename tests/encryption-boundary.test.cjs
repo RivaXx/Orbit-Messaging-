@@ -13,7 +13,7 @@ function mockClient(db,id){
   const filters=[];let mutation=null,one=false,cap=Infinity;
   const q={select(){return this;},eq(k,v){filters.push(r=>r[k]===v);return this;},in(k,v){filters.push(r=>v.includes(r[k]));return this;},limit(n){cap=n;return this;},order(){return this;},abortSignal(){return this;},single(){one=true;return this;},maybeSingle(){one=true;return this;},insert(rows){mutation=Array.isArray(rows)?rows:[rows];return this;},
    then(resolve,reject){return Promise.resolve().then(()=>{
-    const map=db.tables[table]||(db.tables[table]=new Map());
+    if(db.offline)throw Error('Synthetic network unavailable');const map=db.tables[table]||(db.tables[table]=new Map());
     if(mutation){for(const row of mutation){if(table==='messages'&&(row.type!=='encrypted'||row.e2ee_version!==1))throw Error('Plaintext rejected by synthetic server');map.set(row.id,structuredClone(row));}return {data:null,error:null};}
     let rows=[...map.values()].filter(r=>filters.every(fn=>fn(r))).slice(0,cap);
     if(table==='orbit_encryption_backups')rows=rows.filter(r=>r.user_id===id);
@@ -171,6 +171,21 @@ test('fresh device decrypts persisted drafts and detects a replaced contact key'
  database.tables.orbit_encryption_keys.set(A,{...replacement,user_id:A});
  try{const freshBob=account(B,database,b.storage);assert.equal(await freshBob.unlock(),true);const received=(await freshBob.client.from('messages').select('*').eq('id',id).single()).data;assert.equal(received._e2ee_locked,true);freshBob.crypto.lock();}
  finally{database.tables.orbit_encryption_keys.set(A,old);}
+});
+test('cached transcript verifies signed messages offline without an events or key lookup',async()=>{
+ const id=crypto.randomUUID();await a.client.from('messages').insert(message(id,'Offline cached history'));
+ const wire=database.tables.messages.get(id);await b.crypto.decode(wire);
+ const fresh=account(B,database,b.storage);assert.equal(await fresh.unlock(),true);
+ database.offline=true;
+ try{const rows=await fresh.crypto.decodeCached([wire]);assert.equal(rows[0].text,'Offline cached history');assert.equal(rows[0]._e2ee_locked,false);}
+ finally{database.offline=false;fresh.crypto.lock();}
+});
+test('offline public-key cache cannot substitute a sender encryption identity',async()=>{
+ const id=crypto.randomUUID();await a.client.from('messages').insert(message(id,'Signed history only'));const wire=database.tables.messages.get(id);await b.crypto.decode(wire);
+ const storage=new Map(b.storage),key='orbit_read_key_'+B+'_'+A,cached=JSON.parse(storage.get(key));cached.public_key=database.tables.orbit_encryption_keys.get(C).public_key;storage.set(key,JSON.stringify(cached));
+ const fresh=account(B,database,storage);assert.equal(await fresh.unlock(),true);database.offline=true;
+ try{const rows=await fresh.crypto.decodeCached([wire]);assert.equal(rows[0]._e2ee_locked,true);assert.notEqual(rows[0].text,'Signed history only');}
+ finally{database.offline=false;fresh.crypto.lock();}
 });
 test('the actual dispatcher preserves encrypted pending sends while locked and restores them after recovery',async()=>{
  const storage=new Map(),device=account(A,database,storage);assert.equal(await device.unlock(),true);

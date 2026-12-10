@@ -136,6 +136,22 @@ let currentPreviewIndex = 0;
 let mediaPreviewTargetRoom = null;
 let mediaPreviewTargetUser = null;
 let mediaPreviewDestination = null;
+let previewThumbObserver=null,previewThumbLane=Promise.resolve();
+const previewThumbPending=new WeakSet();
+function prepareVisiblePreviewThumb(image,item){
+    if(!item?.file||item.type!=='image'||item.thumbUrl||previewThumbPending.has(item)||typeof createImageBitmap!=='function')return;
+    previewThumbPending.add(item);
+    previewThumbLane=previewThumbLane.then(async()=>{
+        if(!mediaPreviewList.includes(item))return;
+        const bitmap=await createImageBitmap(item.file,{resizeWidth:120,resizeHeight:120,resizeQuality:'low'});
+        try{
+            if(!mediaPreviewList.includes(item))return;
+            const canvas=document.createElement('canvas');canvas.width=120;canvas.height=120;canvas.getContext('2d').drawImage(bitmap,0,0,120,120);
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.65));
+            if(blob&&mediaPreviewList.includes(item)){item.thumbUrl=URL.createObjectURL(blob);if(image.isConnected)image.src=item.thumbUrl;const current=document.querySelector(`#media-preview-thumb-strip img[data-preview-index="${mediaPreviewList.indexOf(item)}"]`);if(current)current.src=item.thumbUrl;}
+        }finally{bitmap.close();}
+    }).catch(()=>{if(image.isConnected&&mediaPreviewList.includes(item))image.src=item.url;}).finally(()=>previewThumbPending.delete(item));
+}
 
 function releaseMediaPreviewItem(item) {
     for (const url of [item?.url, item?.thumbUrl]) if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
@@ -159,6 +175,9 @@ function openMediaPreviewScreen(items, destination = null) {
     const modal = document.getElementById('modal-media-preview');
     if (!modal || !currentUser?.id || (!currentRoom && !destination) || (destination && destination.userId !== currentUser.id)) return;
     const append = !destination && !mediaPreviewDestination && modal.classList.contains('active') && mediaPreviewTargetRoom===currentRoom && mediaPreviewTargetUser===currentUser.id;
+    const proposed=append?[...mediaPreviewList,...items]:items;
+    if(proposed.length>250)throw Error('An album selection can contain up to 250 attachments.');
+    if(proposed.every(item=>item.file))OrbitMediaSource.validate(proposed.map(item=>item.file));
     if(append && mediaPreviewList[currentPreviewIndex])mediaPreviewList[currentPreviewIndex].caption=document.getElementById('media-preview-caption-input')?.value || '';
     const additions = items.map(item=>({file:item.file||null,url:item.url||'',thumbUrl:item.thumbUrl||'',previewFile:item.previewFile||null,name:item.name||'media',type:item.type||'image',rotation:0,caption:item.caption||'',originalQuality:!!item.originalQuality,viewOnce:!!item.viewOnce}));
     if(append){currentPreviewIndex=mediaPreviewList.length;mediaPreviewList.push(...additions);}
@@ -186,6 +205,7 @@ function openMediaPreviewScreen(items, destination = null) {
 }
 
 function closeMediaPreviewScreen() {
+    previewThumbObserver?.disconnect();previewThumbObserver=null;
     const modal = document.getElementById('modal-media-preview');
     if (modal) {
         modal.classList.add('hide');
@@ -219,6 +239,7 @@ function renderPreviewCarousel() {
     const nextBtn = document.getElementById('preview-nav-next');
 
     if (counter) counter.textContent = `${currentPreviewIndex + 1} of ${mediaPreviewList.length}${mediaPreviewList.length>1?' · Album':''}`;
+    document.querySelectorAll('.preview-reorder button').forEach((button,index)=>{button.disabled=index===0?currentPreviewIndex===0:currentPreviewIndex===mediaPreviewList.length-1;});
     const send=document.getElementById('preview-send-button');
     if(send){send.dataset.count=String(mediaPreviewList.length);send.setAttribute('aria-label',mediaPreviewList.length>1?`Send album of ${mediaPreviewList.length} items`:'Send photo');}
     if (captionInput) captionInput.value = current.caption || '';
@@ -273,6 +294,14 @@ function selectPreviewThumb(idx) {
         renderPreviewCarousel();
     }
 }
+function movePreviewMedia(delta){
+    const target=currentPreviewIndex+delta;
+    if(target<0||target>=mediaPreviewList.length)return;
+    const caption=document.getElementById('media-preview-caption-input');
+    if(caption)mediaPreviewList[currentPreviewIndex].caption=caption.value;
+    [mediaPreviewList[currentPreviewIndex],mediaPreviewList[target]]=[mediaPreviewList[target],mediaPreviewList[currentPreviewIndex]];
+    currentPreviewIndex=target;renderPreviewCarousel();renderPreviewThumbStrip();
+}
 
 function rotateCurrentPreviewMedia() {
     orbitSaveCaption();
@@ -301,6 +330,7 @@ function addMorePreviewMedia() {
 }
 
 function renderPreviewThumbStrip() {
+    previewThumbObserver?.disconnect();previewThumbObserver=null;
     const strip = document.getElementById('media-preview-thumb-strip');
     if (!strip) return;
     if (mediaPreviewList.length <= 1) {
@@ -310,11 +340,17 @@ function renderPreviewThumbStrip() {
     }
     strip.style.display = 'flex';
     strip.innerHTML = mediaPreviewList.map((item, idx) => `
-        <div class="preview-thumb-item ${idx === currentPreviewIndex ? 'active' : ''}" onclick="selectPreviewThumb(${idx})">
-            ${item.type === 'video' ? `<video src="${item.url}" muted preload="metadata"></video>` : item.type === 'image' ? `<img src="${item.thumbUrl || item.url}" alt="thumb" loading="lazy" decoding="async">` : '<i class="fa-solid fa-file"></i>'}
-            <button class="btn-reset touch-fix preview-thumb-del" onclick="event.stopPropagation(); deletePreviewThumb(${idx})" title="Remove"><i class="fa-solid fa-xmark"></i></button>
+        <div class="preview-thumb-item ${idx === currentPreviewIndex ? 'active' : ''}" onclick="selectPreviewThumb(${idx})" role="button" tabindex="0" aria-label="Photo ${idx+1}: ${escapeHtml(item.name)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectPreviewThumb(${idx})}">
+            <span class="preview-order-number">${idx+1}</span>
+            ${item.type === 'video' ? `<video src="${item.url}" muted preload="none"></video>` : item.type === 'image' ? `<img data-preview-index="${idx}" src="${item.thumbUrl || (typeof createImageBitmap==='function'?'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=':item.url)}" alt="Photo ${idx+1}" loading="lazy" decoding="async">` : '<i class="fa-solid fa-file"></i>'}
+            <button type="button" class="btn-reset touch-fix preview-thumb-del" onclick="event.stopPropagation(); deletePreviewThumb(${idx})" title="Remove photo ${idx+1}" aria-label="Remove photo ${idx+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
         </div>
     `).join('');
+    const thumbs=strip.querySelectorAll('img[data-preview-index]');
+    if(typeof IntersectionObserver!=='undefined'){
+        previewThumbObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){previewThumbObserver?.unobserve(entry.target);prepareVisiblePreviewThumb(entry.target,mediaPreviewList[Number(entry.target.dataset.previewIndex)]);}}),{root:strip,rootMargin:'240px'});
+        thumbs.forEach(image=>previewThumbObserver.observe(image));
+    }else thumbs.forEach(image=>prepareVisiblePreviewThumb(image,mediaPreviewList[Number(image.dataset.previewIndex)]));
 }
 
 function updatePreviewThumbSelection() {
@@ -500,7 +536,10 @@ async function uploadMediaToStorage(fileOrDataUrl, fileName, mimeType = 'image/j
                     code = response.code || code;
                 } catch (_) { status = Number(tusResponse.getStatus() || status); }
             }
-            if (/duplicate|already exists/i.test(detail) || code === 'Duplicate' || status === 409) {
+            if(status===402||/exceed_storage_size_quota|storage.*quota|quota.*exceed/i.test(detail)){
+                detail='Orbit server storage is full. Your files are kept in the queue. Ask the admin to free chat storage, then retry.';
+                code='STORAGE_QUOTA';
+            } else if (/duplicate|already exists/i.test(detail) || code === 'Duplicate' || status === 409) {
                 // A lost success response must not upload the same bytes again.
                 // Authenticated metadata works for private buckets too.
                 if (typeof bucket.info === 'function') {
@@ -590,6 +629,10 @@ async function sendPreviewMediaBatch() {
         closeMediaPreviewScreen();
         if(typeof orbitLoadOriginalAllowance==='function')orbitLoadOriginalAllowance();
     } catch (error) {
+        if(error.queuedMediaCount>0){
+            mediaPreviewList.splice(0,error.queuedMediaCount).forEach(releaseMediaPreviewItem);
+            currentPreviewIndex=0;renderPreviewCarousel();renderPreviewThumbStrip();
+        }
         const status=document.getElementById('preview-recipient-status');
         if(status)status.textContent='Could not send: '+(error.message || 'Please try again.');
         showToast('Could not send: '+(error.message || 'Please try again.'),'error');

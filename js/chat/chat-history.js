@@ -231,7 +231,7 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
         if (options.sharedMedia) cachedPool = [];
         let shownFromCache = false;
         if (cachedPool.length > 0) {
-            if(window.OrbitCrypto)cachedPool=await OrbitCrypto.decodeMany(cachedPool);
+            if(window.OrbitCrypto)cachedPool=await (OrbitCrypto.decodeCached||OrbitCrypto.decodeMany)(cachedPool);
             if(viewEpoch!==_chatViewEpoch||currentRoom!==roomId)return;
             const combined = deduplicateAndSort(filterRoomHistory(cachedPool, possibleKeys, activeChatPeerId));
             possibleKeys.forEach(k => messageCache.set(k, combined));
@@ -431,7 +431,8 @@ function showChatHistoryRetry(roomId, error) {
     banner.id = 'chat-history-retry';
     banner.setAttribute('role', 'status');
     banner.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px auto;padding:10px 14px;max-width:520px;border:1px solid rgba(255,145,0,.35);border-radius:14px;background:rgba(22,18,14,.94);color:#f1dfc5;font:600 12px/1.4 var(--apple-font);text-align:center;';
-    const detail = error?.name === 'AbortError'
+    const detail = Number(error?.status||error?.statusCode)===402
+        ? 'The server quota needs attention from the Orbit admin.' : error?.name === 'AbortError'
         ? 'The server took too long to respond.'
         : String(error?.message || 'Check your connection and try again.').slice(0, 140);
     const label = document.createElement('span');

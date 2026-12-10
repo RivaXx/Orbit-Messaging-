@@ -57,12 +57,14 @@ window.openViewOnceMedia=async function(id){
         }
         if(attachment.encrypted)blob=await OrbitCrypto.decryptAttachment(blob,attachment,message.sender_id);
         if(currentUser?.id!==owner||epoch!==orbitPrivateViewerEpoch)return;
-        orbitMarkViewOnceOpened(id);
         orbitPrivateViewerUrl=URL.createObjectURL(blob);orbitPrivateViewerOwner=owner;
-        const image=document.getElementById('view-once-main-img');image.src=orbitPrivateViewerUrl;image.draggable=false;
-        image.oncontextmenu=event=>event.preventDefault();image.onerror=()=>{closeViewOnceViewer();showToast('Could not display this photo.','error');};
+        const image=document.getElementById('view-once-main-img');image.draggable=false;
+        image.oncontextmenu=event=>event.preventDefault();image.src=orbitPrivateViewerUrl;
+        await image.decode();
+        if(currentUser?.id!==owner||epoch!==orbitPrivateViewerEpoch)return;
+        orbitMarkViewOnceOpened(id);
         const modal=document.getElementById('modal-view-once-viewer');modal.classList.remove('hide');modal.classList.add('active');modal.setAttribute('aria-hidden','false');
-    }catch(error){if(epoch===orbitPrivateViewerEpoch)showToast(error.message,'error');}
+    }catch(error){if(epoch===orbitPrivateViewerEpoch){closeViewOnceViewer();showToast(error.message,'error');}}
     finally{orbitPrivateOpening=false;}
 };
 window.closeViewOnceViewer=function(){

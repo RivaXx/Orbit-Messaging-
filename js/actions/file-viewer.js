@@ -3,6 +3,8 @@ async function handleMediaSelection(input) {
     if (!input.files?.length || input.disabled) return;
     if (!currentRoom || !currentUser?.id) { showToast('Open a chat before selecting photos.', 'info'); return; }
     const room = currentRoom, owner = currentUser.id;
+    const previous=typeof mediaPreviewList!=='undefined'&&mediaPreviewTargetRoom===room&&mediaPreviewTargetUser===owner&&document.getElementById('modal-media-preview')?.classList.contains('active')?mediaPreviewList.map(item=>item.file).filter(Boolean):[];
+    try{OrbitMediaSource.validate([...previous,...Array.from(input.files)]);}catch(error){showToast(error.message,'error');return;}
     input.disabled = true;
     const progress = document.createElement('div');progress.className = 'orbit-selection-progress';progress.setAttribute('role', 'status');
     document.body?.append(progress);

@@ -1165,7 +1165,7 @@ function handleInputResize(textarea) {
 }
 
 function handleInputKeyDown(e) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault();
         sendMessage();
     }

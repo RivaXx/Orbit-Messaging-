@@ -1,15 +1,17 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.22.3",
-  "versionCode": 264,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.22.3/Orbit-Messenger-v1.22.3.apk",
-  "summary": "Personal and Work Notes with a coordinated 12-colour template palette",
+  "versionName": "1.23.0",
+  "versionCode": 265,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.23.0/Orbit-Messenger-v1.23.0.apk",
+  "summary": "Faster cached chats, ordered large photo batches and repaired view-once delivery",
   "changes": [
-    "Dedicated Personal and Work sections with automatic filing for new notes",
-    "Move notes between categories from the editor, with existing labels recognised",
-    "12 coordinated colours for notes and templates with an accessible visual swatch picker",
-    "Template accent colours carry over to notes created from them",
-    "Existing notes, templates and finance records remain intact and organised"
+    "Cached chat history opens without waiting for online reaction queries",
+    "Select up to 250 attachments with numbered previews and manual reordering; large selections use ordered albums",
+    "Keyboard Enter adds a new line; use Send or Ctrl/Command+Enter to send",
+    "Clean composer with bundled icons and an optional formatting toolbar",
+    "Offline-ready crop tool plus repaired photo editing, navigation and drawing",
+    "View-once APK origin and encrypted-upload compatibility repaired while keeping photos private",
+    "Notes, finance records and profile pictures remain intact; service storage quotas still apply"
   ],
-  "sha256": "2a19f8115935b15b29c63d2b88e52d9093bfe854053025d99ae15284b401dc3c"
+  "sha256": "0b2053f455ca8b3fb038f42b06746e7510de26131f1a9ffbda5ff4891e1a30e7"
 }

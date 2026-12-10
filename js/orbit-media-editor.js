@@ -41,7 +41,7 @@ function orbitEditorPosition(event){const bounds=orbitEditorCanvas.getBoundingCl
 async function orbitEditorPointerDown(event){
  if(orbitEditorBusy||!orbitEditorItem||orbitEditorMode==='filter')return;event.preventDefault();const [x,y]=orbitEditorPosition(event);orbitEditorCanvas.setPointerCapture(event.pointerId);
  const hit=[...orbitEditorLayers].reverse().find(layer=>Math.abs(x-layer.x)<Math.max(layer.size/2,layer.text?.length*layer.size*.28||0)&&Math.abs(y-layer.y)<layer.size*.65);
- if(hit){orbitEditorSelected=hit;orbitEditorDrag={x:x-hit.x,y:y-hit.y};orbitEditorPointer=true;return;}
+ if(hit&&orbitEditorMode!=='draw'){orbitEditorSelected=hit;orbitEditorDrag={x:x-hit.x,y:y-hit.y};orbitEditorPointer=true;return;}
  const color=document.getElementById('orbit-editor-color').value;
  if(orbitEditorMode==='draw'){
   orbitEditorPointer=true;orbitEditorLast={x,y};const ctx=orbitEditorBase.getContext('2d');ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=color;ctx.lineWidth=Number(document.getElementById('orbit-editor-brush')?.value||5)*orbitEditorCanvas.width/orbitEditorCanvas.getBoundingClientRect().width;ctx.lineCap='round';ctx.lineJoin='round';ctx.lineTo(x+.01,y+.01);ctx.stroke();orbitRenderEditor();
@@ -57,7 +57,7 @@ function orbitEditorPointerMove(event){
  else {const ctx=orbitEditorBase.getContext('2d');for(const sample of event.getCoalescedEvents?.()||[event]){const [sx,sy]=orbitEditorPosition(sample);const last=orbitEditorLast;ctx.quadraticCurveTo(last.x,last.y,(last.x+sx)/2,(last.y+sy)/2);ctx.stroke();ctx.beginPath();ctx.moveTo((last.x+sx)/2,(last.y+sy)/2);orbitEditorLast={x:sx,y:sy};}}
  if(!orbitEditorFrame)orbitEditorFrame=requestAnimationFrame(()=>{orbitEditorFrame=0;if(orbitEditorCanvas&&orbitEditorBase)orbitRenderEditor();});
 }
-function orbitEditorPointerUp(){if(!orbitEditorPointer)return;orbitEditorPointer=false;orbitEditorDrag=null;orbitRenderEditor();orbitRememberEdit();}
+function orbitEditorPointerUp(){if(!orbitEditorPointer)return;if(!orbitEditorDrag&&orbitEditorLast){const ctx=orbitEditorBase.getContext('2d');ctx.lineTo(orbitEditorLast.x,orbitEditorLast.y);ctx.stroke();}orbitEditorPointer=false;orbitEditorDrag=null;orbitRenderEditor();orbitRememberEdit();}
 function orbitResizeLayer(value){if(!orbitEditorSelected)return;orbitEditorSelected.size=Math.max(24,orbitEditorCanvas.width*Number(value)/400);orbitRenderEditor();}
 function orbitRotateLayer(){if(!orbitEditorSelected)return;orbitEditorSelected.angle+=Math.PI/12;orbitRenderEditor();orbitRememberEdit();}
 function orbitDeleteLayer(){if(!orbitEditorSelected)return;orbitEditorLayers=orbitEditorLayers.filter(x=>x!==orbitEditorSelected);orbitEditorSelected=null;orbitRenderEditor();orbitRememberEdit();}

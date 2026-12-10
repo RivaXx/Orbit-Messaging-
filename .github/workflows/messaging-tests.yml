@@ -21,4 +21,4 @@ jobs:
       - name: Verify migrations, Notes sync and offline storage
         env:
           NODE_PATH: ${{ runner.temp }}/orbit-pg-check/node_modules
-        run: node --test tests/album-index.pg.cjs tests/notes-offline.pg.cjs tests/notes-sharing.pg.cjs tests/activity.pg.cjs tests/android-push.pg.cjs tests/admin-storage.pg.cjs
+        run: node --test tests/album-index.pg.cjs tests/notes-offline.pg.cjs tests/notes-sharing.pg.cjs tests/activity.pg.cjs tests/android-push.pg.cjs tests/admin-storage.pg.cjs tests/view-once.pg.cjs

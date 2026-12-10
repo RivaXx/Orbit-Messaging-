@@ -104,6 +104,7 @@ async function _storeOutboxMedia(messageId, index, file, active = () => true) {
             catch (error) { finish(error); }
         });
         _mediaOutboxVolatile.delete(key);
+        _mediaOutboxMemory.delete(key); // durable encrypted copy owns the bytes now
         return true;
     } catch (error) {
         if (active()) _mediaOutboxVolatile.add(key);
@@ -692,6 +693,17 @@ async function sendMessage(sticker = null) {
 // Queue media locally and render its bubble before any network transfer. The
 // actual message row is inserted only after every attachment has a durable URL.
 async function queueMediaMessage(items, caption = '', messageType = null, targetContext = null) {
+    if(!Array.isArray(items)||!items.length)throw Error('Select media before sending.');
+    if(items.every(item=>item.file))OrbitMediaSource.validate(items.map(item=>item.file));
+    if(items.length>250)throw Error('Select up to 250 attachments.');
+    const batches=OrbitMediaSource.batches(items);let accepted=0;
+    try{
+        for(const batch of batches){await _queueMediaAlbum(batch,accepted===0?caption:'',messageType,targetContext);accepted+=batch.length;}
+    }catch(error){error.queuedMediaCount=accepted;throw error;}
+    return {accepted};
+}
+let _lastQueuedMediaTime=0;
+async function _queueMediaAlbum(items, caption = '', messageType = null, targetContext = null) {
     if (!Array.isArray(items) || !items.length || !currentRoom || !currentUser?.id) throw new Error('Open a chat and select media before sending.');
     await OrbitCrypto.requireUnlocked();
     const roomAtSend = targetContext?.roomId || currentRoom;
@@ -715,8 +727,8 @@ async function queueMediaMessage(items, caption = '', messageType = null, target
         ? crypto.randomUUID()
         : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
     if(items.some(item=>!item.file && !item.url?.startsWith('data:')))throw new Error('An original file is missing. Select the photos again.');
-    if (items.length > 20 || items.some(item => item.file?.size > 49 * 1024 * 1024) || items.reduce((total, item) => total + (item.file?.size || 0), 0) > 100 * 1024 * 1024) {
-        throw new Error('Send up to 20 files, 49 MB each and 100 MB total. Split larger selections into smaller batches.');
+    if (items.length > 50 || items.some(item => item.file?.size > 49 * 1024 * 1024) || items.reduce((total, item) => total + (item.file?.size || 0), 0) > 100 * 1024 * 1024) {
+        throw new Error('This album exceeds the safe upload batch size.');
     }
     const originals = items.map((item,index)=>item.type==='image' && item.originalQuality ? index : -1).filter(index=>index>=0);
     if (originals.length) {
@@ -772,7 +784,7 @@ async function queueMediaMessage(items, caption = '', messageType = null, target
         attachments,
         ...(pickerMedia ? {metadata:{orbit_media:pickerMedia}} : {}),
         reply_to: replyTargetMessage ? { id: replyTargetMessage.id, username: replyTargetMessage.username, text: replyTargetMessage.text } : null,
-        created_at: new Date().toISOString()
+        created_at: new Date(_lastQueuedMediaTime=Math.max(Date.now(),_lastQueuedMediaTime+1)).toISOString()
     };
     const item = { payload, aliases, clientTempId: tempId, attempt: 0, status: 'queued', mediaUploadInfo };
     item.mediaReadyPromise = _stageOutboxMedia(item, items);
@@ -963,6 +975,7 @@ async function _uploadQueuedMedia(item) {
             completedPreviewUrls.push(attachment.url);
         }
         item.payload.attachments[info.index] = { name: info.name, url:attachment?.url||'', encrypted:true,digest:encryptedUpload.digest,recipient_keyset:encryptedUpload.recipientKeyset,mime:originalMime,storage_path: privatePhoto?.storage_path || getOrbitStorageObjectPath(url), storage_bucket: privatePhoto?.storage_bucket||'chat-assets', type: info.type, quality:attachment?.quality,size: attachment?.size || file.size, ...(attachment?.width && {width:attachment.width,height:attachment.height}), upload_pending: false, view_once: !!attachment?.view_once };
+        _mediaUploadCheckpoints.delete(`${item.payload.id}:${info.index}`);
         
         // Persist completed URLs before starting the next file; keep blobs until delivery.
         _persistMessageOutbox(item.payload.sender_id);

@@ -48,10 +48,10 @@ internal class GalleryShare(private val context: Context) {
             runCatching { intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull()?.let(uris::addAll)
         } else return
         intent.clipData?.let { clip ->
-            require(clip.itemCount <= 20) { "Choose at most 20 photos." }
+            require(clip.itemCount <= 250) { "Choose at most 250 photos." }
             for (index in 0 until clip.itemCount) clip.getItemAt(index).uri?.let(uris::add)
         }
-        require(uris.isNotEmpty() && uris.size <= 20) { "Choose between 1 and 20 photos." }
+        require(uris.isNotEmpty() && uris.size <= 250) { "Choose between 1 and 250 photos." }
         directory.mkdirs()
         val current = pending?.photos?.map { it.file }?.toSet().orEmpty()
         directory.listFiles()?.filter { it !in current }?.forEach { it.delete() }
@@ -91,7 +91,7 @@ internal class GalleryShare(private val context: Context) {
                             if (read < 0) break
                             size += read
                             total += read
-                            require(size <= 49L*1024*1024 && total <= 50L*1024*1024) { "Share up to 50 MB of photos at once." }
+                            require(size <= 49L*1024*1024 && total <= 512L*1024*1024) { "Share up to 512 MB total, 49 MB per photo." }
                             output.write(buffer, 0, read)
                         }
                         require(size > 0) { "A shared photo was empty." }

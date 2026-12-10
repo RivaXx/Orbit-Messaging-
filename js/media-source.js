@@ -3,8 +3,8 @@
 var OrbitMediaSource = (() => {
     const owned = new WeakSet();
     function validate(files) {
-        if (!files.length || files.length > 20 || files.some(file => !file.size || file.size > 49 * 1024 * 1024) || files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 * 1024) {
-            throw new Error('Choose up to 20 non-empty files, 49 MB each and 100 MB total.');
+        if (!files.length || files.length > 250 || files.some(file => !file.size || file.size > 49 * 1024 * 1024) || files.reduce((sum, file) => sum + file.size, 0) > 512 * 1024 * 1024) {
+            throw new Error('Choose up to 250 non-empty files, 49 MB each and 512 MB total.');
         }
     }
     async function snapshot(file) {
@@ -34,9 +34,15 @@ var OrbitMediaSource = (() => {
             if (!stillCurrent()) throw new Error('The account or chat changed. Select the files again in the intended chat.');
             onProgress(index + 1, files.length);
             copies.push(await snapshot(files[index]));
+            if(index%8===7)await new Promise(resolve=>setTimeout(resolve,0));
         }
         if (!stillCurrent()) throw new Error('The account or chat changed. Select the files again in the intended chat.');
         return copies;
     }
-    return { capture, snapshot, validate };
+    function batches(items){
+        const result=[];let batch=[],bytes=0;
+        for(const item of items){const size=item.file?.size||0;if(batch.length&&(batch.length>=50||bytes+size>96*1024*1024)){result.push(batch);batch=[];bytes=0;}batch.push(item);bytes+=size;}
+        if(batch.length)result.push(batch);return result;
+    }
+    return { capture, snapshot, validate, batches };
 })();
