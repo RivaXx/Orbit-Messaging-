@@ -5,7 +5,7 @@
 let chatFeedRenderGeneration = 0;
 const orbitMessageClock = new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit'});
 function renderMessageFeed(msgs, shouldScrollBottom = true) {
-    msgs=msgs.filter(message=>!window.orbitMessageWasCleared?.(message));
+    msgs=msgs.filter(message=>!window.orbitMessageWasCleared?.(message)&&!(message.expires_at&&Date.parse(message.expires_at)<=Date.now()));
     const generation = ++chatFeedRenderGeneration;
     const renderRoom = currentRoom;
     const renderEpoch = _chatViewEpoch;
@@ -51,6 +51,7 @@ function renderMessageFeed(msgs, shouldScrollBottom = true) {
     
     if (!msgs || msgs.length === 0) {
         feed.innerHTML = '<div style="text-align:center; padding:30px; color:#888;">Say hello! 👋</div>';
+        window.OrbitCountdown?.repaint();
         if (shouldScrollBottom) feed.style.opacity = '1';
         feed.style.scrollBehavior = priorScrollBehavior;
         isRenderingFeed = false;
@@ -109,6 +110,7 @@ function renderMessageFeed(msgs, shouldScrollBottom = true) {
     });
 
     feed.appendChild(frag);
+    window.OrbitCountdown?.repaint();
 
     if (shouldScrollBottom) {
         // Instantly anchor to bottom without jumping
@@ -934,6 +936,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
 
         // ── Slide to Reply & Long-Press Reaction Gesture ────────────────
         if(msg._e2ee_locked&&!msg._e2ee_error){const unlock=document.createElement('button');unlock.type='button';unlock.className='glass-btn-primary';unlock.textContent='Unlock encrypted chat';unlock.onclick=()=>OrbitCrypto.open();row.querySelector('.msg-bubble-card')?.append(unlock);}
+        window.OrbitCountdown?.decorate(row,msg);
         syncMediaSendError(row, msg);
         if(managedAnimation){const animation=row.querySelector('.orbit-chat-animation');if(animation)OrbitAnimations.register(animation,msg);}
         if (!isMsgDeleted) {

@@ -3,7 +3,7 @@
 (()=>{
  'use strict';
  const VERSION=1,contentFields=new Set(['text','type','attachments','reply_to','metadata']);
- const blobRefs=new Map();
+ const blobRefs=new Map(),scheduleEnvelopes=new Map();
  const wires=new Map(),records=new Map(),blobs=new Map(),decoded=new Map(),pending=new Map(),drafts=new Map();
  let worker=null,sequence=0,epoch=0,owner=null,unlocked=false,rawClient=null,rawFrom=null,rawRpc=null,modalBusy=false,eventChannel=null,restoring=null;
  const uid=()=>typeof currentUser!=='undefined'?currentUser?.id:null;
@@ -24,7 +24,7 @@
   document.querySelectorAll('.c-last-msg').forEach(el=>{el.textContent='Unlock chats to view previews';});
   const composer=document.getElementById('msg-input');if(composer)composer.value='';
   for(const close of ['closeMediaLightbox','closeChatMediaGallery','closePdfViewer','closeXlsxViewer','closeViewOnceViewer'])try{if(typeof window[close]==='function')window[close]();}catch(_){/* Some viewers are not mounted yet. */}
-  drafts.clear();
+  drafts.clear();scheduleEnvelopes.clear();
   if(typeof _messageOutbox!=='undefined'){_messageOutbox.forEach(item=>{item.cancelled=true;});_messageOutbox.clear();}
   if(typeof _outboxHydratedForUser!=='undefined')_outboxHydratedForUser=null;
   if(typeof _inflightMessages!=='undefined')_inflightMessages.clear();
@@ -113,6 +113,7 @@
   if(row.e2ee_version===1&&row.type==='encrypted')return attachNotificationPreviews(row);
   const recipientRecords=await recipients(row.room),recipientKeyset=await keyset(recipientRecords);
   const content={...logical(row),attachments:parseAttachments(row.attachments)},refs=[];
+  if(content.type!=='location'&&(!row.e2ee_revision||row.e2ee_revision===1)){const ttl=Number(row.metadata?.orbit_expire_seconds??window.OrbitCountdown?.duration(row.room));if(Number.isInteger(ttl)&&ttl>=10&&ttl<=2592000)content.metadata={...content.metadata,orbit_expire_seconds:ttl};}
   if(content.type==='location'){content.location_issued_at=new Date().toISOString();content.location_expires_at=new Date(Date.now()+300000).toISOString();}
   if(['image','video','file','audio','voice'].includes(content.type)&&!content.attachments.length)throw error('Attach the original file so it can be encrypted before sending.');
   content.attachments=content.attachments.map(a=>a?.encrypted?{...a,url:''}:a);
@@ -125,17 +126,18 @@
   }
   const encrypted=await call('encrypt',context(row),content,recipientRecords);checkOwner(id);
   let wire={id:row.id,room:row.room,sender_id:id,username:row.username||'Orbit user',created_at:row.created_at||new Date().toISOString(),type:'encrypted',text:encrypted.ciphertext,attachments:refs,
-   reply_to:null,metadata:{},e2ee_expires:content.type==='location',e2ee_version:VERSION,e2ee_revision:row.e2ee_revision||1,e2ee_sender_fingerprint:encrypted.fingerprint,e2ee_recipients:encrypted.recipients};
+   reply_to:null,metadata:{},e2ee_expires:content.type==='location'||!!content.metadata?.orbit_expire_seconds,...(content.metadata?.orbit_expire_seconds?{expires_in:content.metadata.orbit_expire_seconds}:{}),e2ee_version:VERSION,e2ee_revision:row.e2ee_revision||1,e2ee_sender_fingerprint:encrypted.fingerprint,e2ee_recipients:encrypted.recipients};
   if(!row.e2ee_revision||row.e2ee_revision===1)wire=await attachNotificationPreviews(wire,content);
   rememberWire(wire);return wire;
  }
  async function decode(row,localRead=false){
   if(!row||row.e2ee_version!==1)return row;
   const wire=rememberWire(row._e2ee_wire||row);row=wire;
+  if(row.expires_at&&Date.parse(row.expires_at)<=Date.now())return {...row,text:'Message expired',attachments:[],reply_to:null,metadata:{},is_deleted:true,_e2ee_wire:wire};
   if(row.deleted_at||row.is_deleted)return {...row,text:'🚫 This message was deleted',attachments:[],reply_to:null,reactions:{},_e2ee_wire:wire};
   const placeholder={...wire,text:unlocked?'Encrypted message could not be verified':'🔒 Unlock encrypted chats to read this message',type:'text',attachments:[],reply_to:null,metadata:{},_e2ee_wire:wire,_e2ee_locked:true};
   if(!unlocked||owner!==uid())return placeholder;
-  const cacheKey=row.id+':'+row.e2ee_revision+':'+await digestText(row.text);
+  const cacheKey=row.id+':'+row.e2ee_revision+':'+row.created_at+':'+row.expires_at+':'+await digestText(row.text);
   if(decoded.has(cacheKey)){
    const cached=decoded.get(cacheKey);if(cached.type==='location'&&Date.now()>=Date.parse(cached.expires_at))return {...placeholder,text:'Location expired',is_deleted:true};
    return {...cached,read_by:row.read_by,delivered_to:row.delivered_to,pinned:row.pinned};
@@ -159,6 +161,10 @@
    }
    for(const a of attachments.filter(a=>a?.encrypted))if(!refs.some(r=>r.digest===a.digest&&r.storage_path===a.storage_path&&r.storage_bucket===a.storage_bucket))throw error('Encrypted attachment identity mismatch');
    const value={...wire,type:content.type,text:content.text,reply_to:content.reply_to||null,metadata:content.metadata||{},is_forwarded:!!content.is_forwarded,attachments,_e2ee_wire:wire,_e2ee_locked:false,_e2ee_media_pending:attachments.some(a=>a?.encrypted&&!a.view_once),e2ee_version:1};
+   if(content.metadata?.orbit_expire_seconds){
+    const ttl=content.metadata.orbit_expire_seconds;if(!Number.isInteger(ttl)||ttl<10||ttl>2592000||ttl!==wire.expires_in)throw error('Invalid signed message countdown');
+    value.expires_at=new Date(Date.parse(wire.created_at)+ttl*1000).toISOString();
+   }
    if(content.type==='location'){
     const issued=Date.parse(content.location_issued_at),expires=Date.parse(content.location_expires_at);
     if(!Number.isFinite(issued)||!Number.isFinite(expires)||expires<=issued||expires-issued>300100)throw error('Invalid signed location expiry');
@@ -241,7 +247,7 @@
    const answer=await builder;if(id!==uid())return {...answer,data:null,error:error('The account changed')};
    if(answer.error||answer.data==null)return answer;
    if(table==='orbit_scheduled_messages'){
-    const unwrap=async row=>row.e2ee_envelope?{...row,text:(await decode(row.e2ee_envelope)).text}:row;
+    const unwrap=async row=>{if(!row.e2ee_envelope)return row;const value=await decode(row.e2ee_envelope);return {...row,text:value.text,metadata:value.metadata||{},_e2ee_locked:value._e2ee_locked};};
     return {...answer,data:Array.isArray(answer.data)?await Promise.all(answer.data.map(unwrap)):await unwrap(answer.data)};
    }
    return {...answer,data:await mapData(answer.data)};
@@ -288,7 +294,9 @@
  }
  async function schedule(args){
   const id=await mustUnlock();
-  const envelope=await seal({id:args.request_id,room:args.chat_room,sender_id:id,text:args.body,type:'text',attachments:[]});
+  const cacheKey=JSON.stringify([id,args.request_id,args.chat_room,args.body,args.event_name,args.expires_in]);
+  let envelope=scheduleEnvelopes.get(cacheKey);if(!envelope){envelope=await seal({id:args.request_id,room:args.chat_room,sender_id:id,text:args.body,type:'text',attachments:[],metadata:{orbit_schedule_title:args.event_name||'',...(args.expires_in?{orbit_expire_seconds:args.expires_in}:{})}});if(scheduleEnvelopes.size>50)scheduleEnvelopes.delete(scheduleEnvelopes.keys().next().value);scheduleEnvelopes.set(cacheKey,envelope);}
+  if(args.edit_id)return result(rawRpc('orbit_update_countdown',{schedule_id:args.edit_id,expected_version:args.expected_version,send_at:args.send_at,envelope,send_now:false}));
   return result(rawRpc('orbit_e2ee_schedule',{envelope,send_at:args.send_at}));
  }
  async function decryptAttachment(blob,attachment,senderId){
@@ -297,6 +305,7 @@
   return new Blob([bytes],{type:mime});
  }
  async function materialize(message){
+  if(message.expires_at&&Date.parse(message.expires_at)<=Date.now())throw error('This message has expired.');
   await mustUnlock();const account=uid();
   const attachments=[];let totalBytes=0;
   for(const attachment of message.attachments){
@@ -310,6 +319,7 @@
    blobRefs.set(url,{account,id:message.id,at:Date.parse(message.created_at),digest:attachment.digest});
    attachments.push({...attachment,url});
   }
+  if(message.expires_at&&Date.parse(message.expires_at)<=Date.now())throw error('This message has expired.');
   const next={...message,attachments,_e2ee_media_pending:false};
   if(typeof messageCache!=='undefined')messageCache.forEach((rows,room)=>{messageCache.set(room,rows.map(row=>row.id===next.id?next:row));});
   for(const [key,row]of decoded)if(row.id===next.id)decoded.set(key,next);

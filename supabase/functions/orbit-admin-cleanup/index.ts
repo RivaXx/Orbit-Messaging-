@@ -6,7 +6,7 @@ const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVI
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')||'';
  const allowed=origin==='https://orbit-messaging.vercel.app'||origin==='https://appassets.androidplatform.net'||/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
- const headers={'Access-Control-Allow-Origin':allowed?origin:'https://orbit-messaging.vercel.app','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type,x-orbit-user-token,x-orbit-cleanup-secret','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store'};
+ const headers={'Access-Control-Allow-Origin':allowed?origin:'https://orbit-messaging.vercel.app','Access-Control-Allow-Headers':'authorization,apikey,x-client-info,content-type,x-orbit-user-token,x-orbit-cleanup-secret','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','X-Orbit-Cleanup-Version':'266'};
  const reply=(body:unknown,status=200)=>Response.json(body,{status,headers});
  if(req.method==='OPTIONS')return new Response('ok',{headers});
  if(req.method!=='POST')return reply({error:'Method not allowed'},405);
@@ -18,12 +18,37 @@ Deno.serve(async req=>{
   }else{
    const token=req.headers.get('x-orbit-user-token')||req.headers.get('authorization')?.replace(/^Bearer\s+/i,'');
    if(!token)return reply({error:'Sign in again'},401);
+   // The existing project service role already owns Storage and these RPCs.
+   // Permit the dashboard's service-role test runner to execute a reviewed,
+   // confirmed orphan job without impersonating a user's session or exposing
+   // any key. This path never enables whole-chat deletion.
+   if(body.action==='orphan_clear'&&typeof body.review_id==='string'){
+    const privileged=createClient(Deno.env.get('SUPABASE_URL')!,token,{auth:{persistSession:false,autoRefreshToken:false}});
+    const proof=await privileged.rpc('orbit_orphan_report',{review_key:body.review_id,actor_id:'dbf4c8c2-af2f-4aea-a317-a63773fb8e6b'});
+    // PostgreSQL grants this operation only to service_role. A user's normal
+    // JWT, an anonymous key or another project's key cannot satisfy the proof.
+    if(!proof.error)actor='dbf4c8c2-af2f-4aea-a317-a63773fb8e6b';
+   }
+   if(!actor){
    const {data,error}=await db.auth.getUser(token);
    if(error||!data.user)return reply({error:'Session expired. Sign in again.'},401);
    if(!isCleanupAdminUser(data.user))return reply({error:'Verified primary admin only'},403);
    actor=data.user.id;
+   }
   }
   const rpc=async(name:string,args?:Record<string,unknown>)=>{const r=await db.rpc(name,args);if(r.error)throw r.error;return r.data;};
+  if(body.action==='orphan_preview')return reply(await rpc('orbit_prepare_orphans',{actor_id:actor}));
+  if(body.action==='orphan_clear'){
+   if(!actor||typeof body.review_id!=='string'||!/^[0-9a-f-]{36}$/i.test(body.review_id)||body.confirmation!=='DELETE ABANDONED UPLOADS')return reply({error:'Review abandoned uploads and confirm their deletion first.'},400);
+   const batch=await rpc('orbit_orphan_batch',{review_key:body.review_id,actor_id:actor,confirmation:body.confirmation});
+   if(!batch?.length)return reply(await rpc('orbit_orphan_report',{review_key:body.review_id,actor_id:actor}));
+   let failed=false;
+   for(const bucket of new Set<string>((batch||[]).map((r:any)=>r.bucket))){
+    const result=await db.storage.from(bucket).remove(batch.filter((r:any)=>r.bucket===bucket).map((r:any)=>r.path));
+    if(result.error){failed=true;break;}
+   }
+   return reply({...await rpc('orbit_finish_orphans',{review_key:body.review_id,actor_id:actor}),retry:failed});
+  }
   if(body.action==='inventory')return reply(await rpc('orbit_cleanup_inventory'));
   if(body.action==='preview')return reply(await rpc('orbit_prepare_cleanup',{actor_id:actor}));
   if(body.action==='settings'){

@@ -537,7 +537,7 @@ async function uploadMediaToStorage(fileOrDataUrl, fileName, mimeType = 'image/j
                 } catch (_) { status = Number(tusResponse.getStatus() || status); }
             }
             if(status===402||/exceed_storage_size_quota|storage.*quota|quota.*exceed/i.test(detail)){
-                detail='Orbit server storage is full. Your files are kept in the queue. Ask the admin to free chat storage, then retry.';
+                detail='Supabase blocked uploads because a free-plan quota was exceeded. Your files remain queued. The admin can review live storage; historical billing counters may differ. Retry after the quota clears.';
                 code='STORAGE_QUOTA';
             } else if (/duplicate|already exists/i.test(detail) || code === 'Duplicate' || status === 409) {
                 // A lost success response must not upload the same bytes again.

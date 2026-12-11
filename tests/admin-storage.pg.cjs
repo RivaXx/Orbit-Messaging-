@@ -40,5 +40,21 @@ test('reviewed cleanup removes only chat content, protects every Notes row and v
  const again=await one('select (orbit_begin_reviewed_cleanup($1,$2)).*',[preview.preview_id,admin]);assert.equal(again.id,job.id);
  const protectedNames=(await db.query('select name from storage.objects')).rows.map(r=>r.name);assert.ok(protectedNames.includes('secret-note'));assert.ok(protectedNames.includes('historical.jpg'));assert.ok(protectedNames.includes('notes link.jpg'));
  assert.equal((await one("select has_function_privilege('authenticated','public.orbit_prepare_cleanup(uuid)','execute') allowed")).allowed,false);assert.equal((await one("select has_table_privilege('authenticated','public.orbit_cleanup_note_protection','select') allowed")).allowed,false);
+
+ await db.exec(read('supabase/migrations/202612110002_orphan_uploads.sql'));
+ const orphan='abandoned.bin',live='current-chat.bin',parent=id();
+ await db.query("insert into storage.objects(bucket_id,name,metadata,created_at,updated_at) values('chat-assets',$1,'{\"size\":2048}','2020-01-01','2020-01-01'),('chat-assets',$2,'{\"size\":512}','2020-01-01','2020-01-01')",[orphan,live]);
+ await db.query('insert into messages(id,attachments) values($1,$2)',[parent,[JSON.stringify({storage_bucket:'chat-assets',storage_path:live})]]);
+ const review=(await one('select orbit_prepare_orphans($1) report',[admin])).report;assert.equal(Number(review.files),1);assert.equal(Number(review.bytes),2048);
+ await assert.rejects(one('select orbit_prepare_orphans($1)',[id()]),e=>e.code==='42501');
+ await assert.rejects(db.query('select * from orbit_orphan_batch($1,$2,$3)',[review.review_id,admin,'wrong confirmation']),/Confirmation required/);
+ const reserved=(await db.query('select * from orbit_orphan_batch($1,$2,$3)',[review.review_id,admin,'DELETE ABANDONED UPLOADS'])).rows;assert.deepEqual(reserved,[{bucket:'chat-assets',path:orphan}]);
+ let check=(await one('select orbit_finish_orphans($1,$2) report',[review.review_id,admin])).report;assert.equal(Number(check.deleted),0);assert.equal(check.complete,false);
+ // A file newly attached to any Note after review must be excluded on recheck.
+ await db.query('insert into orbit_note_versions values($1)',[JSON.stringify({attachments:[{storage_bucket:'chat-assets',storage_path:orphan}]})]);
+ const recheck=(await db.query('select * from orbit_orphan_batch($1,$2,$3)',[review.review_id,admin,'DELETE ABANDONED UPLOADS'])).rows;assert.equal(recheck.length,0);
+ check=(await one('select orbit_orphan_report($1,$2) report',[review.review_id,admin])).report;assert.equal(Number(check.protected_files),1);assert.equal(check.complete,true);assert.equal(await notes()!==before,true); // Only this fixture's explicit history insertion changed Notes.
+ assert.ok((await one('select count(*) n from storage.objects where name=$1',[orphan])).n>0);assert.ok((await one('select count(*) n from storage.objects where name=$1',[live])).n>0);
+ await db.exec('set role authenticated');await assert.rejects(db.query('select orbit_prepare_orphans($1)',[admin]),e=>e.code==='42501');await db.exec('reset role');
  }finally{await db.close()}
 });

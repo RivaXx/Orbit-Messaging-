@@ -589,6 +589,7 @@ function switchTab(tabKey) {
     else if (tabKey === 'calculator') initCalculator();
     else if (tabKey === 'calendar') {
         initCalendar();
+        window.OrbitCountdown?.syncCalendar();
         loadPersonalNotes();
     }
     else if (tabKey === 'compass') initCompassSuite();

@@ -1,17 +1,16 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.23.0",
-  "versionCode": 265,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.23.0/Orbit-Messenger-v1.23.0.apk",
-  "summary": "Faster cached chats, ordered large photo batches and repaired view-once delivery",
+  "versionName": "1.24.0",
+  "versionCode": 266,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.0/Orbit-Messenger-v1.24.0.apk",
+  "summary": "Pinned chat countdowns, disappearing messages and protected storage cleanup",
   "changes": [
-    "Cached chat history opens without waiting for online reaction queries",
-    "Select up to 250 attachments with numbered previews and manual reordering; large selections use ordered albums",
-    "Keyboard Enter adds a new line; use Send or Ctrl/Command+Enter to send",
-    "Clean composer with bundled icons and an optional formatting toolbar",
-    "Offline-ready crop tool plus repaired photo editing, navigation and drawing",
-    "View-once APK origin and encrypted-upload compatibility repaired while keeping photos private",
-    "Notes, finance records and profile pictures remain intact; service storage quotas still apply"
+    "Pinned scheduled-send card with a live sand timer, edit time, send now and cancel",
+    "Server delivery works with Orbit closed; shared schedule views in Notes and Orbit Calendar",
+    "Disappearing-message timers with an amber countdown and cross-device expiry",
+    "Perfectly circular chat and photo-send controls",
+    "Admin-only abandoned-upload review preserves Notes, DP photos and referenced chat media",
+    "Clear free-plan quota errors retain your files for retry"
   ],
-  "sha256": "0b2053f455ca8b3fb038f42b06746e7510de26131f1a9ffbda5ff4891e1a30e7"
+  "sha256": "2916a7dda17017ebd19c3618ea5a42c3e8ee267561664beed93805e5f54edb86"
 }

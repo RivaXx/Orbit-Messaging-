@@ -122,6 +122,7 @@ function openScheduleModal() {
     if (!currentUser || !currentRoom) return;
     if (isUserBlocked(activeChatPeerId)) {showToast('Unblock this person before scheduling messages.','error');return;}
     orbitScheduleTarget={room:currentRoom,owner:currentUser.id}; orbitScheduleRequest=null;
+    const title=document.getElementById('schedule-event-name');if(title)title.value=(document.getElementById('msg-input')?.value||'').trim().replace(/\s+/g,' ').slice(0,60);
     document.getElementById('schedule-msg-text').value=document.getElementById('msg-input')?.value || '';
     setSchedulePreset(30);
     document.getElementById('modal-schedule-msg').classList.add('active');
@@ -138,13 +139,14 @@ async function confirmScheduleMessage() {
     if(orbitScheduleSaving)return;
     const target=orbitScheduleTarget,text=document.getElementById('schedule-msg-text').value.trim(),date=new Date(document.getElementById('schedule-datetime-inp').value);
     if(!text||!Number.isFinite(date.getTime())||date.getTime()<=Date.now()){showToast('Enter a message and a valid future time.','error');return;}
-    if(!target||target.owner!==currentUser?.id||target.room!==currentRoom){showToast('Reopen scheduling from the original chat.','error');return;}
-    const fingerprint=JSON.stringify([text,date.toISOString()]);
+    if(!target||target.owner!==currentUser?.id||(!target.edit&&target.room!==currentRoom)){showToast('Reopen scheduling from the original chat.','error');return;}
+    const eventName=document.getElementById('schedule-event-name')?.value.trim()||text.replace(/\s+/g,' ').slice(0,60);
+    const fingerprint=JSON.stringify([text,date.toISOString(),eventName]);
     if(orbitScheduleRequest?.fingerprint!==fingerprint)orbitScheduleRequest={fingerprint,id:crypto.randomUUID()};
     orbitScheduleSaving=true;
     const button=document.querySelector('#modal-schedule-msg .glass-btn-primary');button.disabled=true;
     try {
-        await orbitRpc('orbit_schedule_message',{chat_room:target.room,body:text,send_at:date.toISOString(),request_id:orbitScheduleRequest.id});
+        await orbitRpc('orbit_schedule_message',{chat_room:target.room,body:text,send_at:date.toISOString(),request_id:target.edit?.id||orbitScheduleRequest.id,event_name:eventName,edit_id:target.edit?.id,expected_version:target.edit?.timer_revision,expires_in:target.edit?.metadata?.orbit_expire_seconds});
         if(currentUser?.id!==target.owner)return;
         const input=document.getElementById('msg-input');
         if(currentRoom===target.room&&input.value.trim()===text){input.value='';input.style.height='auto';handleChatInputText(input);}
@@ -159,7 +161,7 @@ async function loadOrbitSchedules() {
     const {data,error}=await client.from('orbit_scheduled_messages').select('*').eq('sender_id',owner).in('room',resolveRoomAliases(room,activeChatPeerId)).in('status',['pending','failed']).order('scheduled_at');
     if(error)throw new Error(error.message);
     if(currentUser?.id!==owner||currentRoom!==room)return [];
-    orbitSchedules=data||[];return orbitSchedules;
+    orbitSchedules=data||[];window.OrbitCountdown?.accept(orbitSchedules,owner,room);return orbitSchedules;
 }
 async function updateScheduledChipForCurrentRoom() {
     try {
@@ -173,6 +175,7 @@ async function openScheduledDrawer() {
     feed.textContent='Loading scheduled messages…';
     try {
         const rows=await loadOrbitSchedules();
+        if(window.OrbitCountdown){OrbitCountdown.drawer(feed,rows);return;}
         feed.innerHTML=rows.length?rows.map(row=>`<article class="scheduled-message-card"><div><p>${escapeHtml(row.text)}</p><small>${escapeHtml(new Date(row.scheduled_at).toLocaleString())} · ${escapeHtml(row.status)}</small>${row.error?`<small class="schedule-error">${escapeHtml(row.error)}</small>`:''}</div>${row.status==='pending'?`<button type="button" class="glass-icon-btn" aria-label="Cancel scheduled message" onclick="deleteScheduledMessage('${row.id}')"><i class="fa-solid fa-trash-can"></i></button>`:''}</article>`).join(''):'<p class="chat-empty-state">No pending messages in this chat.</p>';
     }catch(error){feed.textContent=`Could not load schedules: ${error.message}`;}
 }

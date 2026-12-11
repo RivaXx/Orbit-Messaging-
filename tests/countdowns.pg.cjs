@@ -1,0 +1,43 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{PGlite}=require('@electric-sql/pglite');
+test('durable countdowns enforce ownership, revisions, retry, cancel, exactly-once send and immutable expiry without touching Notes or DPs',async()=>{
+ const db=new PGlite(),a=crypto.randomUUID(),b=crypto.randomUUID(),id=()=>crypto.randomUUID();
+ const one=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
+ try{
+ await db.exec(`create role anon;create role authenticated;create schema auth;create schema cron;
+ create function auth.uid() returns uuid language sql stable as 'select nullif(current_setting(''test.uid'',true),'''')::uuid';
+ create table cron.jobs(name text primary key,schedule text,command text);
+ create function cron.schedule(text,text,text) returns bigint language sql as 'insert into cron.jobs values($1,$2,$3) on conflict(name) do update set schedule=$2,command=$3 returning 1::bigint';
+ create table public.messages(id uuid primary key,room text,sender_id uuid,username text,text text,type text,e2ee_version integer,e2ee_revision integer,e2ee_sender_fingerprint text,e2ee_recipients uuid[],e2ee_expires boolean default false,expires_at timestamptz,notification_previews jsonb,created_at timestamptz default now(),deleted_at timestamptz,attachments text[],reply_to jsonb);
+ create table public.orbit_scheduled_messages(id uuid primary key,sender_id uuid,room text,text text,scheduled_at timestamptz,status text default 'pending',sent_at timestamptz,error text,created_at timestamptz default now(),e2ee_envelope jsonb);
+ create table public.user_profiles(user_id uuid,first_name text,dp_url text);create table public.secure_notes(content text);
+ insert into secure_notes values('Every note, code and finance record stays intact');insert into user_profiles(dp_url) values('avatar.png');
+ create function public.orbit_direct_peer(text,uuid) returns uuid language sql as 'select null::uuid';
+ create function public.orbit_is_room_member(text,uuid) returns boolean language sql as 'select $1=''allowed''';
+ create function public.orbit_pair_blocked(uuid,uuid) returns boolean language sql as 'select false';
+ create function public.orbit_validate_encrypted_envelope(text,uuid,text,uuid[],text) returns void language plpgsql as $$begin if $1='invalid' then raise exception 'Invalid signature';end if;end$$;
+ `);
+ const migration=fs.readFileSync('supabase/migrations/202612110001_countdowns.sql','utf8');await db.exec(migration);await db.exec(migration);
+ await db.query("select set_config('test.uid',$1,false)",[a]);
+ const job=id(),envelope={id:job,sender_id:a,room:'allowed',type:'encrypted',text:'signed ciphertext',e2ee_version:1,e2ee_revision:1,e2ee_sender_fingerprint:'fp',e2ee_recipients:[a],e2ee_expires:true,expires_in:60,notification_previews:[]};
+ await db.query("insert into orbit_scheduled_messages(id,sender_id,room,text,scheduled_at,e2ee_envelope) values($1,$2,'allowed','signed ciphertext',now()+interval '1 hour',$3)",[job,a,envelope]);
+ await db.exec('set role authenticated');await db.query("select set_config('test.uid',$1,false)",[b]);
+ await assert.rejects(db.query('select orbit_update_countdown($1,1,now(),null,true)',[job]),e=>e.code==='42501');
+ await assert.rejects(db.query('select orbit_deliver_countdown($1)',[job]),e=>e.code==='42501');
+ await db.query("select set_config('test.uid',$1,false)",[a]);
+ await assert.rejects(db.query('select orbit_update_countdown($1,1,now()-interval \'1 minute\')',[job]),/future time/);
+ await db.query("select orbit_update_countdown($1,1,now()+interval '2 hours',$2)",[job,envelope]);
+ await assert.rejects(db.query('select orbit_update_countdown($1,1,now(),null,true)',[job]),e=>e.code==='40001');
+ await db.query('select orbit_update_countdown($1,2,now(),null,true)',[job]);
+ await assert.rejects(db.query('select orbit_update_countdown($1,2,now(),null,true)',[job]),e=>e.code==='42501');
+ await db.exec('reset role');assert.equal((await one('select count(*)::int n from messages')).n,1);
+ const saved=await one('select * from messages');assert.equal(saved.expires_in,60);assert.equal(Date.parse(saved.expires_at)-Date.parse(saved.created_at),60000);
+ await assert.rejects(db.query("update messages set expires_at=expires_at+interval '1 hour'"),/cannot be changed/);
+ const cancelled=id();await db.query("insert into orbit_scheduled_messages(id,sender_id,room,text,scheduled_at,status,e2ee_envelope) values($1,$2,'allowed','signed ciphertext',now()-interval '1 minute','failed',$3)",[cancelled,a,{...envelope,id:cancelled}]);
+ await db.query('select orbit_cancel_schedule($1)',[cancelled]);assert.equal((await one('select orbit_dispatch_schedules() n')).n,0);
+ const due=id();await db.query("insert into orbit_scheduled_messages(id,sender_id,room,text,scheduled_at,e2ee_envelope) values($1,$2,'allowed','signed ciphertext',now()-interval '1 minute',$3)",[due,a,{...envelope,id:due}]);
+ assert.equal((await one('select orbit_dispatch_schedules() n')).n,1);assert.equal((await one('select orbit_dispatch_schedules() n')).n,0);
+ const invalid=id();await db.query("insert into orbit_scheduled_messages(id,sender_id,room,text,scheduled_at,e2ee_envelope) values($1,$2,'denied','signed ciphertext',now()-interval '1 minute',$3)",[invalid,a,{...envelope,id:invalid,room:'denied'}]);await db.exec('select orbit_dispatch_schedules()');assert.equal((await one('select status from orbit_scheduled_messages where id=$1',[invalid])).status,'failed');
+ await db.exec('alter table messages disable trigger orbit_zz_countdown');await db.exec("update messages set expires_at=now()-interval '1 second'");await db.exec('alter table messages enable trigger orbit_zz_countdown;select orbit_expire_locations()');assert.equal((await one('select count(*)::int n from messages where deleted_at is null')).n,0);
+ assert.equal((await one('select content from secure_notes')).content,'Every note, code and finance record stays intact');assert.equal((await one('select dp_url from user_profiles')).dp_url,'avatar.png');assert.equal((await one('select count(*)::int n from cron.jobs')).n,2);
+ }finally{await db.close();}
+});

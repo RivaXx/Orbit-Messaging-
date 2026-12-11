@@ -1200,6 +1200,7 @@
             <button type="button" id="message-delete-everyone" onclick="orbitDeleteSelected(true)" title="Only your delivered messages">For everyone</button>
         </div>
         <!-- Chat Message Stream Feed -->
+        <section id="orbit-countdown-pin" aria-label="Pinned scheduled send" hidden></section>
         <div id="chat-feed" class="chat-feed-container"></div>
 
         <!-- Floating Jump-to-Bottom Button (iOS / Telegram Style) -->
@@ -1235,7 +1236,7 @@
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('italic')" title="Italic (Ctrl+I)"><em>I</em></button>
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('strike')" title="Strikethrough"><del>S</del></button>
 <button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('code')" title="Monospace (Ctrl+E)"><i class="fa-solid fa-code"></i></button>
-<button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('block')" title="Code block" aria-label="Code block">{ }</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('quote')" title="Quote" aria-label="Quote">❞</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('list')" title="Bullet list" aria-label="Bullet list">•≡</button><button type="button" onclick="openScheduleModal()" class="orbit-format-schedule" title="Schedule message"><i class="fa-regular fa-clock"></i><span>Schedule</span></button>
+<button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('block')" title="Code block" aria-label="Code block">{ }</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('quote')" title="Quote" aria-label="Quote">❞</button><button type="button" onmousedown="event.preventDefault()" onclick="applyOrbitTextFormat('list')" title="Bullet list" aria-label="Bullet list">•≡</button><button type="button" onclick="openScheduleModal()" class="orbit-format-schedule" title="Schedule message"><i class="fa-regular fa-clock"></i><span>Sch</span></button><button type="button" onclick="OrbitCountdown.chooseDuration()" aria-label="Disappearing-message timer" title="Disappearing-message timer">◷</button>
 </div>
 <!-- Attached Media Preview Strip -->
         <div id="media-preview-strip" class="media-preview-strip hide"></div>
@@ -2346,8 +2347,9 @@
                 <button class="btn-reset" onclick="closeScheduleModal()" style="font-size:18px; color:var(--text-muted);"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Choose when to send. Scheduling works even with Orbit closed; delivery may take up to a minute.</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">Choose when to send. Scheduling works even with Orbit closed; the server checks delivery every few seconds. Your device’s local time is shown.</div>
 
+            <label for="schedule-event-name">Event name · suggested from your message</label><input id="schedule-event-name" class="glass-input" maxlength="60" placeholder="Suggested name">
             <textarea id="schedule-msg-text" class="glass-input" rows="2" style="margin-bottom:12px; resize:none;" placeholder="Your message..."></textarea>
 
             <!-- Quick Presets -->
@@ -2672,13 +2674,13 @@
 <script defer src="js/orbit-device.js?v=firebase-240"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=chat-265"></script>
-<script defer src="js/orbit-encryption.js?v=chat-265"></script>
+<script defer src="js/orbit-encryption.js?v=countdown-266"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
 <script defer src="js/rooms.js?v=power-259"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-lightbox.js?v=orbit-1.10.0"></script>
     <script defer src="js/media-source.js?v=chat-265"></script>
-    <script defer src="js/actions/media-preview.js?v=chat-265"></script>
+    <script defer src="js/actions/media-preview.js?v=countdown-266"></script>
     <script defer src="js/actions/file-viewer.js?v=chat-265"></script>
     <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
     <script defer src="js/notification-content.js?v=orbit-1.11.0"></script>
@@ -2689,15 +2691,15 @@
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/message-controls.js?v=orbit-1.6.0"></script>
 <script defer src="js/chat/chat-history.js?v=chat-265"></script>
-    <script defer src="js/chat/chat-feed.js?v=chat-265"></script>
+    <script defer src="js/chat/chat-feed.js?v=countdown-266"></script>
     <script defer src="js/chat/chat-dispatcher.js?v=chat-265"></script>
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=orbit-1.6.0"></script>
-    <script defer src="js/tools.js?v=orbit-1.10.0"></script>
+    <script defer src="js/tools.js?v=countdown-266"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=previews-257-activity-230"></script>
-    <script defer src="js/ui/ui-navigation.js?v=power-259"></script>
+    <script defer src="js/ui/ui-navigation.js?v=countdown-266"></script>
     <script defer src="js/ui/ui-modals.js?v=cleanup-262"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
@@ -2733,7 +2735,7 @@
  <div id="orbit-editor-filters" class="hide"><button type="button" onclick="applyOrbitMediaFilter('vivid')">Vivid</button><button type="button" onclick="applyOrbitMediaFilter('mono')">Mono</button><button type="button" onclick="applyOrbitMediaFilter('warm')">Warm</button><button type="button" onclick="applyOrbitMediaFilter('bright')">Bright</button></div>
  <div class="orbit-editor-stage"><canvas id="orbit-editor-canvas"></canvas></div>
 </div>
-<script defer src="js/orbit-chat-services.js?v=workspace-258"></script>
+<script defer src="js/orbit-chat-services.js?v=countdown-266"></script>
 <script defer src="js/orbit-media-editor.js?v=chat-265"></script>
 <div id="modal-orbit-weather" class="glass-modal-overlay orbit-weather-page" data-weather="idle" data-motion="live" data-phase="day">
  <div class="glass-modal-box orbit-forecast" role="dialog" aria-modal="true" aria-labelledby="orbit-weather-heading">
@@ -2799,7 +2801,7 @@
 <script defer src="js/orbit-code-runner.js?v=finance-261"></script>
 <script defer src="js/orbit-note-code.js"></script>
 <script defer src="js/finance-ui.js?v=notes-finance-263"></script>
-<script defer src="js/orbit-notes.js?v=notes-categories-264"></script>
+<script defer src="js/orbit-notes.js?v=countdown-266"></script>
 <link rel="stylesheet" href="chat-data.css?v=orbit-1.6.0">
 <script defer src="js/share-inbox.js?v=chat-265"></script>
 <script defer src="js/chat-data.js?v=orbit-1.7.2"></script>
@@ -2811,8 +2813,10 @@
 <script defer src="js/finance-python.js?v=finance-261"></script>
 <script defer src="js/orbit-expenses.js?v=notes-finance-263"></script>
 <link rel="stylesheet" href="admin-storage.css?v=cleanup-262">
-<script defer src="js/admin-storage.js?v=cleanup-262"></script>
+<script defer src="js/admin-storage.js?v=countdown-266"></script>
 <link rel="stylesheet" href="chat-refinement.css?v=chat-265">
 <script defer src="js/chat-refinement.js?v=chat-265"></script>
+<link rel="stylesheet" href="countdowns.css?v=266">
+<script defer src="js/orbit-countdowns.js?v=266"></script>
 </body>
 </html>

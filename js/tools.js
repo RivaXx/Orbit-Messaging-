@@ -1042,7 +1042,7 @@ function saveCalendarEvent() {
         desc
     });
 
-    try { localStorage.setItem('orbit_cal_events', JSON.stringify(userCalendarEvents.filter(row=>!row.noteId))); } catch(e) {}
+    try { localStorage.setItem('orbit_cal_events', JSON.stringify(userCalendarEvents.filter(row=>!row.noteId&&!row.countdownId))); } catch(e) {}
     closeCalendarEventModal();
     if (titleInp) titleInp.value = '';
     if (descInp) descInp.value = '';
@@ -1102,10 +1102,11 @@ function exportOrbitCalendarEvent(id) {
 }
 
 function deleteCalendarEvent(id) {
+    const scheduled=userCalendarEvents.find(row=>row.id===id&&row.countdownId);if(scheduled){window.OrbitCountdown?.open(scheduled.countdownId);return;}
     const linked=userCalendarEvents.find(row=>row.id===id&&row.noteId);
     if(linked){switchTab('notes');OrbitNotes.open(linked.noteId);showToast('Edit or remove the reminder in its note.','info');return;}
     userCalendarEvents = userCalendarEvents.filter(ev => ev.id !== id);
-    try { localStorage.setItem('orbit_cal_events', JSON.stringify(userCalendarEvents.filter(row=>!row.noteId))); } catch(e) {}
+    try { localStorage.setItem('orbit_cal_events', JSON.stringify(userCalendarEvents.filter(row=>!row.noteId&&!row.countdownId))); } catch(e) {}
     renderCalendarMonth();
     if (calViewMode === 'agenda') {
         renderCalendarAgendaView();
