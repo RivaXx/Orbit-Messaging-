@@ -18,8 +18,8 @@ On 11 December 2026, the owner approved one 378-file snapshot. All 378 abandoned
 
 - 305 unit/logic tests, including service-role proof, primary-admin enforcement, exact snapshot paths and rejection of whole-chat deletion through the dashboard orphan path.
 - 17 isolated PostgreSQL checks cover Notes sharing/offline storage, profile/Note preservation, orphan rechecks, ownership, past times, stale schedule revisions, cancellation, dispatch idempotency, failed-send recovery and immutable expiry.
-- Browser checks cover the pinned card's actual position, ticking clock, circular controls, Edit/Send now/Cancel, full schedule list, Calendar projection, expiry and 320px layout. The existing Notes category/template flow and 120-photo editing/order/view-once flows also pass with outside network access blocked.
+- Browser checks cover the pinned card's actual position, ticking clock, circular controls, Edit/Send now/Cancel, full schedule list, Calendar projection, expiry, immediate cancellation inside Notes, preservation of the normal Notes collection and 320px layout. The existing Notes category/template flow and 120-photo editing/order/view-once flows also pass with outside network access blocked.
 - Live Supabase migration, active five-second jobs, protected orphan endpoint and actual Storage removal verified. APK-origin CORS preflight returns the release-266 endpoint marker.
 - Android release build succeeds. Bundled source/fonts/assets and the existing signing certificate are verified. No Android device or emulator was attached; physical two-device scheduling, sleep/resume and notification checks remain device validation.
 
-APK SHA-256: `2916a7dda17017ebd19c3618ea5a42c3e8ee267561664beed93805e5f54edb86`.
+APK SHA-256: `b72913c1b9dc996f0498ff4095ad6cd4833c09ca071708c03e5dd1996c109589`.

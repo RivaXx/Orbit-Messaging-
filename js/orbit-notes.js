@@ -425,7 +425,7 @@ const OrbitNotes = (() => {
     }
     function render() {
         if (!el('notes-toolbar')) return;
-        if(state.filter==='countdowns'){observer?.disconnect();observer=null;el('notes-open-filters').disabled=true;el('notes-chips').hidden=true;el('notes-selection').hidden=true;document.querySelectorAll('[data-notes-view]').forEach(b=>b.disabled=true);el('notes-collection-title').textContent='Countdowns';el('notes-collection-count').textContent='Shared with Chat and Calendar';el('notes-toolbar').querySelectorAll('[data-note-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.noteFilter==='countdowns')));window.OrbitCountdown?.notes(el('notes-list'));return;}
+        if(state.filter==='countdowns'){const createButton=document.querySelector('.notes-create');if(createButton)createButton.innerHTML=window.OrbitFinance.icon('add')+'<span>New note</span>';observer?.disconnect();observer=null;el('notes-open-filters').disabled=true;el('notes-chips').hidden=true;el('notes-selection').hidden=true;document.querySelectorAll('[data-notes-view]').forEach(b=>b.disabled=true);el('notes-collection-title').textContent='Countdowns';el('notes-collection-count').textContent='Shared with Chat and Calendar';el('notes-toolbar').querySelectorAll('[data-note-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.noteFilter==='countdowns')));window.OrbitCountdown?.notes(el('notes-list'));return;}
         const rows = state.filter === 'shared' ? [] : visibleRows();
         const shared=state.filter==='shared';
         el('notes-open-filters').disabled=shared;el('notes-open-filters').title=shared?'Use search to filter shared notes':'Filter notes';
