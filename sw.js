@@ -1,8 +1,8 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-266';
+const CACHE_NAME = 'orbit-runtime-267';
 const PRECACHE_URLS = [
-    "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=266", "./js/orbit-countdowns.js?v=266", "./js/countdown-core.mjs?v=266",
+    "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=267", "./js/orbit-countdowns.js?v=267", "./js/countdown-core.mjs?v=267",
     "./chat-refinement.css?v=chat-265", "./js/chat-refinement.js?v=chat-265",
     "./assets/vendor/cropper.min.js", "./assets/vendor/cropper.min.css",
     "./admin-storage.css?v=cleanup-262",

@@ -1,16 +1,15 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.0",
-  "versionCode": 266,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.0/Orbit-Messenger-v1.24.0.apk",
-  "summary": "Pinned chat countdowns, disappearing messages and protected storage cleanup",
+  "versionName": "1.24.1",
+  "versionCode": 267,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.1/Orbit-Messenger-v1.24.1.apk",
+  "summary": "Full control over countdown size, icon and visibility; matching Notes countdown cards",
   "changes": [
-    "Pinned scheduled-send card with a live sand timer, edit time, send now and cancel",
-    "Server delivery works with Orbit closed; shared schedule views in Notes and Orbit Calendar",
-    "Disappearing-message timers with an amber countdown and cross-device expiry",
-    "Perfectly circular chat and photo-send controls",
-    "Admin-only abandoned-upload review preserves Notes, DP photos and referenced chat media",
-    "Clear free-plan quota errors retain your files for retry"
+    "Choose full card, compact row, single icon or hidden in Aa → Countdown display",
+    "Per-chat size, width, position, animation and scheduled-bubble preferences",
+    "Show disappearing timers as countdowns, rings or hide them without changing expiry",
+    "Tap the icon to expand; long-press for display settings; restore hidden timers from Aa",
+    "Notes Countdowns now shares the hourglass, live digits and action controls from chat"
   ],
-  "sha256": "b72913c1b9dc996f0498ff4095ad6cd4833c09ca071708c03e5dd1996c109589"
+  "sha256": "538d6e37397261ae5d4bb6b3954b6b89907e4ce0dd210a02796f8c09f819e28a"
 }
