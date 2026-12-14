@@ -146,7 +146,17 @@ class OrbitActivity : FlutterFragmentActivity() {
         OrbitNoteAlarms.noteLink(this, intent)?.let { pendingNote = it; openPendingNote() }
     }
 
+    private var alarmPreview: android.media.MediaPlayer? = null
+    private val alarmPreviewHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun stopAlarmPreview() {
+        alarmPreviewHandler.removeCallbacksAndMessages(null)
+        alarmPreview?.release()
+        alarmPreview = null
+    }
+
     override fun onStop() {
+        stopAlarmPreview();
         OrbitPush.foreground = false
         stoppedAt = SystemClock.elapsedRealtime()
         page?.evaluateJavascript("window.OrbitAndroidBackground=true;window.dispatchEvent(new Event('orbit-android-pause'))", null)
@@ -688,6 +698,20 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
             "renderProfile" -> {val manager=getSystemService(android.app.ActivityManager::class.java);val info=android.app.ActivityManager.MemoryInfo();manager.getMemoryInfo(info);JSONObject().put("lowRam",manager.isLowRamDevice).put("cores",Runtime.getRuntime().availableProcessors()).put("memoryMb",info.totalMem/1048576).put("heapMb",manager.memoryClass).put("accelerated",window.decorView.isHardwareAccelerated)}
+            "clockPreviewStop" -> { stopAlarmPreview(); true }
+            "clockPreview" -> {
+                stopAlarmPreview()
+                alarmPreview = OrbitAlarmTones.play(this, args.getString("tone"), loop = false)
+                alarmPreviewHandler.postDelayed({ stopAlarmPreview() }, 3_000)
+                true
+            }
+            "clockFullScreenSettings" -> {
+                if (Build.VERSION.SDK_INT >= 34) {
+                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName")))
+                }
+                true
+            }
             "clockSettings" -> { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))); true }
             "removeAppPin" -> {
                 check(unlocked && vault.hasPin) { "Unlock Orbit first." }

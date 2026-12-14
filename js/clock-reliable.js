@@ -4,7 +4,7 @@
  const mono=()=>performance.now();
  let watch={running:false,elapsed:0,laps:[]},timer={running:false,paused:false,remaining:300000,duration:300000,finished:false};
  let alarmLane=Promise.resolve(),refreshTask=null,refreshRetry=0,refreshFailures=0;
- let watchAnchor=mono(),timerAnchor=mono(),frame=0,busy=false,generation=0,ready=false,lastPaint=0,expiry=0;
+ let watchAnchor=mono(),timerAnchor=mono(),frame=0,busy=false,generation=0,ready=false,fullScreenAllowed=true,lastPaint=0,expiry=0;
  const el=id=>document.getElementById(id);
  const finite=(n,fallback=0)=>Number.isFinite(Number(n))?Math.max(0,Number(n)):fallback;
  function watchElapsed(){return watch.elapsed+(watch.running?mono()-watchAnchor:0);}
@@ -15,7 +15,8 @@
   if(Array.isArray(state.alarms)){userAlarms=state.alarms;try{localStorage.setItem('orbit_alarms',JSON.stringify(userAlarms));}catch(_){}renderAlarmsList();}
   const w=state.watch||{};watch={running:!!w.running,elapsed:finite(w.displayElapsed),laps:Array.isArray(w.laps)?w.laps.slice(0,100):[]};watchAnchor=mono();
   const t=state.timer||{};timer={running:!!t.running,paused:!!t.paused,duration:finite(t.duration,300000)||300000,remaining:finite(t.remaining,300000),finished:!!t.finished};if(!('remaining' in t))timer.remaining=300000;timerAnchor=mono();
-  const status=el('orbit-clock-readiness');if(status){status.textContent=!state.notifications?'Allow clock notifications and alarm controls':state.exact?'Android alarms ready · rings with the app closed':'Allow exact alarms for reliable timing';status.classList.toggle('needs-permission',!state.exact||!state.notifications);}
+  fullScreenAllowed=state.fullScreen!==false;
+  const status=el('orbit-clock-readiness');if(status){status.textContent=!state.notifications?'Allow clock notifications and alarm controls':!state.exact?'Allow exact alarms for reliable timing':!fullScreenAllowed?'Allow the full-screen alarm display':'Android alarms ready · rings with the app closed';status.classList.toggle('needs-permission',!state.exact||!state.notifications||!fullScreenAllowed);}
   save();paint(true);run();
  }
  async function request(method,args={},quiet=false){if(busy)return null;busy=true;paint(true);try{return await OrbitDevice(method,args);}catch(error){if(!quiet)showToast(error.message||'Clock action could not be saved.','error');return null;}finally{busy=false;paint(true);}}
@@ -25,7 +26,7 @@
  window.saveNewAlarm=function(){oldSave();if(el('modal-add-alarm')?.classList.contains('active'))return;void syncAlarms();};
  window.toggleAlarm=function(id,on){oldToggle(id,on);void syncAlarms();};window.deleteAlarm=function(id,event){oldDelete(id,event);void syncAlarms();};
  window.checkTriggerAlarms=function(){if(!native())oldTrigger();};
- window.orbitEnableClockNotifications=async()=>{orbitUnlockAudio();if(native()){await requestNotificationPermission();const state=await OrbitDevice('clockState');if(!state.exact)await OrbitDevice('clockSettings');await refresh();}else if('Notification' in window){await Notification.requestPermission();showToast('Web alarms require this page to stay open.','info');}};
+ window.orbitEnableClockNotifications=async()=>{orbitUnlockAudio();if(native()){await requestNotificationPermission();const state=await OrbitDevice('clockState');if(!state.exact)await OrbitDevice('clockSettings');else if(state.fullScreen===false)await OrbitDevice('clockFullScreenSettings');await refresh();}else if('Notification' in window){await Notification.requestPermission();showToast('Web alarms require this page to stay open.','info');}};
  function format(ms){const v=Math.max(0,Math.floor(ms));const hours=Math.floor(v/3600000),mins=Math.floor(v/60000)%60,secs=Math.floor(v/1000)%60,centis=Math.floor(v%1000/10);return (hours?String(hours).padStart(2,'0')+':':'')+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0')+'.'+String(centis).padStart(2,'0');}
  function laps(){const list=el('stopwatch-laps-table');if(!list)return;const values=watch.laps;const splits=values.map((n,i)=>n-(values[i-1]||0));const best=Math.min(...splits),worst=Math.max(...splits);list.replaceChildren();
   for(let i=values.length-1;i>=0;i--){const row=document.createElement('div');row.className='stopwatch-lap-row'+(values.length>1&&splits[i]===best?' fastest':values.length>1&&splits[i]===worst?' slowest':'');for(const text of ['Lap '+(i+1),format(splits[i]),format(values[i])]){const span=document.createElement('span');span.textContent=text;row.append(span);}list.append(row);}

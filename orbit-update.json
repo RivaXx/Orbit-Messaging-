@@ -1,13 +1,13 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.2",
-  "versionCode": 268,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.2/Orbit-Messenger-v1.24.2.apk",
-  "summary": "Countdown reminders and a cleaner Notes layout",
+  "versionName": "1.24.3",
+  "versionCode": 269,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.3/Orbit-Messenger-v1.24.3.apk",
+  "summary": "A redesigned full-screen alarm, new sounds and phone defaults",
   "changes": [
-    "Send a reminder alert from a direct-chat countdown without changing its scheduled delivery",
-    "Notes toolbar and shortcuts fit narrow screens and scroll without overlapping",
-    "Long checklist items wrap over readable backgrounds with redesigned checkboxes"
+    "Full-screen alarm and timer display with large time and Stop and Snooze controls",
+    "Six new tone choices with previews and three Android default sound options",
+    "Original spot illustration and clearer full-screen alarm permission status"
   ],
-  "sha256": "3273be9899261bef709695da3b99be8f0fba823f53b19156cda2e92447f84a88"
+  "sha256": "02c6abead341b6d349ffbb977b9a877333894e61a6732ee490435bd8f36deb9d"
 }

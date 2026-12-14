@@ -196,21 +196,76 @@ async function orbitClockNotify(title,body) {
 function orbitMusicUrl(value) {
     try{const url=new URL(value);return url.protocol==='https:'&&['music.youtube.com','www.youtube.com','youtube.com','youtu.be'].includes(url.hostname)?url.href:'';}catch(_){return '';}
 }
-function orbitRingAlarm(alarm) {
-    orbitStopAlarm();orbitActiveAlarm=alarm;
-    let panel=document.getElementById('orbit-ringing-alarm');
-    if(!panel){panel=document.createElement('section');panel.id='orbit-ringing-alarm';panel.className='orbit-ringing-alarm';panel.setAttribute('role','alert');document.body.append(panel);}
-    panel.replaceChildren();
-    const title=document.createElement('strong');title.textContent=alarm.label||'Timer finished';
-    const note=document.createElement('span');note.textContent='Orbit Clock';panel.append(note,title);
-    for(const [label,action]of [['Stop',orbitStopAlarm],['Snooze 5 min',()=>orbitSnoozeAlarm()]]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=action;panel.append(button);}
-    const music=orbitMusicUrl(alarm.musicUrl);if(music){const link=document.createElement('a');link.href=music;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open YouTube Music';panel.append(link);}
-    panel.hidden=false;
-    orbitPlayTone(alarm.tone);orbitAlarmRingTimer=setInterval(()=>orbitPlayTone(alarm.tone),1800);
-    orbitAlarmStopTimer=setTimeout(orbitStopAlarm,120000);
-    orbitClockNotify('Alarm',alarm.label||'Time is up');
+const orbitExtraAlarmTones = {
+    aurora: 'Aurora', marimba: 'Marimba', pulse: 'Pulse',
+    bells: 'Soft bells', sunrise: 'Sunrise', lighthouse: 'Lighthouse'
+};
+let orbitAlarmAudio = null;
+
+function orbitStopAlarmAudio() {
+    if (orbitAlarmAudio) {
+        orbitAlarmAudio.pause();
+        orbitAlarmAudio = null;
+    }
 }
-function orbitStopAlarm() {clearInterval(orbitAlarmRingTimer);clearTimeout(orbitAlarmStopTimer);orbitAlarmRingTimer=null;orbitAlarmStopTimer=null;orbitActiveAlarm=null;const panel=document.getElementById('orbit-ringing-alarm');if(panel)panel.hidden=true;}
+
+function orbitSoundAlarm(tone) {
+    orbitStopAlarmAudio();
+    if (!Object.hasOwn(orbitExtraAlarmTones, tone)) {
+        orbitPlayTone(tone);
+        return;
+    }
+    const audio = new Audio('./assets/clock/' + tone + '.wav');
+    orbitAlarmAudio = audio;
+    audio.play().catch(() => {
+        if (orbitAlarmAudio === audio) orbitPlayTone('orbit');
+    });
+}
+
+function orbitRingAlarm(alarm) {
+    orbitStopAlarm();
+    orbitActiveAlarm = alarm;
+    let panel = document.getElementById('orbit-ringing-alarm');
+    if (!panel) {
+        panel = document.createElement('dialog');
+        panel.id = 'orbit-ringing-alarm';
+        panel.className = 'orbit-ringing-alarm';
+        panel.setAttribute('aria-labelledby', 'orbit-ringing-title');
+        panel.addEventListener('cancel', event => event.preventDefault());
+        document.body.append(panel);
+    }
+    panel.innerHTML = '<div class="orbit-ring-content"><span class="orbit-ring-status"></span>' +
+        '<img src="./assets/clock/orbital-sun.png" alt="" width="164" height="136">' +
+        '<time></time><h2 id="orbit-ringing-title"></h2><div class="orbit-ring-actions">' +
+        '<button type="button" data-stop autofocus></button><button type="button" data-snooze>Snooze 5 min</button></div></div>';
+    const timer = alarm.label === 'Timer finished' && !alarm.id;
+    panel.querySelector('.orbit-ring-status').textContent = timer ? 'Timer complete' : 'Alarm ringing';
+    panel.querySelector('time').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+    panel.querySelector('h2').textContent = alarm.label || 'Alarm';
+    const stop = panel.querySelector('[data-stop]');
+    stop.textContent = timer ? 'Stop timer' : 'Stop alarm';
+    stop.onclick = orbitStopAlarm;
+    panel.querySelector('[data-snooze]').onclick = orbitSnoozeAlarm;
+    const music = orbitMusicUrl(alarm.musicUrl);
+    if (music) {
+        const link = document.createElement('a');
+        Object.assign(link, {href: music, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open YouTube Music'});
+        panel.querySelector('.orbit-ring-content').append(link);
+    }
+    panel.showModal();
+    orbitSoundAlarm(alarm.tone);
+    orbitAlarmRingTimer = setInterval(() => orbitSoundAlarm(alarm.tone), 2500);
+    orbitAlarmStopTimer = setTimeout(orbitStopAlarm, 120000);
+    orbitClockNotify('Alarm', alarm.label || 'Time is up');
+}
+
+function orbitStopAlarm() {
+    clearInterval(orbitAlarmRingTimer);
+    clearTimeout(orbitAlarmStopTimer);
+    orbitAlarmRingTimer = orbitAlarmStopTimer = orbitActiveAlarm = null;
+    orbitStopAlarmAudio();
+    document.getElementById('orbit-ringing-alarm')?.close();
+}
 function orbitSnoozeAlarm() {
     if(!orbitActiveAlarm)return;
     const alarm={...orbitActiveAlarm,id:crypto.randomUUID(),snoozeAt:Date.now()+300000,enabled:true};orbitStopAlarm();userAlarms.push(alarm);
@@ -219,9 +274,18 @@ function orbitSnoozeAlarm() {
 function orbitInitClockControls() {
     const label=document.getElementById('alarm-label-inp');if(!label)return;
     const controls=document.createElement('div');controls.className='orbit-clock-controls';
-    controls.innerHTML='<label>Ringtone<select id="orbit-alarm-tone" class="glass-input"><option value="orbit">Orbit</option><option value="gentle">Gentle</option><option value="classic">Classic</option></select></label><button type="button" id="orbit-alarm-preview">Preview tone</button><label>YouTube Music link (optional)<input id="orbit-alarm-music" type="url" class="glass-input" placeholder="https://music.youtube.com/…"></label><small>A link opens when you tap it. Built-in tones ring while Orbit is open; sleeping or closed browsers cannot reliably run alarms.</small><button type="button" id="orbit-clock-permission">Enable clock notifications</button>';
-    label.after(controls);document.getElementById('orbit-alarm-preview').onclick=()=>orbitPlayTone(document.getElementById('orbit-alarm-tone').value);
-    document.getElementById('orbit-clock-permission').onclick=orbitEnableClockNotifications;
+    controls.innerHTML='<label>Ringtone<select id="orbit-alarm-tone" class="glass-input"><optgroup label="Orbit sounds"><option value="orbit">Orbit</option><option value="gentle">Gentle</option><option value="classic">Classic</option>' +
+        Object.entries(orbitExtraAlarmTones).map(([id, name]) => '<option value="' + id + '">' + name + '</option>').join('') + '</optgroup>' +
+        (window.OrbitDevice ? '<optgroup label="Phone defaults"><option value="phone-alarm">Default alarm</option><option value="phone-ring">Default ringtone</option><option value="phone-notification">Default notification</option></optgroup>' : '') +
+        '</select></label><button type="button" id="orbit-alarm-preview">Preview tone</button><label>YouTube Music link (optional)<input id="orbit-alarm-music" type="url" class="glass-input" placeholder="https://music.youtube.com/…"></label><small>A link opens when you tap it. Built-in tones ring while Orbit is open; sleeping or closed browsers cannot reliably run alarms.</small><button type="button" id="orbit-clock-permission">Enable clock notifications</button>';
+    label.after(controls);
+    const picker = document.getElementById('orbit-alarm-tone');
+    document.getElementById('orbit-alarm-preview').onclick = async () => {
+        if (!window.OrbitDevice) return orbitSoundAlarm(picker.value);
+        try { await OrbitDevice('clockPreview', {tone: picker.value}); }
+        catch (error) { showToast(error.message || 'Could not preview this tone.', 'error'); }
+    };
+    document.getElementById('orbit-clock-permission').onclick = () => orbitEnableClockNotifications();
 }
 orbitInitClockControls();
 if(typeof initClockSuite==='function')initClockSuite();

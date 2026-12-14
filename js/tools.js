@@ -220,7 +220,7 @@ function renderAlarmsList() {
     if (!list) return;
 
     if (userAlarms.length === 0) {
-        list.innerHTML = '<div style="text-align:center; padding:30px; color:#888;">No alarms set. Tap + New Alarm above!</div>';
+        list.innerHTML = '<div class="orbit-alarm-empty"><img src="./assets/clock/orbital-sun.png" alt="" width="112" height="96"><strong>No alarms yet</strong><span>Set a time and choose what you’ll wake up to.</span></div>';
         return;
     }
 
@@ -267,6 +267,8 @@ function openAddAlarmModal(id = null) {
 }
 
 function closeAddAlarmModal() {
+    if (window.OrbitDevice) void OrbitDevice('clockPreviewStop').catch(() => {});
+    else if (!orbitActiveAlarm) orbitStopAlarmAudio();
     document.getElementById('modal-add-alarm')?.classList.remove('active');
 }
 
