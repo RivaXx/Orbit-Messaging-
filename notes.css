@@ -247,3 +247,116 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 .orbit-code-runner.is-expanded{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.orbit-code-runner header>div{flex:1}.orbit-code-runner.is-expanded iframe{height:calc(100dvh - 255px);min-height:300px}.orbit-code-runner.is-expanded pre{max-height:22vh}.orbit-code-runner [data-preview]{min-width:0}
 .code-run-source{display:grid;grid-template-columns:auto minmax(0,1fr);height:240px;margin:10px 0;border:1px solid #43536b;border-radius:12px;overflow:hidden;background:#09111d}.orbit-code-runner .code-run-source pre{margin:0;padding:12px 8px;max-height:none;height:100%;overflow:hidden;color:#8396b3;text-align:right;white-space:pre;font:13px/22px Consolas,monospace;box-sizing:border-box;user-select:none}.orbit-code-runner .code-run-source textarea{border:0;border-radius:0;resize:none;margin:0;padding:12px;white-space:pre;overflow:auto;tab-size:4;height:100%;font:13px/22px Consolas,monospace;box-sizing:border-box}.code-run-draft>summary{padding:10px 0;cursor:pointer}
 .orbit-code-runner{font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}.orbit-code-runner header strong{font-size:20px;letter-spacing:-.025em}.orbit-code-runner button,.orbit-code-runner select{font:600 14px/1.4 system-ui,sans-serif}
+
+/* Keep the mobile dashboard controls in the document flow while scrolling. */
+#tab-notes .notes-toolbar {
+    position: static;
+    min-width: 0;
+}
+#tab-notes .notes-collections {
+    justify-content: flex-start;
+    min-width: 0;
+    max-width: 100%;
+}
+#tab-notes .notes-collections button { flex: 0 0 auto; }
+#tab-notes .notes-collections button span { position: static; width: auto; height: auto; clip-path: none; }
+#tab-notes .notes-finance-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#tab-notes .notes-finance-shortcuts button > span:not(.notes-finance-glyph) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#tab-notes .notes-view-switch { flex: 0 0 auto; }
+#tab-notes #notes-sync-status { margin: 0; }
+#tab-notes #notes-list { padding-bottom: 78px; }
+.note-editor-header { gap: 8px; }
+.note-editor-header #note-editor-title { overflow-wrap: anywhere; }
+.note-editor-tools { min-width: 0; }
+#note-preview .notes-preview-task { padding-inline-start: calc(8px * var(--indent)); }
+#note-preview .notes-task-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: start;
+    margin-block: 5px;
+    border: 1px solid var(--notes-edge);
+    border-radius: 14px;
+    background: var(--notes-panel);
+    color: var(--notes-ink);
+}
+#note-preview .notes-task-toggle {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+}
+.note-checklist input[type=checkbox],
+#note-preview .notes-task-toggle input[type=checkbox] {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    border: 1.5px solid var(--notes-muted);
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+}
+.note-checklist input[type=checkbox]:checked,
+#note-preview .notes-task-toggle input[type=checkbox]:checked {
+    border-color: #ffd654;
+    background: #ffd654;
+}
+.note-checklist input[type=checkbox]:checked::after,
+#note-preview .notes-task-toggle input[type=checkbox]:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border: solid #222837;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+}
+.note-checklist input:focus-visible,
+#note-preview .notes-task-toggle input:focus-visible {
+    outline: 2px solid #ffd654;
+    outline-offset: 3px;
+}
+#note-preview .notes-task-field { display: grid; min-width: 0; }
+#note-preview .notes-task-field::before,
+#note-preview .notes-task-field textarea {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    min-height: 44px;
+    width: 100%;
+    margin: 0;
+    padding: 10px 10px 10px 0;
+    border: 0;
+
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.5;
+    font-weight: 400;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#note-preview .notes-task-field::before {
+    content: attr(data-task-value) " ";
+    visibility: hidden;
+}
+#note-preview .notes-task-field textarea {
+    height: 100%;
+    resize: none;
+    overflow: hidden;
+    color: var(--notes-ink) !important;
+    background: transparent;
+}
+#note-preview .notes-task-row:has(input:checked) textarea {
+    color: var(--notes-muted) !important;
+    text-decoration: line-through;
+}
+@media (max-width: 400px) {
+    .note-editor-header { padding-inline: 10px; }
+    .note-editor-header .note-editor-tools { gap: 4px; }
+    .note-editor-header .note-editor-tools button { padding-inline: 7px; font-size: 12px; }
+    #tab-notes .notes-collections { gap: 5px; }
+}

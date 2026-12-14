@@ -1,8 +1,8 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-267';
+const CACHE_NAME = 'orbit-runtime-268';
 const PRECACHE_URLS = [
-    "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=267", "./js/orbit-countdowns.js?v=267", "./js/countdown-core.mjs?v=267",
+    "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=268", "./js/orbit-countdowns.js?v=268", "./js/countdown-core.mjs?v=267",
     "./chat-refinement.css?v=chat-265", "./js/chat-refinement.js?v=chat-265",
     "./assets/vendor/cropper.min.js", "./assets/vendor/cropper.min.css",
     "./admin-storage.css?v=cleanup-262",
@@ -174,7 +174,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=previews-257",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=workspace-258",
+    "./notes.css?v=workspace-268",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",
@@ -186,7 +186,7 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=countdown-266",
+    "./js/orbit-notes.js?v=268",
     "./",
     "./index.html",
     "./power-update.css?v=debt-260",

@@ -30,3 +30,15 @@
 .countdown-modal-display-link{min-height:44px;width:100%;margin-bottom:12px;border:1px solid #7cb0ff44;border-radius:12px;background:#3b8cff12;color:#aacfff;padding:8px}
 .countdown-notes [data-countdown-notes-list]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.countdown-notes .countdown-card{padding:16px;border:1px solid #7CB0FF59;border-radius:24px;background:linear-gradient(145deg,#14243a,#101a28);box-shadow:0 8px 24px #0002}.countdown-notes .countdown-title small,.countdown-notes .countdown-mini{display:none}.countdown-notes .countdown-card-top{margin-bottom:4px}
 .countdown-notes{padding-bottom:96px}.countdown-notes>p{color:#8fa6c0;font-size:13px;line-height:1.5;margin:0 0 16px}
+
+.countdown-actions:has([data-cd=remind]) {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr)) 44px;
+    gap: 5px;
+}
+.countdown-actions:has([data-cd=remind]) button { padding-inline: 4px; min-width: 0; }
+.countdown-actions button[data-cd=remind] {
+    background: #3b8cff1a;
+    border-color: #7cb0ff55;
+    color: #c9dfff;
+}

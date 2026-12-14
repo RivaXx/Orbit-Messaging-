@@ -931,7 +931,10 @@ const OrbitNotes = (() => {
         el('note-preview').addEventListener('input',event=>{
             const field=event.target.closest('[data-task-text]');if(!field||!editor)return;
             const input=el('note-body-inp'),lines=input.value.split('\n'),index=Number(field.dataset.taskText),match=store.taskPattern.exec(lines[index]||'');if(!match)return;
-            remember(editor);editor.redo=[];lines[index]=match[1]+'- ['+match[2]+'] '+field.value;input.value=lines.join('\n');markDirty();
+            const text = field.value.replace(/[\r\n]+/g, ' ');
+            if (text !== field.value) field.value = text;
+            field.parentElement.dataset.taskValue = text;
+            remember(editor);editor.redo=[];lines[index]=match[1]+'- ['+match[2]+'] '+text;input.value=lines.join('\n');markDirty();
         });
         el('note-preview').addEventListener('beforeinput',event=>{const field=event.target.closest('[data-task-text]');if(field&&!event.isComposing&&['insertLineBreak','insertParagraph'].includes(event.inputType)&&editor){event.preventDefault();addTask(Number(field.dataset.taskText));}});
         el('note-preview').addEventListener('keydown',event=>{
@@ -1164,7 +1167,7 @@ const OrbitNotes = (() => {
         target.innerHTML = input.value.split('\n').map((line,index) => {
             const checklist = store.taskPattern.exec(line);
             if (checklist) return '<div class="notes-preview-task" style="--indent:' + Math.min(4,Math.floor(checklist[1].length / 2)) +
-                '"><label><input type="checkbox" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '><input type="text" data-task-text="' + index + '" aria-label="Checklist item ' + (index+1) + '" value="' + esc(checklist[3]) + '"></label></div>';
+                '"><div class="notes-task-row"><label class="notes-task-toggle"><input type="checkbox" aria-label="Complete checklist item ' + (index+1) + '" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '></label><div class="notes-task-field" data-task-value="' + esc(checklist[3]) + '"><textarea rows="1" data-task-text="' + index + '" aria-label="Checklist item ' + (index+1) + '">' + esc(checklist[3]) + '</textarea></div></div></div>';
             const heading = /^(#{1,3}) (.+)$/.exec(line);
             if (heading) return '<h' + (heading[1].length + 2) + '>' + inline(heading[2]) + '</h' + (heading[1].length + 2) + '>';
             if (line.startsWith('> ')) return '<blockquote>' + inline(line.slice(2)) + '</blockquote>';

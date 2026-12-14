@@ -18,5 +18,25 @@ await page.reload();await page.waitForFunction(()=>window.OrbitCountdown&&docume
 await page.evaluate(()=>{window.__originalRoom=currentRoom;currentRoom='another-chat';document.getElementById('chat-target-name').textContent='Another chat';});assert.equal(await page.evaluate(()=>OrbitCountdown.preferences().mode),'full');await page.evaluate(()=>{currentRoom=__originalRoom;document.getElementById('chat-target-name').textContent='Fixture again';});await page.locator('.countdown-single-icon').waitFor();
 await page.locator('.countdown-single-icon').click({button:'right'});await panel().getByRole('button',{name:'Reset defaults',exact:true}).click();await page.locator('#orbit-countdown-pin .countdown-card').waitFor();assert.equal(await page.locator('[data-scheduled-bubble]').count(),2);assert.equal(await page.evaluate(()=>__rpc.length),0);
 await page.locator('#orbit-countdown-pin [data-cd=display]').click();await panel().getByLabel('Card size',{exact:true}).selectOption('small');await panel().locator('[name=width]').fill('60');await panel().getByRole('button',{name:'Apply',exact:true}).click();await page.setViewportSize({width:320,height:600});assert.ok(await page.locator('#orbit-countdown-pin').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await page.locator('#orbit-countdown-pin [data-cd=display]').click();await page.screenshot({path:'../../outputs/Orbit-1.24.1-Countdown-controls.png'});await panel().getByRole('button',{name:'Close countdown display',exact:true}).click();
+
+await page.evaluate(()=>{
+ const peer='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ currentRoom='dm_'+currentUser.id+'_'+peer;
+ isSelfChat=false;
+ activeChatPeerId=peer;
+ const job={...__jobs[0],room:currentRoom};
+ OrbitCountdown.accept([job],currentUser.id,currentRoom);
+});
+const reminder=page.locator('#orbit-countdown-pin [data-cd=remind]');
+await reminder.click();
+await page.waitForFunction(()=>__rpc.some(call=>call.name==='orbit_send_alert'));
+const reminderCall=await page.evaluate(()=>__rpc.find(call=>call.name==='orbit_send_alert'));
+assert.equal(reminderCall.args.person,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+assert.match(reminderCall.args.content,/Countdown reminder/);
+assert.ok(!reminderCall.args.content.includes('Project sync'));
+assert.equal(await page.locator('#orbit-countdown-pin [data-cd=send]').count(),1);
+assert.equal(await page.evaluate(()=>__jobs.length),2);
+console.log('PASS direct chat reminder targets recipient without sending or cancelling the pending message');
+
 console.log('PASS four display modes, icon expansion, live compact timer, 44px icon, size/width/position, animation, bubbles, hidden expiry, reload/per-chat isolation, reset and 320px layout; no schedule RPC changed');
 }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
