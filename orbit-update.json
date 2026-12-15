@@ -1,22 +1,22 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.4",
-  "versionCode": 270,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.4/Orbit-Messenger-v1.24.4.apk",
-  "summary": "Saved updates, mind maps in Notes, and Android Files sharing",
+  "versionName": "1.24.5",
+  "versionCode": 271,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.5/Orbit-Messenger-v1.24.5.apk",
+  "summary": "Creative tools for Orbit Notes",
   "changes": [
-    "Keep a verified update for later and receive an install reminder",
-    "Animated download progress and smaller patch downloads on supported updates",
-    "Create and edit branching mind maps in Notes",
-    "Share documents from Android Files and review them before sending"
+    "Pick a tool by icon and name from New note",
+    "Zoom, fit, fold, edit and prune mind maps with undo",
+    "Reopen saved maps as visual trees",
+    "Draw with new brushes, shapes, arrows, text and paper styles"
   ],
-  "sha256": "c64171fa45155629c6b84c0538f8486c5dbb3f164c9794c9ac2f1eef0192d634",
-  "bytes": 83107263,
+  "sha256": "6cd32d075c342e6e2e9ee5f1a11f93037e81f909b3f65aeed281783b40a36ff6",
+  "bytes": 83112371,
   "delta": {
-    "bytes": 3945586,
-    "baseSha256": "02c6abead341b6d349ffbb977b9a877333894e61a6732ee490435bd8f36deb9d",
-    "sha256": "15e556b36c8043fc2723def4a86573b0edd4875c1efcafa5a04ae436ecd5cbe7",
-    "baseCode": 269,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.4/Orbit-v1.24.4-from-269.odp"
+    "baseCode": 270,
+    "baseSha256": "c64171fa45155629c6b84c0538f8486c5dbb3f164c9794c9ac2f1eef0192d634",
+    "sha256": "97d0fe45490e7c17665432a0ce77638052c9aec7ec482cfa96f66f0fa1daaf9a",
+    "bytes": 333009,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.5/Orbit-v1.24.5-from-270.odp"
   }
 }

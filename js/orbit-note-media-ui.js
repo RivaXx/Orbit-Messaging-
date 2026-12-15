@@ -225,36 +225,100 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
         };
     }
     function drawing(current) {
-        const sheet = dialog('Draw','<div class="notes-sheet-fields"><canvas class="notes-drawing" width="640" height="480" aria-label="Drawing canvas"></canvas><label>Pen colour<input type="color" value="#f0bc00"></label><div class="notes-sheet-actions"><button type="button" data-clear-drawing>Clear</button><button type="button" class="notes-accent" data-add-drawing disabled>Add drawing</button></div></div>');
-        const canvas = sheet.querySelector('canvas'), paint = canvas.getContext('2d');
-        const color = sheet.querySelector('input'), addButton = sheet.querySelector('[data-add-drawing]');
-        let pointer, previous;
-        const point = event => {
-            const area = canvas.getBoundingClientRect();
-            return [(event.clientX - area.left) * canvas.width / area.width,(event.clientY - area.top) * canvas.height / area.height];
+        const tools={Pen:'pen',Marker:'highlighter',Eraser:'eraser',Line:'minus',Arrow:'arrow-right',Box:'square',Oval:'circle',Text:'font'};
+        const sheet=dialog('Draw','<div class="ink-tools">'+Object.entries(tools).map(([name,icon])=>
+            '<button type="button" data-ink="'+name+'"><i class="fa-solid fa-'+icon+'" aria-hidden="true"></i>'+name+'</button>').join('')+
+            '</div><canvas class="notes-drawing" width="1440" height="1080" aria-label="Drawing canvas"></canvas>'+
+            '<div class="ink-colors"><input type="color" aria-label="Custom ink" value="#242b46">'+
+            ['242b46','ffffff','ffbb19','f75464','904bff','2969ee','00a982'].map(c=>'<button aria-label="Ink #'+c+'" data-color="#'+c+'" style="--ink:#'+c+'"></button>').join('')+'</div>'+
+            '<div class="ink-settings"><label>Size <input type="range" min="1" max="60" value="5"></label><label>Opacity <input type="range" min="5" max="100" value="100"></label>'+
+            '<label>Paper <select><option>White</option><option>Dark</option><option>Dots</option><option>Grid</option><option>Transparent</option></select></label></div>'+
+            '<div class="ink-actions"><button data-undo>Undo</button><button data-redo>Redo</button><button data-clear-drawing>Clear</button><button class="notes-accent" data-add-drawing>Add drawing</button></div>');
+        sheet.classList.add('ink-studio');
+        const q=sel=>sheet.querySelector(sel),canvas=q('canvas'),ctx=canvas.getContext('2d');
+        const layer=document.createElement('canvas'),ink=layer.getContext('2d');
+        const w=layer.width=canvas.width,h=layer.height=canvas.height;
+        const [size,opacity]=sheet.querySelectorAll('input[type=range]'),color=q('input'),save=q('[data-add-drawing]');
+        let tool='Pen',pointer=null,stroke=null,frame=0,busy=false;
+        const past=[],future=[];
+        function select(name){
+            tool=name;
+            sheet.querySelectorAll('[data-ink]').forEach(b=>b.setAttribute('aria-pressed',String(name===b.dataset.ink)));
+        }
+        select(tool);
+        sheet.querySelectorAll('[data-ink]').forEach(b=>b.onclick=()=>select(b.dataset.ink));
+        sheet.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color.value=b.dataset.color;if(tool==='Eraser')select('Pen');});
+        function paint(c,s){
+            if(s.clear){c.clearRect(0,0,w,h);return;}
+            const p=s.points,[x,y]=p[0],[a,b]=p.at(-1),dx=a-x,dy=b-y;
+            c.save();c.lineCap=c.lineJoin='round';c.lineWidth=s.width;
+            c.strokeStyle=c.fillStyle=s.color;c.globalAlpha=s.alpha;
+            if(s.tool==='Eraser')c.globalCompositeOperation='destination-out';
+            c.beginPath();
+            if(s.tool==='Box')c.rect(x,y,dx,dy);
+            else if(s.tool==='Oval')c.ellipse(x+dx/2,y+dy/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);
+            else if(s.tool==='Text'){c.font='600 '+(32+s.width*2)+'px sans-serif';c.fillText(s.text,x,y,w-x);}
+            else if(s.tool==='Line'||s.tool==='Arrow'){
+                c.moveTo(x,y);c.lineTo(a,b);
+                if(s.tool==='Arrow')for(const angle of [-.55,.55]){
+                    const t=Math.atan2(dy,dx)+angle,length=30+s.width;
+                    c.moveTo(a,b);c.lineTo(a-length*Math.cos(t),b-length*Math.sin(t));
+                }
+            }else{
+                c.moveTo(x,y);
+                for(let i=1;i<p.length-1;i++){
+                    const [u,v]=p[i],[m,n]=p[i+1];c.quadraticCurveTo(u,v,(u+m)/2,(v+n)/2);
+                }
+                c.lineTo(a+.01,b);
+            }
+            c.stroke();c.restore();
+        }
+        function show(){
+            frame=0;ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0);
+            if(stroke)paint(ctx,stroke);
+            const paper=q('select').value;
+            ctx.save();ctx.globalCompositeOperation='destination-over';
+            if(paper==='Dots'||paper==='Grid'){
+                ctx.fillStyle='#c2cce0';
+                for(let i=0;i<w;i+=48){
+                    if(paper==='Dots')for(let j=0;j<h;j+=48)ctx.fillRect(i,j,5,5);
+                    else{ctx.fillRect(i,0,2,h);ctx.fillRect(0,i,w,2);}
+                }
+            }
+            if(paper!=='Transparent'){ctx.fillStyle=paper==='Dark'?'#152135':'#fff';ctx.fillRect(0,0,w,h);}
+            ctx.restore();
+            q('[data-undo]').disabled=!past.length;q('[data-redo]').disabled=!future.length;
+            save.disabled=busy||!past.length||!!past.at(-1).clear;
+        }
+        function replay(){ink.clearRect(0,0,w,h);past.forEach(s=>paint(ink,s));show();}
+        function commit(s){past.push(s);future.length=0;paint(ink,s);show();}
+        q('[data-undo]').onclick=()=>{if(past.length){future.push(past.pop());replay();}};
+        q('[data-redo]').onclick=()=>{if(future.length){past.push(future.pop());replay();}};
+        q('[data-clear-drawing]').onclick=()=>commit({clear:true});
+        q('select').onchange=()=>{color.value=q('select').value==='Dark'?'#ffffff':'#242b46';show();};
+        function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height];}
+        canvas.onpointerdown=e=>{
+            if(pointer!==null||busy)return;
+            const s={tool,points:[point(e)],color:color.value,width:+size.value*(tool==='Marker'?6:tool==='Eraser'?5:2),alpha:+opacity.value/100*(tool==='Marker'?.35:1)};
+            if(tool==='Text'){s.text=prompt('Text to place');if(s.text)commit(s);return;}
+            pointer=e.pointerId;canvas.setPointerCapture(pointer);stroke=s;show();
         };
-        canvas.onpointerdown = event => {
-            pointer = event.pointerId;
-            previous = point(event);
-            canvas.setPointerCapture(pointer);
-            paint.fillStyle = color.value;
-            paint.beginPath();paint.arc(previous[0],previous[1],3,0,2 * Math.PI);paint.fill();
-            addButton.disabled = false;
+        canvas.onpointermove=e=>{
+            if(pointer!==e.pointerId)return;
+            stroke.points.push(point(e));if(!frame)frame=requestAnimationFrame(show);
         };
-        canvas.onpointermove = event => {
-            if (event.pointerId !== pointer) return;
-            const position = point(event);
-            paint.lineWidth = 6;paint.lineCap = 'round';paint.strokeStyle = color.value;
-            paint.beginPath();paint.moveTo(...previous);paint.lineTo(...position);paint.stroke();
-            previous = position;
+        canvas.onpointerup=e=>{
+            if(pointer!==e.pointerId)return;
+            stroke.points.push(point(e));const done=stroke;stroke=null;pointer=null;commit(done);
         };
-        canvas.onpointerup = canvas.onpointercancel = () => {pointer = null;};
-        sheet.querySelector('[data-clear-drawing]').onclick = () => {paint.clearRect(0,0,canvas.width,canvas.height);addButton.disabled = true;};
-        addButton.onclick = () => {
-            addButton.disabled = true;
-            canvas.toBlob(async blob => {
-                try {if (blob && await attach(current,'drawing',blob)) sheet.close();}
-                catch (error) {report(error);addButton.disabled = false;}
+        canvas.onpointercancel=()=>{pointer=null;stroke=null;show();};
+        show();
+        save.onclick=()=>{
+            busy=true;show();
+            canvas.toBlob(async blob=>{
+                try{if(!blob)throw Error('Could not prepare drawing');if(active(current)&&await attach(current,'drawing',blob))sheet.close();}
+                catch(error){report(error);}
+                finally{busy=false;show();}
             },'image/png');
         };
     }

@@ -518,7 +518,7 @@ const OrbitNotes = (() => {
         const completed = tasks.filter(block => block.task[2].toLowerCase() === 'x').length;
         const selected = state.selected.has(row.id), color = colors.includes(row.color) ? row.color : 'default';
         const mediaItems = row.lockbox ? [] : attachments(row);
-        const preview = window.OrbitDebts?.preview(row) || window.OrbitExpenses?.preview(row) || row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
+        const preview = row.tags?.includes('Mind map') ? 'Mind map · '+row.content.split('\n').filter(x=>x.trim()).length+' topics' : window.OrbitDebts?.preview(row) || window.OrbitExpenses?.preview(row) || row.content.split('\n').filter(line => !store.taskPattern.test(line)).join('\n').slice(0,220);
         return '<article class="orbit-note-card" data-color="' + color + '" data-template="'+!!row.is_template+'" data-note-id="' + esc(row.id) + '" data-selected="' + selected + '">' +
             '<header><button class="note-open" type="button" data-note-action="open" draggable="' + !row.deleted_at + '"><span class="note-card-title">' +
             (row.lockbox ? '<span aria-label="Locked">'+icon('lock')+'</span> ' : '') + (row.pinned ? '<span aria-label="Pinned">'+icon('pin')+'</span> ' : '') + esc(row.title) + '</span>' +
@@ -935,12 +935,21 @@ const OrbitNotes = (() => {
                 openOrbitNoteMap({
                     title: el('note-title-inp').value.trim(),
                     read: () => input.value,
+                    rename: value => {if(editor===current){el('note-title-inp').value=value;markDirty();}},
+                    finish: () => {
+                        if(editor!==current||!account(current.owner))return;
+                        if(!current.values.tags.includes('Mind map')&&input.value.trim()){
+                            current.values.tags.push('Mind map');markDirty();
+                        }
+                        preview(current.values.tags.includes('Mind map'));
+                    },
                     write: value => {
                         if (editor !== current || !account(current.owner)) return;
                         remember(current);
                         current.redo = [];
+                        current.values.tags=unique([...current.values.tags,'Mind map']);
                         input.value = value;
-                        if (!el('note-preview').hidden) preview(true);
+
                         markDirty();
                     }
                 });
@@ -1180,6 +1189,10 @@ const OrbitNotes = (() => {
         el('note-preview-toggle').textContent = enabled ? 'Edit' : 'Preview';
         el('note-preview-toggle').setAttribute('aria-pressed',String(enabled));
         if (!enabled) return;
+        if(editor?.values.tags.includes('Mind map')){
+            window.orbitMapPreview(target,el('note-title-inp').value,input.value,()=>el('note-map').click());
+            return;
+        }
         const inline = line => esc(line).replace(/(\*\*([^*]+)\*\*|_([^_]+)_|==([^=]+)==|\x60([^\x60]+)\x60)/g,
             (_,token,bold,em,mark,code) => bold ? '<strong>' + bold + '</strong>' : em ? '<em>' + em + '</em>' :
                 mark ? '<mark>' + mark + '</mark>' : '<code>' + code + '</code>');
@@ -1226,7 +1239,7 @@ const OrbitNotes = (() => {
         el('note-history').hidden = !row;
         el('note-export-single').hidden = !row;
         el('note-draft-status').textContent = '';
-        preview(!window.OrbitNoteCode?.detect(editor.values.content)&&editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
+        preview(editor.values.tags.includes('Mind map')||!window.OrbitNoteCode?.detect(editor.values.content)&&editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
         applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');
@@ -1386,6 +1399,41 @@ const OrbitNotes = (() => {
         if (document.hidden) {if (editor?.lock) void close();else if (editor) void persist(editor);}
         else if (session) schedule(session,0);
     });
+    function chooseTool(){
+        const tools=[
+            ['text','Text','pen-to-square'],['task','Checklist','list-check'],['map','Mind map','diagram-project'],
+            ['drawing','Draw','palette'],['photo','Photo','image'],['record','Voice','microphone'],
+            ['code','Code','code'],['picker','Stickers & GIFs','face-smile'],['reminder','Reminder','bell'],
+            ['bullet','Bullets','list-ul'],['number','Numbered list','list-ol'],['tags','Labels','tags'],
+            ['folder','Category','folder'],['wallpaper','Background','panorama'],['color','Colour','droplet']
+        ];
+        if(state.filter!=='templates')tools.push(['debt','My debts','wallet'],['expense','Expenses','receipt']);
+        else tools.splice(8,1);
+        const sheet=dialog(state.filter==='templates'?'New template':'New note','<div class="note-tool-grid">'+tools.map(([key,label,icon])=>
+            '<button type="button" data-start="'+key+'"><i aria-hidden="true" class="fa-solid fa-'+icon+'"></i>'+label+'</button>').join('')+'</div>');
+        sheet.querySelector('.note-tool-grid').onclick=async e=>{
+            const key=e.target.closest('button')?.dataset.start;if(!key)return;
+            sheet.close();
+            if(key==='debt')return OrbitDebts.open();
+            if(key==='expense')return OrbitExpenses.open();
+            await create();if(!editor)return;
+            const input=el('note-body-inp');
+            if(key==='text')return input.focus();
+            if(key==='map')return el('note-map').click();
+            if(key==='code'){
+                await window.OrbitNoteCode.bind(input);
+                document.querySelector('#note-format [aria-label="Code language and highlighting"]')?.click();
+                return input.focus();
+            }
+            if(['task','bullet','number'].includes(key)){
+                input.value={task:'- [ ] ',bullet:'- ',number:'1. '}[key];
+                if(key==='task'){preview(true);el('note-preview').querySelector('[data-task-text]')?.focus();}
+                else input.focus();
+                return;
+            }
+            el('modal-note').querySelector('[data-settings="'+key+'"]')?.click();
+        };
+    }
     function create(){
         const template=state.filter==='templates';
         const category=['personal','work'].includes(state.filter)?state.filter:'';
@@ -1401,7 +1449,7 @@ const OrbitNotes = (() => {
         const record=await store.save(owner,previous?.id||store.id(),patch,previous);
         await changed(owner);return record.row;
     }
-    return {saveRecord,load,open,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
+    return {saveRecord,load,open,chooseTool,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
 })();
 window.orbitOpenNoteLink = id => OrbitNotes.openLink(id);
 
