@@ -48,10 +48,10 @@ internal class GalleryShare(private val context: Context) {
             runCatching { intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull()?.let(uris::addAll)
         } else return
         intent.clipData?.let { clip ->
-            require(clip.itemCount <= 250) { "Choose at most 250 photos." }
+            require(clip.itemCount <= 250) { "Choose at most 250 files." }
             for (index in 0 until clip.itemCount) clip.getItemAt(index).uri?.let(uris::add)
         }
-        require(uris.isNotEmpty() && uris.size <= 250) { "Choose between 1 and 250 photos." }
+        require(uris.isNotEmpty() && uris.size <= 250) { "Choose between 1 and 250 files." }
         directory.mkdirs()
         val current = pending?.photos?.map { it.file }?.toSet().orEmpty()
         directory.listFiles()?.filter { it !in current }?.forEach { it.delete() }
@@ -59,17 +59,17 @@ internal class GalleryShare(private val context: Context) {
         var total = 0L
         try {
             for (uri in uris) {
-                require(uri.scheme == "content") { "Android could not open the shared photo." }
+                require(uri.scheme == "content") { "Android could not open the shared file." }
                 val resolver = context.contentResolver
                 val declaredType = runCatching { resolver.getType(uri) }.getOrNull()?.substringBefore(';')?.trim()?.lowercase()
                 val name = runCatching {
                     resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) it.getString(0) else null
                     }
-                }.getOrNull()?.replace(Regex("[\\p{Cntrl}/\\\\]"), "_")?.take(128) ?: "Shared photo"
+                }.getOrNull()?.replace(Regex("[\\p{Cntrl}/\\\\]"), "_")?.take(128) ?: "Shared file"
                 val key = UUID.randomUUID().toString()
                 val file = File(directory, key)
-                val stream = resolver.openInputStream(uri) ?: error("Android could not read the shared photo.")
+                val stream = resolver.openInputStream(uri) ?: error("Android could not read the shared file.")
                 stream.buffered().use { input ->
                     input.mark(32)
                     val header = ByteArray(32)
@@ -80,8 +80,9 @@ internal class GalleryShare(private val context: Context) {
                         count += read
                     }
                     input.reset()
-                    val type = detectPhoto(header.copyOf(count)) ?: declaredType?.takeIf { it in imageTypes }
-                    require(type != null) { "The shared file is not a supported photo." }
+                    val type = detectPhoto(header.copyOf(count)) ?: declaredType
+                        ?.takeIf { !it.startsWith("image/") || it in imageTypes }
+                        ?.takeIf { it.matches(Regex("[a-z0-9.+_-]+/[a-z0-9.+_-]+")) } ?: "application/octet-stream"
                     photos += Photo(key, file, name, type)
                     file.outputStream().use { output ->
                         val buffer = ByteArray(128 * 1024)
@@ -91,10 +92,10 @@ internal class GalleryShare(private val context: Context) {
                             if (read < 0) break
                             size += read
                             total += read
-                            require(size <= 49L*1024*1024 && total <= 512L*1024*1024) { "Share up to 512 MB total, 49 MB per photo." }
+                            require(size <= 49L*1024*1024 && total <= 512L*1024*1024) { "Share up to 512 MB total, 49 MB per file." }
                             output.write(buffer, 0, read)
                         }
-                        require(size > 0) { "A shared photo was empty." }
+                        require(size > 0) { "A shared file was empty." }
                     }
                 }
             }
@@ -127,7 +128,11 @@ internal class GalleryShare(private val context: Context) {
     @Synchronized fun response(path: String): WebResourceResponse? {
         val photo = validBatch()?.photos?.firstOrNull { path == "/_orbit-native-share/${it.key}" } ?: return null
         if (!photo.file.isFile) return null
-        return WebResourceResponse(photo.type, null, 200, "OK", mapOf("Cache-Control" to "no-store"), photo.file.inputStream())
+        return WebResourceResponse("application/octet-stream", null, 200, "OK", mapOf(
+            "Cache-Control" to "no-store", "X-Content-Type-Options" to "nosniff",
+            "Content-Security-Policy" to "default-src 'none'; sandbox",
+            "Content-Disposition" to "attachment"
+        ), photo.file.inputStream())
     }
 
     private fun validBatch(): Batch? {

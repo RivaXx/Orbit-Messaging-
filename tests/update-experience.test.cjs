@@ -6,5 +6,25 @@ test('older bridge falls back to independent GitHub manifest when the primary up
  await api.check(false);assert.equal(calls.length,2);assert.match(calls[1],/^https:\/\/raw\.githubusercontent\.com\/RivaXx\/Orbit-Messaging-\/main\/orbit-update.json$/);
 });
 test('native release check avoids WebView fetch and stays silent when installed version is current',async()=>{
- const calls=[];const api=setup(async method=>{calls.push(method);return method==='versionCode'?190:release;},()=>{throw Error('Native checks must not rely on WebView networking');});await api.check(false);assert.deepEqual(calls.sort(),['checkUpdate','versionCode']);
+ const calls=[];const api=setup(async method=>{
+  calls.push(method);
+  if(method==='pendingUpdate')return null;
+  return method==='versionCode'?190:release;
+ },()=>{throw Error('Native checks must not rely on WebView networking');});
+ await api.check(false);
+ assert.deepEqual(calls.sort(),['checkUpdate','pendingUpdate','versionCode']);
+});
+
+test('a saved update can be reopened offline',async()=>{
+ const nodes=new Map(['h2','[role=status]','ul','[data-install]'].map(key=>[key,{replaceChildren(){}}]));
+ const view={open:false,showModal(){this.open=true;},querySelector:key=>nodes.get(key)};
+ const calls=[];
+ const bridge=async method=>{calls.push(method);return release;};
+ const context=vm.createContext({Date,setTimeout,window:{OrbitDevice:bridge,addEventListener(){}},
+  OrbitDevice:bridge,document:{addEventListener(){},getElementById:()=>view}});
+ vm.runInContext(fs.readFileSync('js/orbit-release.js','utf8'),context);
+ await context.window.OrbitRelease.check(true);
+ assert.deepEqual(calls,['pendingUpdate']);
+ assert.equal(view.open,true);
+ assert.equal(nodes.get('[data-install]').textContent,'Install saved update');
 });

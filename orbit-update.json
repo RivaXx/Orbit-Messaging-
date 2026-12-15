@@ -1,13 +1,22 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.3",
-  "versionCode": 269,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.3/Orbit-Messenger-v1.24.3.apk",
-  "summary": "A redesigned full-screen alarm, new sounds and phone defaults",
+  "versionName": "1.24.4",
+  "versionCode": 270,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.4/Orbit-Messenger-v1.24.4.apk",
+  "summary": "Saved updates, mind maps in Notes, and Android Files sharing",
   "changes": [
-    "Full-screen alarm and timer display with large time and Stop and Snooze controls",
-    "Six new tone choices with previews and three Android default sound options",
-    "Original spot illustration and clearer full-screen alarm permission status"
+    "Keep a verified update for later and receive an install reminder",
+    "Animated download progress and smaller patch downloads on supported updates",
+    "Create and edit branching mind maps in Notes",
+    "Share documents from Android Files and review them before sending"
   ],
-  "sha256": "02c6abead341b6d349ffbb977b9a877333894e61a6732ee490435bd8f36deb9d"
+  "sha256": "c64171fa45155629c6b84c0538f8486c5dbb3f164c9794c9ac2f1eef0192d634",
+  "bytes": 83107263,
+  "delta": {
+    "bytes": 3945586,
+    "baseSha256": "02c6abead341b6d349ffbb977b9a877333894e61a6732ee490435bd8f36deb9d",
+    "sha256": "15e556b36c8043fc2723def4a86573b0edd4875c1efcafa5a04ae436ecd5cbe7",
+    "baseCode": 269,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.4/Orbit-v1.24.4-from-269.odp"
+  }
 }

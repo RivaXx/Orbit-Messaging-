@@ -208,7 +208,7 @@
      }
      if(id){await OrbitShareInbox.remove(id);clearShareUrl();}
      close();
-     try{await discard?.();}catch(_){showToast('Photo is ready. Android could not clear the original selection.','info');}
+     try{await discard?.();}catch(_){showToast('Attachment is ready. Android could not clear the original selection.','info');}
     }catch(e){if(epoch===selectionEpoch){progress.textContent=e.message;showToast(e.message,'error');}}finally{busy=false;void drainAndroidShare();}
    };
    let directory=targets(),limit=36;
@@ -246,7 +246,7 @@
      await Promise.all(batch.files.slice(offset,offset+3).map(async(item,index)=>{
       checkSelection();const url=new URL(item.path,location.origin);
       if(url.origin!==location.origin||!/^\/_orbit-native-share\/[a-z0-9-]+$/i.test(url.pathname))throw Error('Invalid Android share attachment.');
-      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Share this photo again from Gallery.');
+      const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Share this file again from your Files or Gallery app.');
       files[offset+index]=new File([await response.blob()],item.name,{type:item.type});
       checkSelection();progress.textContent=`Preparing ${++complete} of ${files.length}…`;
      }));

@@ -360,3 +360,22 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
     .note-editor-header .note-editor-tools button { padding-inline: 7px; font-size: 12px; }
     #tab-notes .notes-collections { gap: 5px; }
 }
+
+.orbit-note-map{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:max(18px,env(safe-area-inset-top)) 18px 18px;border:0;background:#111925;color:#edf4ff;overflow:auto}
+.orbit-note-map header{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.orbit-note-map h2{margin:0;font-size:24px}
+.orbit-note-map p{color:#bbcae0;font-size:13px}
+.orbit-note-map button{min-width:44px;min-height:44px;padding:8px 14px;border:1px solid #ffdc6945;border-radius:12px;background:#263244;color:#fff;font:inherit;cursor:pointer}
+.orbit-map-canvas{overflow:auto;padding:22px 6px 18px;border-top:1px solid #8198b547}
+.orbit-map-tree{display:flex;align-items:center;min-width:max-content;margin-bottom:16px}
+.orbit-map-root{max-width:200px;overflow-wrap:anywhere;background:#ffcf59;color:#20202b;padding:12px 18px;border-radius:14px}
+.orbit-map-tree ul{display:grid;gap:12px;list-style:none;padding:0 0 0 30px;margin:0;position:relative}
+.orbit-map-tree li{display:flex;position:relative;align-items:center}
+.orbit-map-tree li::before{content:"";position:absolute;left:-30px;width:30px;top:50%;border-top:2px solid #e9b849}
+.orbit-map-tree li::after{content:"";position:absolute;left:-30px;top:-6px;bottom:-6px;border-left:2px solid #e9b849}
+.orbit-map-tree li:first-child::after{top:50%}
+.orbit-map-tree li:last-child::after{bottom:50%}
+.orbit-map-tree li:only-child::after{display:none}
+.orbit-map-node{display:flex;gap:6px;align-items:center;background:#202d41;border:1px solid #788daf66;border-radius:14px;padding:6px}
+.orbit-map-node textarea{width:clamp(135px,42vw,220px);min-height:44px;background:transparent;color:#edf4ff;border:0;padding:6px;font:inherit;overflow-wrap:anywhere;resize:vertical}
+.orbit-map-node :focus-visible,.orbit-note-map button:focus-visible{outline:2px solid #ffcf59;outline-offset:1px}

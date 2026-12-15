@@ -133,11 +133,14 @@ class OrbitActivity : FlutterFragmentActivity() {
         handleCallIntent(intent)
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-notification-action'))",null)
         if (savedInstanceState == null) captureShare(intent)
-        runCatching { OrbitReleaseFeed.schedule(this) }
+        runCatching { OrbitReleaseFeed.pending(this); OrbitReleaseFeed.schedule(this) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == "com.orbit.messenger.SHOW_UPDATE" && unlocked) {
+            page?.evaluateJavascript("window.OrbitRelease?.check(true)", null)
+        }
         setIntent(intent)
         captureShare(intent)
         handleCallIntent(intent)
@@ -409,7 +412,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             runOnUiThread {
                 result.onSuccess {
                     if (unlocked) page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-android-share'))", null)
-                }.onFailure { Toast.makeText(this, it.message ?: "Could not read shared photos.", Toast.LENGTH_LONG).show() }
+                }.onFailure { Toast.makeText(this, it.message ?: "Could not read shared files.", Toast.LENGTH_LONG).show() }
             }
         }
     }
@@ -777,6 +780,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, "Join me on Orbit Messenger. $INVITE")
             }, "Invite to Orbit"))
+            "pendingUpdate" -> OrbitReleaseFeed.pending(this)
             "downloadUpdate" -> updater.start(args)
             "pendingNoteReminder" -> pendingNote.also { pendingNote = null }
             "scheduleNoteReminders" -> {

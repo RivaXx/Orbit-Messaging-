@@ -32,6 +32,25 @@ test('Android Gallery notification is retried when it arrives during an empty in
  resolveFirst(null);await pending;await new Promise(resolve=>setImmediate(resolve));
  assert.equal(checks,2);assert.ok(buttons().some(button=>button.attributes['aria-label']==='Recipient'));assert.equal(previews.length,0);
 });
+test('Android Files shares keep the document name, MIME and bytes in the chat preview', async () => {
+ const {c,buttons,previews,toasts}=setup();
+ c.location.origin='https://orbit.example';
+ c.AbortSignal=AbortSignal;
+ c.OrbitDevice=c.window.OrbitDevice=async method=>method==='pendingShare'
+  ? {id:'document-batch',files:[{name:'report.pdf',type:'application/pdf',path:'/_orbit-native-share/report-id'}]}
+  : null;
+ c.fetch=async url=>{
+  assert.equal(url.pathname,'/_orbit-native-share/report-id');
+  return {ok:true,blob:async()=>new Blob(['%PDF-example'],{type:'application/octet-stream'})};
+ };
+ await c.window.OrbitChatData.receiveAndroidShare();
+ await buttons().find(button=>button.attributes['aria-label']==='Recipient').onclick();
+ assert.deepEqual(toasts,[]);
+ assert.equal(previews[0][0].type,'file');
+ assert.equal(previews[0][0].file.name,'report.pdf');
+ assert.equal(previews[0][0].file.type,'application/pdf');
+ assert.equal(await previews[0][0].file.text(),'%PDF-example');
+});
 test('closing a Gallery selection during file copying cannot reopen a recipient picker',async()=>{
  const {c,input,buttons,previews}=setup();let release;const file=new File(['one'],'one.jpg');file.arrayBuffer=()=>new Promise(resolve=>release=resolve);input.files=[file];
  const pending=c.window.OrbitChatData.photosPicked(input);c.window.OrbitChatData.close();release(new TextEncoder().encode('one').buffer);await pending;

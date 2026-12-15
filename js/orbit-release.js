@@ -4,7 +4,7 @@
  function panel(){
   let dialog=document.getElementById('orbit-update-dialog');if(dialog)return dialog;
   dialog=document.createElement('dialog');dialog.id='orbit-update-dialog';dialog.className='orbit-update-dialog';dialog.setAttribute('aria-labelledby','orbit-update-title');
-  dialog.innerHTML='<header><span class="release-icon">↥</span><button type="button" aria-label="Close update">×</button></header><small>ORBIT UPDATES</small><h2 id="orbit-update-title">Keep your Orbit fresh.</h2><p role="status" aria-live="polite"></p><ul></ul><div class="release-actions"><button type="button" data-install>Check again</button><a target="_blank" rel="noopener noreferrer">Release downloads ↗</a></div>';
+  dialog.innerHTML='<header><span class="release-icon">↥</span><button type="button" aria-label="Close update">×</button></header><small>APP UPDATE</small><h2 id="orbit-update-title">Orbit updates</h2><p role="status" aria-live="polite"></p><ul></ul><div class="release-actions"><button type="button" data-install>Check again</button><a target="_blank" rel="noopener noreferrer">Release downloads ↗</a></div>';
   dialog.querySelector('header button').onclick=()=>dialog.close();dialog.querySelector('a').href=downloads;
   dialog.querySelector('[data-install]').onclick=()=>release?install(dialog):check(true);
   document.body.append(dialog);return dialog;
@@ -24,14 +24,27 @@
   if(!window.OrbitDevice||busy)return;
   if(!manual&&Date.now()-lastCheck<6*60*60*1000)return;
   busy=true;lastCheck=Date.now();release=null;const dialog=manual?panel():null;
-  if(dialog){dialog.querySelector('[role=status]').textContent='Checking both release services…';dialog.querySelector('[data-install]').disabled=true;if(!dialog.open)dialog.showModal();}
+  if(dialog){dialog.querySelector('[role=status]').textContent='Checking for updates…';dialog.querySelector('[data-install]').disabled=true;if(!dialog.open)dialog.showModal();}
   try{
+   const pending = await OrbitDevice('pendingUpdate').catch(() => null);
+   if (pending?.versionCode) {
+    const view = dialog || panel();
+    if (!view.open) view.showModal();
+    view.querySelector('h2').textContent = 'Orbit ' + pending.versionName + ' is ready';
+    view.querySelector('[role=status]').textContent = 'Downloaded and saved on this phone. Install when you’re ready.';
+    view.querySelector('ul').replaceChildren();
+    view.querySelector('[data-install]').textContent = 'Install saved update';
+    release = pending;
+    return;
+   }
    const [data,installed]=await Promise.all([fetchRelease(),OrbitDevice('versionCode')]);
    if(!Number.isInteger(data.versionCode)||!/^\d+\.\d+\.\d+$/.test(data.versionName)||!/^[a-f\d]{64}$/i.test(data.sha256||'')||data.downloadUrl!==downloads+'/download/v'+data.versionName+'/Orbit-Messenger-v'+data.versionName+'.apk')throw Error('The release information could not be verified.');
    const newer=data.versionCode>installed;if(!manual&&!newer)return;
    const view=dialog||panel();if(!view.open)view.showModal();
    view.querySelector('h2').textContent=newer?'Orbit '+data.versionName+' is ready':'You’re up to date';
-   view.querySelector('[role=status]').textContent=newer?'Review what’s new. Your messages stay on this device during installation.':'You have the latest published Android release.';
+   const bytes = data.delta?.baseCode === installed ? data.delta.bytes : data.bytes;
+   const size = Number.isFinite(bytes) && bytes > 0 ? ' · ' + (bytes / 1048576).toFixed(1) + ' MB' : '';
+   view.querySelector('[role=status]').textContent = newer ? 'Ready to download' + size : 'You have the latest published Android release.';
    const list=view.querySelector('ul');list.replaceChildren();if(newer)for(const text of (data.changes||[]).slice(0,8)){const li=document.createElement('li');li.textContent=String(text);list.append(li);}
    release=newer?data:null;view.querySelector('[data-install]').textContent=newer?'Download update':'Check again';
   }catch(error){if(dialog){dialog.querySelector('[role=status]').textContent=/signal|abort|timeout/i.test(error.message)?'The update connection timed out. Try another connection or use Release downloads.':error.message;dialog.querySelector('[data-install]').textContent='Try again';}}

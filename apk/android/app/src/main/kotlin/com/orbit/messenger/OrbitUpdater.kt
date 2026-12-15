@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -30,8 +33,11 @@ internal class OrbitUpdater(
         const val MAX_APK_SIZE = 128L * 1024 * 1024
         val cdnHosts = setOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")
     }
-    private data class Release(val code: Long, val name: String, val url: String, val sha256: String)
+    private data class Patch(val url: String, val sha256: String, val baseSha256: String)
+    private data class Release(val code: Long, val name: String, val url: String, val sha256: String, val patch: Patch? = null)
     private val packages get() = activity.packageManager
+    private val folder get() = File(activity.filesDir, "orbit-update")
+    private val readyApk get() = File(folder, "orbit-update.apk")
     private var waitingForPermission: Release? = null
     private var running = false
 
@@ -43,7 +49,23 @@ internal class OrbitUpdater(
         val sha256 = info.getString("sha256").lowercase()
         require(Regex("[0-9]+\\.[0-9]+\\.[0-9]+").matches(name) && code > version(packages.getPackageInfo(activity.packageName, 0))) { "The update version is invalid." }
         require(url == "${REPOSITORY}v$name/Orbit-Messenger-v$name.apk" && Regex("[0-9a-f]{64}").matches(sha256)) { "The update source could not be verified." }
-        val release = Release(code, name, url, sha256)
+        val installed = version(packages.getPackageInfo(activity.packageName, 0))
+        val delta = info.optJSONObject("delta")?.takeIf {
+            it.optLong("baseCode") == installed && it.optString("baseSha256").matches(Regex("[0-9a-f]{64}")) &&
+                it.optString("sha256").matches(Regex("[0-9a-f]{64}")) && it.optLong("bytes") in 1..MAX_APK_SIZE &&
+                it.optString("url") == "${REPOSITORY}v$name/Orbit-v$name-from-$installed.odp"
+        }
+        val release = Release(code, name, url, sha256, delta?.let {
+            Patch(it.getString("url"), it.getString("sha256"), it.getString("baseSha256"))
+        })
+        if (OrbitReleaseFeed.pending(activity)?.optLong("versionCode") == code) {
+            install(release)
+            return
+        }
+        download(release)
+    }
+
+    private fun install(release: Release) {
         if (Build.VERSION.SDK_INT >= 26 && !packages.canRequestPackageInstalls()) {
             AlertDialog.Builder(activity).setTitle("Allow Orbit to install updates")
                 .setMessage("Turn on Allow from this source for Orbit, then return to continue this update.")
@@ -54,14 +76,35 @@ internal class OrbitUpdater(
                 }.show()
             return
         }
-        download(release)
+        verifyReady(release, launch = true)
     }
 
     fun resumePermission() {
         val release = waitingForPermission ?: return
         waitingForPermission = null
-        if (Build.VERSION.SDK_INT < 26 || packages.canRequestPackageInstalls()) download(release)
+        if (Build.VERSION.SDK_INT < 26 || packages.canRequestPackageInstalls()) verifyReady(release, launch = true)
         else message("Install permission is still off. You can try again from Settings.")
+    }
+
+    private fun verifyReady(release: Release, launch: Boolean = false) {
+        running = true
+        executor.execute {
+            val result = runCatching {
+                check(hash(readyApk) == release.sha256) { "The saved update no longer matches its checksum." }
+                verifyPackage(readyApk, release.code)
+            }
+            activity.runOnUiThread {
+                running = false
+                if (activity.isDestroyed || activity.isFinishing) return@runOnUiThread
+                result.onFailure {
+                    OrbitReleaseFeed.clearPending(activity)
+                    message("The saved update could not be verified. Check for updates to download it again.")
+                }.onSuccess {
+                    if (launch) launchInstaller(readyApk)
+                    else confirmInstall(release)
+                }
+            }
+        }
     }
 
     private fun download(release: Release) {
@@ -72,25 +115,68 @@ internal class OrbitUpdater(
             orientation = LinearLayout.VERTICAL
             setPadding((24*density).toInt(), (16*density).toInt(), (24*density).toInt(), 0)
         }
-        val status = TextView(activity).apply { text = "Connecting to GitHub…" }
-        val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true; max = 100 }
+        val amount = TextView(activity).apply {
+            text = "Preparing"
+            textSize = 30f
+            setTextColor(Color.rgb(255, 220, 90))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val status = TextView(activity).apply {
+            text = if (release.patch == null) "Connecting to the release server…" else "Checking for a smaller download…"
+            setPadding(0, 8, 0, 20)
+            accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            max = 100
+            val accent = ColorStateList.valueOf(Color.rgb(255, 220, 90))
+            progressTintList = accent
+            indeterminateTintList = accent
+        }
+        content.addView(amount)
         content.addView(status)
         content.addView(bar)
-        val progress = AlertDialog.Builder(activity).setTitle("Downloading Orbit ${release.name}").setView(content)
+        val progress = AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Update Orbit to ${release.name}").setView(content)
             .setCancelable(false).setNegativeButton("Cancel") { _, _ -> cancelled.set(true) }.show()
         executor.execute {
-            val folder = File(activity.cacheDir, "orbit-update")
-            val file = File(folder, "orbit-update.apk")
+            val file = File(folder, "download.part")
+            val patchFile = File(folder, "patch.part")
+            fun update(label: String, percent: Int? = null) = activity.runOnUiThread {
+                if (!activity.isDestroyed && !cancelled.get()) {
+                    bar.isIndeterminate = percent == null
+                    if (percent != null) bar.setProgress(percent, true)
+                    amount.text = percent?.let { "$it%" } ?: "Working…"
+                    status.text = label
+                }
+            }
             val result = runCatching {
                 check(folder.isDirectory || folder.mkdirs()) { "Orbit could not prepare storage for the update." }
-                downloadVerified(release, file, cancelled) { percent -> activity.runOnUiThread {
-                    if (activity.isDestroyed || cancelled.get()) return@runOnUiThread
-                    bar.isIndeterminate = percent == null
-                    if (percent != null) bar.progress = percent
-                    status.text = percent?.let { if (it == 100) "Verifying the signed APK…" else "$it% downloaded" } ?: "Downloading…"
-                } }
+                val patch = release.patch
+                val patched = if (patch != null) runCatching {
+                    val base = File(activity.applicationInfo.sourceDir)
+                    check(hash(base) == patch.baseSha256)
+                    downloadVerified(patch.url, patch.sha256, patchFile, cancelled) {
+                        update("Downloading only the changes", it)
+                    }
+                    update("Applying the changes to Orbit")
+                    OrbitUpdatePatch.apply(base, patchFile, file, cancelled::get)
+                    check(hash(file) == release.sha256)
+                }.isSuccess else false
+                if (!patched) {
+                    check(!cancelled.get())
+                    downloadVerified(release.url, release.sha256, file, cancelled) {
+                        update("Downloading the signed update", it)
+                    }
+                }
+                update("Verifying the APK and signing certificate")
                 verifyPackage(file, release.code)
+                check(!cancelled.get())
+                check(file.renameTo(readyApk)) { "Orbit could not save the verified update." }
+                OrbitReleaseFeed.savePending(activity, JSONObject().put("versionCode", release.code)
+                    .put("versionName", release.name).put("downloadUrl", release.url).put("sha256", release.sha256))
             }
+            patchFile.delete()
             if (result.isFailure || cancelled.get()) file.delete()
             activity.runOnUiThread {
                 running = false
@@ -98,7 +184,7 @@ internal class OrbitUpdater(
                 progress.dismiss()
                 if (cancelled.get()) return@runOnUiThread
                 result.onFailure { message(it.message ?: "The download failed. Try again.") }
-                    .onSuccess { confirmInstall(file, release.name) }
+                    .onSuccess { confirmInstall(release) }
             }
         }
     }
@@ -124,8 +210,8 @@ internal class OrbitUpdater(
         error("Too many redirects while downloading Orbit.")
     }
 
-    private fun downloadVerified(release: Release, file: File, cancelled: AtomicBoolean, progress: (Int?) -> Unit) {
-        val response = connection(release.url)
+    private fun downloadVerified(url: String, sha256: String, file: File, cancelled: AtomicBoolean, progress: (Int?) -> Unit) {
+        val response = connection(url)
         val digest = MessageDigest.getInstance("SHA-256")
         try {
             val length = response.contentLengthLong
@@ -151,7 +237,7 @@ internal class OrbitUpdater(
             check(!cancelled.get())
             check(size > 0 && (length < 0 || size == length)) { "The update download is incomplete." }
             progress(100)
-            val expected = release.sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+            val expected = sha256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             check(MessageDigest.isEqual(expected, digest.digest())) { "The downloaded APK did not match the published checksum." }
         } finally { response.disconnect() }
     }
@@ -173,16 +259,32 @@ internal class OrbitUpdater(
     @Suppress("DEPRECATION")
     private fun version(info: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
 
-    private fun confirmInstall(file: File, name: String) {
-        AlertDialog.Builder(activity).setTitle("Orbit $name is ready")
-            .setMessage("Android will ask you to confirm installation. Orbit will close during the update.")
-            .setNegativeButton("Later") { _, _ -> file.delete() }.setPositiveButton("Install") { _, _ ->
-                try {
-                    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", file)
-                    activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-                } catch (_: Exception) { message("Android could not open the installer. Check install permission and try again.") }
-            }.show()
+    private fun hash(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(128 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun confirmInstall(release: Release) {
+        AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Orbit ${release.name} is ready")
+            .setMessage("Your download is saved. Install now or come back later.")
+            .setNegativeButton("Later", null).setPositiveButton("Install") { _, _ -> install(release) }.show()
+    }
+
+    private fun launchInstaller(file: File) {
+        try {
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", file)
+            activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        } catch (_: Exception) { message("Android could not open the installer. Check install permission and try again.") }
     }
 
     private fun message(text: String) {

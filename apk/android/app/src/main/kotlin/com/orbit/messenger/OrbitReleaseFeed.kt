@@ -13,11 +13,68 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
 internal object OrbitReleaseFeed {
+    private const val reminderJob = 191
+    private fun prefs(context: Context) = context.getSharedPreferences("orbit-updates", Context.MODE_PRIVATE)
+
+    @Suppress("DEPRECATION")
+    fun pending(context: Context): JSONObject? {
+        val saved = prefs(context).getString("pending", null) ?: return null
+        val data = runCatching { JSONObject(saved) }.getOrNull()
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val installed = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        if (data == null || data.optLong("versionCode") <= installed ||
+            !File(context.filesDir, "orbit-update/orbit-update.apk").isFile) {
+            clearPending(context)
+            return null
+        }
+        return data
+    }
+
+    fun clearPending(context: Context) {
+        prefs(context).edit().remove("pending").apply()
+        File(context.filesDir, "orbit-update/orbit-update.apk").delete()
+        context.getSystemService(NotificationManager::class.java).cancel(reminderJob)
+        context.getSystemService(JobScheduler::class.java).cancel(reminderJob)
+    }
+
+    fun savePending(context: Context, data: JSONObject) {
+        check(prefs(context).edit().putString("pending", data.toString()).commit())
+        runCatching {
+            remind(context)
+            context.getSystemService(JobScheduler::class.java).schedule(
+                JobInfo.Builder(reminderJob, ComponentName(context, OrbitUpdateJob::class.java))
+                    .setMinimumLatency(3 * 60 * 60 * 1000L).setPersisted(true).build())
+        }
+    }
+
+    fun remind(context: Context) {
+        val release = pending(context) ?: return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel("orbit-updates-v1", "App updates", NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val intent = Intent(context, OrbitActivity::class.java)
+            .setAction("com.orbit.messenger.SHOW_UPDATE")
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val tap = PendingIntent.getActivity(context, reminderJob, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        manager.cancel(190)
+        try {
+            manager.notify(reminderJob, NotificationCompat.Builder(context, "orbit-updates-v1")
+                .setSmallIcon(R.drawable.orbit_notification)
+                .setContentTitle("Install Orbit " + release.getString("versionName"))
+                .setContentText("Your update is downloaded and ready to install.")
+                .setContentIntent(tap).setAutoCancel(true).build())
+        } catch (_: SecurityException) { }
+    }
+
     fun read(): JSONObject {
         for (address in listOf("https://orbit-messaging.vercel.app/orbit-update.json", "https://raw.githubusercontent.com/RivaXx/Orbit-Messaging-/main/orbit-update.json")) {
             val connection = URL(address).openConnection() as HttpURLConnection
@@ -69,6 +126,10 @@ class OrbitUpdateJob : JobService() {
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var stopped = false
     override fun onStartJob(params: JobParameters): Boolean {
+        if (params.jobId == 191) {
+            OrbitReleaseFeed.remind(this)
+            return false
+        }
         stopped=false
         worker.execute { val result=runCatching { OrbitReleaseFeed.read() }; if(!stopped){result.onSuccess{OrbitReleaseFeed.notify(this,it)};jobFinished(params,result.isFailure)} }
         return true

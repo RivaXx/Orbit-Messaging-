@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-269';
+const CACHE_NAME = 'orbit-runtime-270';
 const PRECACHE_URLS = [
     "./assets/clock/orbital-sun.png", "./assets/clock/aurora.wav", "./assets/clock/marimba.wav", "./assets/clock/pulse.wav", "./assets/clock/bells.wav", "./assets/clock/sunrise.wav", "./assets/clock/lighthouse.wav",
     "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=268", "./js/orbit-countdowns.js?v=268", "./js/countdown-core.mjs?v=267",
@@ -33,7 +33,7 @@ const PRECACHE_URLS = [
     "./assets/brand/orbit.png",
     "./assets/brand/badge.png",
     "./experience.css?v=experience-190",
-    "./js/orbit-release.js?v=experience-190",
+    "./js/orbit-release.js?v=270",
     "./js/emoji-art.js?v=experience-190",
     "./js/emoji-runtime.js?v=experience-190",
     "./assets/emoji/1f600.png",
@@ -164,7 +164,7 @@ const PRECACHE_URLS = [
     "./assets/weather/orbit-valley.webp",
     "./js/share-inbox.js?v=chat-265",
     "./js/media-source.js?v=chat-265",
-    "./js/chat-data.js?v=orbit-1.7.2",
+    "./js/chat-data.js?v=270",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
     "./js/orbit-encryption.js?v=countdown-266",
@@ -175,7 +175,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=previews-257",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=workspace-268",
+    "./notes.css?v=workspace-270",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",
@@ -187,7 +187,7 @@ const PRECACHE_URLS = [
     "./assets/notes-ocr/worker.min.js",
     "./assets/notes-ocr/tesseract-core-lstm.wasm.js",
     "./assets/notes-ocr/eng.traineddata.gz",
-    "./js/orbit-notes.js?v=268",
+    "./js/orbit-note-map.js?v=270", "./js/orbit-notes.js?v=270",
     "./",
     "./index.html",
     "./power-update.css?v=debt-260",

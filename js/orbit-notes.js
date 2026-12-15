@@ -912,7 +912,7 @@ const OrbitNotes = (() => {
             '<textarea id="note-body-inp" maxlength="5000000" placeholder="Write a note…" aria-label="Note text"></textarea><div id="note-preview" hidden></div><div id="notes-editor-media" aria-label="Note attachments"></div></main>' +
             '<div id="note-format" aria-label="Note formatting" role="group">' + formats.map(([kind,label,icon]) => '<button type="button" data-format="' + kind + '" title="' + label +
                 '" aria-label="' + label + '"><i class="fa-solid ' + icon + '" aria-hidden="true"></i></button>').join('') + '</div>' +
-            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Category</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
+            '<div class="note-editor-actions" aria-label="Note options"><button type="button" data-settings="wallpaper">Background</button><button type="button" data-settings="color">Colour</button><button type="button" data-settings="tags">Labels</button><button type="button" data-settings="folder">Category</button><button type="button" data-settings="reminder">Reminder</button><button type="button" data-settings="photo">Photo</button><button type="button" data-settings="record">Voice</button><button type="button" data-settings="drawing">Draw</button><button type="button" data-settings="picker">Stickers &amp; GIFs</button><button type="button" id="note-map">Mind map</button><button type="button" id="note-pin" aria-pressed="false">Pin</button></div>' +
             '<datalist id="notes-label-options"></datalist><datalist id="notes-folder-options"></datalist></div>';
         el('note-close').onclick = () => void close();
         el('note-history').onclick = () => {if (editor?.base) void historySheet(editor.base,editor);};
@@ -926,6 +926,25 @@ const OrbitNotes = (() => {
             remember(editor); editor.redo = [];
             lines[index] = lines[index].replace(/^(\s*[-*]\s+\[)[ xX](\])/, (_,before,after) => before + (checkbox.checked ? 'x' : ' ') + after);
             input.value = lines.join('\n'); markDirty();
+        };
+        el('note-map').onclick = () => {
+            const current = editor;
+            if (!current) return;
+            const input = el('note-body-inp');
+            try {
+                openOrbitNoteMap({
+                    title: el('note-title-inp').value.trim(),
+                    read: () => input.value,
+                    write: value => {
+                        if (editor !== current || !account(current.owner)) return;
+                        remember(current);
+                        current.redo = [];
+                        input.value = value;
+                        if (!el('note-preview').hidden) preview(true);
+                        markDirty();
+                    }
+                });
+            } catch (error) { showToast(error.message, 'error'); }
         };
         el('note-title-inp').oninput = markDirty;
         el('note-preview').addEventListener('input',event=>{
