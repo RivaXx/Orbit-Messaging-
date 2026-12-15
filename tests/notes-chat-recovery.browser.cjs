@@ -9,6 +9,32 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 
 p.on('pageerror',e=>console.error(e.message));
 
+await p.evaluate(()=>OrbitNotes.open(null,{title:'Priorities',content:'- [x] Finished\n- [ ] Alpha\n- [ ] Beta'}));
+const order=async expected=>{
+ const actual=await p.locator('#note-preview [data-task-text]').evaluateAll(nodes=>nodes.map(n=>n.value).join('|'));
+ if(actual!==expected)throw Error('Unexpected order '+actual);
+};
+const action=async(index,selector)=>{
+ await p.locator('[data-task-options="'+index+'"]').click();
+ await p.locator('.task-options '+selector).click();
+};
+await order('Alpha|Beta|Finished');
+await action(2,'[data-level=High]');
+await p.locator('[data-task-text="2"]').fill('Beta edited');
+await action(2,'[data-step="-1"]');
+await order('Beta edited|Alpha|Finished');
+await action(1,'[data-step="1"]');
+await p.locator('[data-preview-task="1"]').click();
+await order('Beta edited|Finished|Alpha');
+await action(0,'[data-remove-task]');
+await order('Beta edited|Alpha');
+await p.locator('#note-close').click();
+await p.waitForFunction(()=>OrbitNotes.state.rows.some(r=>r.title==='Priorities'));
+await p.evaluate(()=>OrbitNotes.open(OrbitNotes.state.rows.find(r=>r.title==='Priorities').id));
+await order('Beta edited|Alpha');
+await p.waitForSelector('.task-flag.task-High');
+await p.locator('#note-close').click();
+console.log('PASS task priority, text editing, movement, delete, completion and reopen');
 await p.evaluate(()=>OrbitNotes.open(null,{title:'Tasks',content:'- [x] First\n- [x] > 5. LPA TO UPDATE\n- [ ] Test <div>'}));
 await p.waitForSelector('#note-preview [data-preview-task]');
 if(await p.locator('#note-preview [data-preview-task]').count()!==3)throw Error('Missing checkboxes');

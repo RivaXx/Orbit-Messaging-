@@ -514,7 +514,7 @@ const OrbitNotes = (() => {
     function card(row) {
         const icon=name=>window.OrbitFinance.icon(name);
         const tasks = store.blocks(row).map(block => ({...block,task:store.taskPattern.exec(block.text)})).filter(block => block.task);
-        if (state.tasks === 'unchecked') tasks.sort((a,b) => Number(!!a.task[2].trim()) - Number(!!b.task[2].trim()));
+        tasks.sort((a,b) => Number(!!a.task[2].trim()) - Number(!!b.task[2].trim()));
         const completed = tasks.filter(block => block.task[2].toLowerCase() === 'x').length;
         const selected = state.selected.has(row.id), color = colors.includes(row.color) ? row.color : 'default';
         const mediaItems = row.lockbox ? [] : attachments(row);
@@ -528,7 +528,7 @@ const OrbitNotes = (() => {
             (mediaItems.some(asset => asset.kind === 'voice') ? '<small class="note-reminder-label">Voice recording</small>' : '') +
             (tasks.length ? '<div class="note-progress"><progress value="' + completed + '" max="' + tasks.length + '" aria-label="Checklist progress"></progress> ' + completed + '/' + tasks.length + '</div>' : '') +
             (tasks.length && !row.deleted_at ? '<div class="note-checklist">' + tasks.slice(0,3).map(block => '<label><input type="checkbox" data-note-task="' + esc(block.id) + '" ' +
-            (block.task[2].toLowerCase() === 'x' ? 'checked' : '') + '><span>' + esc(block.task[3]) + '</span></label>').join('') + '</div>' : '') +
+            (block.task[2].toLowerCase() === 'x' ? 'checked' : '') + '><span>' + esc(taskInfo(block.task[3]).text)+priorityMark(taskInfo(block.task[3]).level) + '</span></label>').join('') + '</div>' : '') +
             (row.tags.length || row.folder ? '<div class="note-tags">' + [...new Set([...(row.folder ? [row.folder] : []),...row.tags])].slice(0,6).map(tag => '<span>' + esc(tag) + '</span>').join('') + '</div>' : '') +
             (row.reminder_at ? '<small class="note-reminder-label">'+icon('bell')+' ' + esc(new Date(upcoming(row)).toLocaleString()) + '</small>' : '') +
             (row.deleted_at && row.trash_expires_at ? '<small>Expires ' + esc(dateLabel(row.trash_expires_at)) + '</small>' : '') +
@@ -918,6 +918,10 @@ const OrbitNotes = (() => {
         el('note-history').onclick = () => {if (editor?.base) void historySheet(editor.base,editor);};
         el('note-export-single').onclick = () => {if (editor) exportSheet([editor.values],editor);};
         el('note-preview-toggle').onclick = () => preview(el('note-preview').hidden);
+        el('note-preview').addEventListener('click',event=>{
+            const action=event.target.closest('[data-task-options]');
+            if(action&&editor)taskOptions(Number(action.dataset.taskOptions));
+        });
         el('note-preview').onchange = event => {
             const checkbox = event.target.closest('[data-preview-task]');
             if (!checkbox || !editor) return;
@@ -925,7 +929,7 @@ const OrbitNotes = (() => {
             if (!Number.isInteger(index) || !store.taskPattern.test(lines[index] || '')) return;
             remember(editor); editor.redo = [];
             lines[index] = lines[index].replace(/^(\s*[-*]\s+\[)[ xX](\])/, (_,before,after) => before + (checkbox.checked ? 'x' : ' ') + after);
-            input.value = lines.join('\n'); markDirty();
+            input.value = lines.join('\n'); markDirty();preview(true);
         };
         el('note-map').onclick = () => {
             const current = editor;
@@ -962,7 +966,7 @@ const OrbitNotes = (() => {
             const text = field.value.replace(/[\r\n]+/g, ' ');
             if (text !== field.value) field.value = text;
             field.parentElement.dataset.taskValue = text;
-            remember(editor);editor.redo=[];lines[index]=match[1]+'- ['+match[2]+'] '+text;input.value=lines.join('\n');markDirty();
+            remember(editor);editor.redo=[];lines[index]=match[1]+'- ['+match[2]+'] '+text+taskInfo(match[3]).suffix;input.value=lines.join('\n');markDirty();
         });
         el('note-preview').addEventListener('beforeinput',event=>{const field=event.target.closest('[data-task-text]');if(field&&!event.isComposing&&['insertLineBreak','insertParagraph'].includes(event.inputType)&&editor){event.preventDefault();addTask(Number(field.dataset.taskText));}});
         el('note-preview').addEventListener('keydown',event=>{
@@ -1133,6 +1137,7 @@ const OrbitNotes = (() => {
     function format(kind) {
         const current = editor, input = el('note-body-inp');
         if (!current) return;
+        const restoreTasks=!el('note-preview').hidden && ['undo','redo'].includes(kind) && el('note-preview').querySelector('[data-preview-task]');
         if (!el('note-preview').hidden) preview(false);
         let start = input.selectionStart, end = input.selectionEnd;
         if (kind === 'undo' || kind === 'redo') {
@@ -1142,6 +1147,7 @@ const OrbitNotes = (() => {
             input.value = item.text;
             input.focus();
             input.setSelectionRange(item.start,item.end);
+            if(restoreTasks)preview(true);
         } else {
             remember(current);
             current.redo = [];
@@ -1180,6 +1186,45 @@ const OrbitNotes = (() => {
         if(match&&!match[3].trim()){lines.splice(index,1);input.value=lines.join('\n');markDirty();preview(false);input.focus();return;}
         lines.splice(index+1,0,(match?.[1]||'')+'- [ ] ');input.value=lines.join('\n');markDirty();preview(true);el('note-preview').querySelector('[data-task-text="'+(index+1)+'"]')?.focus();
     }
+    function taskInfo(text){
+        const match=/ \[!(High|Medium|Low)\]$/.exec(text);
+        return {text:match?text.slice(0,match.index):text,level:match?.[1]||'None',suffix:match?.[0]||''};
+    }
+    function priorityMark(level){
+        return level==='None'?'':' <i aria-label="'+level+' priority" class="fa-solid fa-flag task-'+level+'"></i>';
+    }
+    function taskOptions(index){
+        const current=editor,input=el('note-body-inp'),original=input.value,lines=original.split('\n');
+        const match=store.taskPattern.exec(lines[index]);if(!match)return;
+        const info=taskInfo(match[3]),checked=!!match[2].trim();
+        const peers=[];
+        lines.forEach((line,i)=>{
+            const task=store.taskPattern.exec(line);
+            if(task&&!!task[2].trim()===checked)peers.push(i);
+        });
+        const at=peers.indexOf(index);
+        const sheet=dialog('Checklist item','<div class="task-options"><p></p><strong>Priority</strong><div class="task-levels">'+
+            ['None','Low','Medium','High'].map(level=>'<button data-level="'+level+'" aria-pressed="'+(info.level===level)+'">'+priorityMark(level)+level+'</button>').join('')+
+            '</div><div class="task-moves"><button data-step="-1" '+(at===0?'disabled':'')+'><i class="fa-solid fa-arrow-up"></i> Move up</button><button data-step="1" '+(at===peers.length-1?'disabled':'')+'><i class="fa-solid fa-arrow-down"></i> Move down</button></div><button data-remove-task><i class="fa-solid fa-trash"></i> Delete item</button></div>');
+        sheet.querySelector('p').textContent=info.text||'Empty item';
+        sheet.querySelector('.task-options').onclick=e=>{
+            const b=e.target.closest('button');if(!b||b.disabled)return;
+            if(editor!==current||input.value!==original){sheet.close();return;}
+            let focus=index;
+            if(b.dataset.level){
+                const level=b.dataset.level;
+                lines[index]=lines[index].slice(0,lines[index].length-info.suffix.length)+(level==='None'?'':' [!'+level+']');
+            }else if(b.dataset.step){
+                focus=peers[at+Number(b.dataset.step)];
+                [lines[index],lines[focus]]=[lines[focus],lines[index]];
+            }else if(b.hasAttribute('data-remove-task')){
+                lines.splice(index,1);
+            }else return;
+            remember(current);current.redo=[];input.value=lines.join('\n');markDirty();sheet.close();
+            preview(lines.some(line=>store.taskPattern.test(line)));
+            el('note-preview').querySelector('[data-task-options="'+focus+'"]')?.focus();
+        };
+    }
     function preview(enabled) {
         const input = el('note-body-inp'), target = el('note-preview');
         if(enabled&&input.value.length>50000&&window.OrbitNoteCode?.detect(input.value)){enabled=false;showToast('Large code uses the highlighted editor to keep scrolling smooth.','info');}
@@ -1196,10 +1241,20 @@ const OrbitNotes = (() => {
         const inline = line => esc(line).replace(/(\*\*([^*]+)\*\*|_([^_]+)_|==([^=]+)==|\x60([^\x60]+)\x60)/g,
             (_,token,bold,em,mark,code) => bold ? '<strong>' + bold + '</strong>' : em ? '<em>' + em + '</em>' :
                 mark ? '<mark>' + mark + '</mark>' : '<code>' + code + '</code>');
-        target.innerHTML = input.value.split('\n').map((line,index) => {
+        const lines=input.value.split('\n');
+        const pending=[],done=[];
+        lines.forEach((line,index)=>{
+            const task=store.taskPattern.exec(line);
+            if(task)(task[2].trim()?done:pending).push(index);
+        });
+        const order=pending.concat(done);
+        let cursor=0;
+        target.innerHTML = lines.map((line,index) => {
+            if(store.taskPattern.test(line)){index=order[cursor++];line=lines[index];}
             const checklist = store.taskPattern.exec(line);
+            const info=checklist&&taskInfo(checklist[3]);
             if (checklist) return '<div class="notes-preview-task" style="--indent:' + Math.min(4,Math.floor(checklist[1].length / 2)) +
-                '"><div class="notes-task-row"><label class="notes-task-toggle"><input type="checkbox" aria-label="Complete checklist item ' + (index+1) + '" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '></label><div class="notes-task-field" data-task-value="' + esc(checklist[3]) + '"><textarea rows="1" data-task-text="' + index + '" aria-label="Checklist item ' + (index+1) + '">' + esc(checklist[3]) + '</textarea></div></div></div>';
+                '"><div class="notes-task-row"><label class="notes-task-toggle"><input type="checkbox" aria-label="Complete checklist item ' + (index+1) + '" data-preview-task="' + index + '" ' + (checklist[2].trim() ? 'checked' : '') + '></label><div class="notes-task-field" data-task-value="' + esc(info.text) + '"><textarea rows="1" data-task-text="' + index + '" aria-label="Checklist item ' + (index+1) + '">' + esc(info.text) + '</textarea></div><button type="button" class="task-flag task-' + info.level + '" data-task-options="' + index + '" aria-label="Priority: '+info.level+'. Move or delete task '+(index+1)+'"><i aria-hidden="true" class="fa-'+(info.level==='None'?'regular':'solid')+' fa-flag"></i></button></div></div>';
             const heading = /^(#{1,3}) (.+)$/.exec(line);
             if (heading) return '<h' + (heading[1].length + 2) + '>' + inline(heading[2]) + '</h' + (heading[1].length + 2) + '>';
             if (line.startsWith('> ')) return '<blockquote>' + inline(line.slice(2)) + '</blockquote>';

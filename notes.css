@@ -464,3 +464,14 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 }
 #note-preview .notes-preview-task .notes-task-row{padding:2px 6px;margin-block:6px;border-radius:14px;background:color-mix(in srgb,var(--notes-panel,#141e2d) 78%,transparent)}
 @media(prefers-reduced-motion:no-preference){#note-preview .notes-task-toggle input,.note-checklist input{transition:background-color .16s,border-color .16s,box-shadow .16s}}
+
+#note-preview .notes-task-row{grid-template-columns:40px minmax(0,1fr) 44px}
+#note-preview .task-flag{width:44px;height:44px;padding:0;border:0;background:transparent;border-radius:50%;font-size:17px}
+.task-None{color:var(--notes-muted)!important}.task-Low{color:#23b8a1!important}.task-Medium{color:#eea21c!important}.task-High{color:#ff647c!important}
+.task-options{display:grid;gap:16px}
+.task-options p{margin:0;overflow-wrap:anywhere;max-height:18vh;overflow:auto;color:var(--notes-muted)}
+.task-levels,.task-moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.task-options button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px}
+.task-options button[aria-pressed=true]{border-color:#f6c63b;background:#f6c63b19}
+.task-options button:disabled{opacity:.38}
+.task-options [data-remove-task]{color:#ff7286;background:#fa597012}
