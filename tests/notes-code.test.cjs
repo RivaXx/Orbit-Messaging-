@@ -4,3 +4,8 @@ test('Notes detects VBA, HTML and JSON without altering source text',()=>{const 
 test('highlighted code escapes HTML instead of executing pasted source',()=>{const c=editor();const source='<script>alert("test")</script>';const highlighted=c.hljs.highlight(source,{language:'xml',ignoreIllegals:true}).value;assert.ok(!highlighted.includes('<script>'));assert.ok(highlighted.includes('&lt;'));});
 
 test('JSON formatting preserves large integers, duplicate keys and string whitespace',()=>{const c=editor();const source='{"large":9007199254740993,"a":1,"a":2,"text":"A B","empty":[]}';const formatted=c.OrbitNoteCode.formatJSON(source);assert.ok(formatted.includes('9007199254740993'));assert.equal((formatted.match(/"a"/g)||[]).length,2);assert.ok(formatted.includes('"A B"'));assert.ok(formatted.includes('[]'));assert.throws(()=>c.OrbitNoteCode.formatJSON('{invalid}'));});
+
+test('checklists containing markup and comparison signs stay interactive',()=>{
+ const c=editor();
+ assert.equal(c.OrbitNoteCode.detect('- [x] 1. 3D print\n- [x] > 5. LPA TO UPDATE\n- [ ] Inspect <div>\n- [ ] print(42)'),null);
+});

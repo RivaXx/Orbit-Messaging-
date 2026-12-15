@@ -450,3 +450,17 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 .ink-studio .ink-settings input{height:28px}
 .ink-studio .ink-settings select{height:32px;border-radius:10px}
 .ink-studio .ink-actions{position:sticky;bottom:0;padding:6px;background:var(--notes-panel);border-radius:14px}
+
+#note-preview .notes-task-toggle input[type=checkbox],.note-checklist input[type=checkbox]{
+    appearance:none!important;border-radius:50%!important;width:23px!important;height:23px!important;
+    flex:0 0 23px;border:2px solid #9caec6!important;background:#13203599!important;
+    display:grid!important;place-items:center;cursor:pointer;box-shadow:0 1px 4px #0002
+}
+#note-preview .notes-task-toggle input[type=checkbox]:checked,.note-checklist input[type=checkbox]:checked{
+    background:#ffda55!important;border-color:#ffda55!important;box-shadow:0 0 0 3px #ffda551c
+}
+#note-preview .notes-task-toggle input[type=checkbox]:checked::after,.note-checklist input[type=checkbox]:checked::after{
+    content:"";width:11px;height:6px;border:solid #152038;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)
+}
+#note-preview .notes-preview-task .notes-task-row{padding:2px 6px;margin-block:6px;border-radius:14px;background:color-mix(in srgb,var(--notes-panel,#141e2d) 78%,transparent)}
+@media(prefers-reduced-motion:no-preference){#note-preview .notes-task-toggle input,.note-checklist input{transition:background-color .16s,border-color .16s,box-shadow .16s}}

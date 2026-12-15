@@ -555,7 +555,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
             `;
         } else if (images.length === 1) {
             mediaGridHtml = `
-                <div class="wa-image-bunch-grid bunch-1" style="position:relative; border-radius:16px; overflow:hidden; margin-top:4px; max-width:320px; cursor:pointer; background:rgba(0,0,0,0.25);" onclick="openBatchLightbox(['${images[0].url}'], 0)">
+                <div class="wa-image-bunch-grid bunch-1" style="position:relative; border-radius:16px; overflow:hidden; margin-top:4px; max-width:320px; cursor:pointer; background:rgba(0,0,0,0.25);" onclick="openBatchLightbox(['${images[0].url}'], 0, this)">
                     <img src="${images[0].url}" alt="Photo" onerror="retryMediaPreview(this)" style="width:100%; max-height:360px; object-fit:cover; display:block; border-radius:16px;" loading="lazy">
                     ${mediaUploadOverlayHtml}
                     ${mediaFloatingMetaHtml}${orbitPhotoQualityBadge(images[0])}
@@ -572,7 +572,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
                     <div class="wa-image-bunch-grid bunch-2" style="position:relative; display:grid; grid-template-columns:1fr 1fr; gap:3px; max-width:320px; width:100%; border-radius:16px; overflow:hidden; margin-top:4px; background:rgba(0,0,0,0.25);">
                         ${mediaUploadOverlayHtml}
                         ${images.map((img, i) => `
-                            <div style="position:relative; aspect-ratio:1; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], ${i})">
+                            <div style="position:relative; aspect-ratio:1; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], ${i}, this)">
                                 <img src="${img.url}" alt="Photo ${i + 1}" onerror="retryMediaPreview(this)" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
                                 ${orbitPhotoQualityBadge(img)}
                             </div>
@@ -584,13 +584,13 @@ function createMessageDOMNode(msg, isConsecutive = false) {
                 mediaGridHtml = `
                     <div class="wa-image-bunch-grid bunch-3" style="position:relative; display:grid; grid-template-columns:1.2fr 1fr; grid-template-rows:1fr 1fr; gap:3px; max-width:320px; width:100%; border-radius:16px; overflow:hidden; margin-top:4px; aspect-ratio:4/3; background:rgba(0,0,0,0.25);">
                         ${mediaUploadOverlayHtml}
-                        <div style="grid-row:span 2; position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 0)">
+                        <div style="grid-row:span 2; position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 0, this)">
                             <img src="${images[0].url}" alt="Photo 1" onerror="retryMediaPreview(this)" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">${orbitPhotoQualityBadge(images[0])}
                         </div>
-                        <div style="position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 1)">
+                        <div style="position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 1, this)">
                             <img src="${images[1].url}" alt="Photo 2" onerror="retryMediaPreview(this)" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">${orbitPhotoQualityBadge(images[1])}
                         </div>
-                        <div style="position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 2)">
+                        <div style="position:relative; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], 2, this)">
                             <img src="${images[2].url}" alt="Photo 3" onerror="retryMediaPreview(this)" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">${orbitPhotoQualityBadge(images[2])}
                         </div>
                     </div>
@@ -605,7 +605,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
                         ${displayImages.map((img, i) => {
                             const hasOverlay = (i === 3 && images.length > 4);
                             return `
-                                <div style="position:relative; aspect-ratio:1; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], ${i})">
+                                <div style="position:relative; aspect-ratio:1; cursor:pointer; overflow:hidden;" onclick="openBatchLightbox(window._orbitBatches['${batchKey}'], ${i}, this)">
                                     <img src="${img.url}" alt="Photo ${i + 1}" onerror="retryMediaPreview(this)" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy">
                                     ${orbitPhotoQualityBadge(img)}
                                     ${hasOverlay ? `

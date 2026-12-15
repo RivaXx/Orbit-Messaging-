@@ -274,18 +274,18 @@ function orbitStorageRef(value){
   const path=getOrbitStorageObjectPath(value);return path?{bucket:'chat-assets',path,access:'public'}:null;
  }catch{return null;}
 }
-async function getSignedOrbitMediaUrl(urlOrPath, expiresIn = 300) {
+async function getSignedOrbitMediaUrl(urlOrPath, expiresIn = 300, force = false) {
  const ref=orbitStorageRef(urlOrPath);if(!ref)return null;
  const owner=typeof currentUser!=='undefined'?currentUser?.id:null;if(!owner)return null;
  const key=owner+':'+ref.bucket+':'+ref.path,now=Date.now(),saved=orbitSignedMedia.get(key);
- if(saved&&saved.until>now)return saved.promise;
+ if(!force&&saved&&saved.until>now)return saved.promise;
  const promise=(async()=>{try{
   const client=await ensureSupabase();if(!client?.storage)return null;
   const {data,error}=await client.storage.from(ref.bucket).createSignedUrl(ref.path,Math.min(300,Math.max(30,Number(expiresIn)||300)));
   if(error||currentUser?.id!==owner)return null;return formatMediaUrl(data?.signedUrl||'')||null;
  }catch{return null;}})();
  if(orbitSignedMedia.size>200)orbitSignedMedia.clear();orbitSignedMedia.set(key,{until:now+240000,promise});
- const result=await promise;if(!result)orbitSignedMedia.delete(key);return result;
+ const result=await promise;if(!result&&orbitSignedMedia.get(key)?.promise===promise)orbitSignedMedia.delete(key);return result;
 }
 // Covers private images, avatars, video and audio, including old stored public URLs.
 function hydrateOrbitPrivateMedia(root){
@@ -311,16 +311,19 @@ async function resolveMediaUrlForAccess(urlOrPath) {
     return signed || formatted;
 }
 
+let orbitRetrySequence=0;
 async function retryMediaPreview(img) {
     if (!img || img.dataset.mediaFallbackBusy === 'true') return;
     img.dataset.mediaFallbackBusy = 'true';
+    const retryId=img.dataset.mediaRetryId=String(++orbitRetrySequence);
     const requestedSource = img.getAttribute('src') || img.src;
     const original = img.dataset.mediaOriginal || img.currentSrc || img.src;
     const mayRetrySignedUrl = img.dataset.mediaFallbackCount !== '1';
     img.dataset.mediaFallbackCount = '1';
     let signed=null;
-    try{signed=mayRetrySignedUrl&&original.startsWith('blob:')?await window.OrbitCrypto?.renewMediaUrl(original):mayRetrySignedUrl?await getSignedOrbitMediaUrl(original):null;}catch(error){console.warn('Photo recovery:',error.message);}
-    if ((img.getAttribute('src') || img.src) !== requestedSource) return;
+    try{signed=mayRetrySignedUrl&&original.startsWith('blob:')?await window.OrbitCrypto?.renewMediaUrl(original):mayRetrySignedUrl?await getSignedOrbitMediaUrl(original,300,true):null;}catch(error){console.warn('Photo recovery:',error.message);}
+    if(img.dataset.mediaRetryId!==retryId)return;
+    if ((img.getAttribute('src') || img.src) !== requestedSource){img.dataset.mediaFallbackBusy='false';return;}
     img.dataset.mediaFallbackBusy = 'false';
     if (signed && signed !== img.src) {
         img.dataset.mediaOriginal = original;
@@ -340,12 +343,13 @@ async function retryMediaPreview(img) {
         fallback.type = 'button';
         fallback.className = 'media-load-fallback';
         fallback.textContent = 'Photo unavailable · Tap to retry';
-        fallback.onclick = () => {
+        fallback.onclick = event => {
+            event.stopPropagation();
             img.dataset.mediaFallbackBusy = 'false';
             img.dataset.mediaFallbackCount = '0';
             img.style.display = '';
             img.parentElement?.querySelector('.media-load-fallback')?.remove();
-            void retryMediaPreview(img);
+            img.src=img.dataset.mediaOriginal||requestedSource;
         };
         parent.appendChild(fallback);
     }

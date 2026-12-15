@@ -1,21 +1,20 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.6",
-  "versionCode": 272,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.6/Orbit-Messenger-v1.24.6.apk",
-  "summary": "Mind map controls and smoother drawing",
+  "versionName": "1.24.7",
+  "versionCode": 273,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.7/Orbit-Messenger-v1.24.7.apk",
+  "summary": "Checklist and chat photo fixes",
   "changes": [
-    "Drag to pan freely and pinch around a topic",
-    "Add siblings above or below and move branches with their children",
-    "Adjust stroke smoothing for pen, marker and eraser"
+    "Keep task lists interactive with high-contrast checkmarks",
+    "Use loaded photos in full screen and refresh failed links"
   ],
-  "sha256": "866f0e55d6dd6eeee7a02312856f754f7fe4c918446b0e5a3a5719b033c3a1f4",
-  "bytes": 83113727,
+  "sha256": "f581931777745b0abce88578617001b96ccad7bfeda1f570ef35b9e00ae0e09a",
+  "bytes": 83114655,
   "delta": {
-    "baseCode": 271,
-    "baseSha256": "6cd32d075c342e6e2e9ee5f1a11f93037e81f909b3f65aeed281783b40a36ff6",
-    "sha256": "28948afa61c447e408e4c9077886bb3216d969133bd3eae4fb1a75df53910b8f",
-    "bytes": 308173,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.6/Orbit-v1.24.6-from-271.odp"
+    "baseCode": 272,
+    "baseSha256": "866f0e55d6dd6eeee7a02312856f754f7fe4c918446b0e5a3a5719b033c3a1f4",
+    "sha256": "bddd5569bb25bc68d307557da67032e4dc5976f6c487b5462d561763213a64be",
+    "bytes": 368717,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.7/Orbit-v1.24.7-from-272.odp"
   }
 }

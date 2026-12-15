@@ -5,10 +5,44 @@ let lightboxZoomLevel = 1.0;
 let currentLightboxIndex = 0;
 let _batchLightboxUrls = [];
 
+let orbitPreviewSources = new Map();
+let orbitViewerGeneration = 0;
+let orbitViewerSnapshot = '';
+function releaseViewerSnapshot(){
+    if(orbitViewerSnapshot)URL.revokeObjectURL(orbitViewerSnapshot);
+    orbitViewerSnapshot='';
+}
 function orbitSetLightboxSource(img,url) {
+    const generation=++orbitViewerGeneration;
+    releaseViewerSnapshot();
+    delete img.dataset.orbitAccessRetry;
+    delete img.dataset.mediaRetryId;
     delete img.dataset.mediaOriginal;delete img.dataset.mediaFallbackBusy;delete img.dataset.mediaFallbackCount;
     img.parentElement?.querySelector('.media-load-fallback')?.remove();
-    img.style.display='block';img.onerror=()=>retryMediaPreview(img);img.src=url;
+    img.style.display='block';
+    img.onload=()=>{
+        if(generation!==orbitViewerGeneration)return;
+        img.style.display='block';
+        img.parentElement?.querySelector('.media-load-fallback')?.remove();
+    };
+    img.onerror=async()=>{
+        const preview=orbitPreviewSources.get(url);
+        if(preview?.isConnected && preview.naturalWidth && preview.currentSrc===url && !orbitViewerSnapshot){
+            // A decoded chat image can outlive its blob URL. Keep it visible without another network request.
+            try{
+                const canvas=document.createElement('canvas');
+                const ratio=Math.min(1,2048/Math.max(preview.naturalWidth,preview.naturalHeight));
+                canvas.width=Math.max(1,Math.round(preview.naturalWidth*ratio));
+                canvas.height=Math.max(1,Math.round(preview.naturalHeight*ratio));
+                canvas.getContext('2d').drawImage(preview,0,0,canvas.width,canvas.height);
+                const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+                if(generation!==orbitViewerGeneration)return;
+                if(blob){orbitViewerSnapshot=URL.createObjectURL(blob);img.src=orbitViewerSnapshot;return;}
+            }catch(_){/* Cross-origin images require normal signed URL recovery. */}
+        }
+        if(generation===orbitViewerGeneration)void retryMediaPreview(img);
+    };
+    img.src=url;
 }
 window.orbitReplaceRecoveredPhoto=(oldUrl,newUrl)=>{
     _batchLightboxUrls=_batchLightboxUrls.map(url=>url===oldUrl?newUrl:url);
@@ -79,6 +113,7 @@ async function orbitDownloadAlbum(photos,button) {
 }
 
 function openMediaLightbox(url, title = 'Media') {
+    orbitPreviewSources.clear();
     currentLightboxUrl = url;
     currentLightboxIndex = 0;
     _batchLightboxUrls = [url];
@@ -106,9 +141,17 @@ function openMediaLightbox(url, title = 'Media') {
     }
 }
 
-function openBatchMediaLightbox(urlsArray, startIdx = 0) {
+function openBatchMediaLightbox(urlsArray, startIdx = 0, tile) {
     if (!Array.isArray(urlsArray) || urlsArray.length === 0) return;
     _batchLightboxUrls = urlsArray.map(item => formatMediaUrl(typeof item === 'string' ? item : item.url));
+    orbitPreviewSources.clear();
+    if(tile && Number.isInteger(startIdx) && startIdx>=0 && startIdx<urlsArray.length){
+        const preview=tile.querySelector('img[alt="Photo"]')||tile.querySelector('img');
+        if(preview?.naturalWidth && preview.currentSrc && !urlsArray[startIdx]?.view_once){
+            _batchLightboxUrls[startIdx]=preview.currentSrc;
+            orbitPreviewSources.set(preview.currentSrc,preview);
+        }
+    }
     urlsArray = _batchLightboxUrls;
     currentLightboxIndex = (startIdx >= 0 && startIdx < urlsArray.length) ? startIdx : 0;
     currentLightboxUrl = _batchLightboxUrls[currentLightboxIndex];
@@ -151,8 +194,8 @@ function openBatchMediaLightbox(urlsArray, startIdx = 0) {
     }
 }
 
-function openBatchLightbox(urlsArray, startIdx = 0) {
-    openBatchMediaLightbox(urlsArray, startIdx);
+function openBatchLightbox(urlsArray, startIdx = 0, tile) {
+    openBatchMediaLightbox(urlsArray, startIdx, tile);
 }
 window.openBatchLightbox = openBatchLightbox;
 window.openBatchMediaLightbox = openBatchMediaLightbox;
@@ -230,7 +273,14 @@ function closeMediaLightbox(e) {
     lightboxZoomLevel = 1.0;
     _batchLightboxUrls = [];
     const singleImg = document.getElementById('lightbox-img');
-    if (singleImg) singleImg.style.display = 'block';
+    ++orbitViewerGeneration;
+    orbitPreviewSources.clear();releaseViewerSnapshot();
+    if(singleImg){
+        delete singleImg.dataset.mediaRetryId;
+        singleImg.onload=singleImg.onerror=null;
+        singleImg.removeAttribute('src');
+        singleImg.style.display='block';
+    }
     const batchScroll = document.getElementById('lightbox-batch-scroll');
     if (batchScroll) { batchScroll.style.display = 'none'; batchScroll.innerHTML = ''; }
 }

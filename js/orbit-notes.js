@@ -1239,7 +1239,7 @@ const OrbitNotes = (() => {
         el('note-history').hidden = !row;
         el('note-export-single').hidden = !row;
         el('note-draft-status').textContent = '';
-        preview(editor.values.tags.includes('Mind map')||!window.OrbitNoteCode?.detect(editor.values.content)&&editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
+        preview(editor.values.tags.includes('Mind map')||editor.values.content.split('\n').some(line => store.taskPattern.test(line)));
         applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');
