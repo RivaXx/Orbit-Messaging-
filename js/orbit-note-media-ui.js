@@ -232,7 +232,7 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
             '<div class="ink-colors"><input type="color" aria-label="Custom ink" value="#242b46">'+
             ['242b46','ffffff','ffbb19','f75464','904bff','2969ee','00a982'].map(c=>'<button aria-label="Ink #'+c+'" data-color="#'+c+'" style="--ink:#'+c+'"></button>').join('')+'</div>'+
             '<div class="ink-settings"><label>Size <input type="range" min="1" max="60" value="5"></label><label>Opacity <input type="range" min="5" max="100" value="100"></label>'+
-            '<label>Paper <select><option>White</option><option>Dark</option><option>Dots</option><option>Grid</option><option>Transparent</option></select></label></div>'+
+            '<label>Smoothing <input data-smooth type="range" min="0" max="95" value="55"></label><label>Paper <select><option>White</option><option>Dark</option><option>Dots</option><option>Grid</option><option>Transparent</option></select></label></div>'+
             '<div class="ink-actions"><button data-undo>Undo</button><button data-redo>Redo</button><button data-clear-drawing>Clear</button><button class="notes-accent" data-add-drawing>Add drawing</button></div>');
         sheet.classList.add('ink-studio');
         const q=sel=>sheet.querySelector(sel),canvas=q('canvas'),ctx=canvas.getContext('2d');
@@ -248,6 +248,10 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
         select(tool);
         sheet.querySelectorAll('[data-ink]').forEach(b=>b.onclick=()=>select(b.dataset.ink));
         sheet.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color.value=b.dataset.color;if(tool==='Eraser')select('Pen');});
+        const paperLayer=document.createElement('canvas');
+        paperLayer.width=w;paperLayer.height=h;
+        const paperCtx=paperLayer.getContext('2d');
+        let lastPaper;
         function paint(c,s){
             if(s.clear){c.clearRect(0,0,w,h);return;}
             const p=s.points,[x,y]=p[0],[a,b]=p.at(-1),dx=a-x,dy=b-y;
@@ -255,6 +259,7 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
             c.strokeStyle=c.fillStyle=s.color;c.globalAlpha=s.alpha;
             if(s.tool==='Eraser')c.globalCompositeOperation='destination-out';
             c.beginPath();
+            if(s.path){c.stroke(s.path);c.restore();return;}
             if(s.tool==='Box')c.rect(x,y,dx,dy);
             else if(s.tool==='Oval')c.ellipse(x+dx/2,y+dy/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,Math.PI*2);
             else if(s.tool==='Text'){c.font='600 '+(32+s.width*2)+'px sans-serif';c.fillText(s.text,x,y,w-x);}
@@ -274,19 +279,24 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
             c.stroke();c.restore();
         }
         function show(){
-            frame=0;ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0);
+            if(frame)cancelAnimationFrame(frame);frame=0;ctx.clearRect(0,0,w,h);ctx.drawImage(layer,0,0);
             if(stroke)paint(ctx,stroke);
             const paper=q('select').value;
-            ctx.save();ctx.globalCompositeOperation='destination-over';
-            if(paper==='Dots'||paper==='Grid'){
-                ctx.fillStyle='#c2cce0';
-                for(let i=0;i<w;i+=48){
-                    if(paper==='Dots')for(let j=0;j<h;j+=48)ctx.fillRect(i,j,5,5);
-                    else{ctx.fillRect(i,0,2,h);ctx.fillRect(0,i,w,2);}
+            if(lastPaper!==paper){
+                lastPaper=paper;paperCtx.clearRect(0,0,w,h);
+                paperCtx.save();paperCtx.globalCompositeOperation='destination-over';
+                if(paper==='Dots'||paper==='Grid'){
+                    paperCtx.fillStyle='#c2cce0';
+                    for(let i=0;i<w;i+=48){
+                        if(paper==='Dots')for(let j=0;j<h;j+=48)paperCtx.fillRect(i,j,5,5);
+                        else{paperCtx.fillRect(i,0,2,h);paperCtx.fillRect(0,i,w,2);}
+                    }
                 }
+                if(paper!=='Transparent'){paperCtx.fillStyle=paper==='Dark'?'#152135':'#fff';paperCtx.fillRect(0,0,w,h);}
+                paperCtx.restore();
+
             }
-            if(paper!=='Transparent'){ctx.fillStyle=paper==='Dark'?'#152135':'#fff';ctx.fillRect(0,0,w,h);}
-            ctx.restore();
+            ctx.save();ctx.globalCompositeOperation='destination-over';ctx.drawImage(paperLayer,0,0);ctx.restore();
             q('[data-undo]').disabled=!past.length;q('[data-redo]').disabled=!future.length;
             save.disabled=busy||!past.length||!!past.at(-1).clear;
         }
@@ -301,17 +311,37 @@ function createOrbitNoteMediaUI({dialog,active,changed,client}) {
             if(pointer!==null||busy)return;
             const s={tool,points:[point(e)],color:color.value,width:+size.value*(tool==='Marker'?6:tool==='Eraser'?5:2),alpha:+opacity.value/100*(tool==='Marker'?.35:1)};
             if(tool==='Text'){s.text=prompt('Text to place');if(s.text)commit(s);return;}
+            if(['Pen','Marker','Eraser'].includes(tool)){
+                s.path=new Path2D();s.path.moveTo(...s.points[0]);
+                s.smoothing=+q('[data-smooth]').value/100;
+            }
             pointer=e.pointerId;canvas.setPointerCapture(pointer);stroke=s;show();
         };
         canvas.onpointermove=e=>{
             if(pointer!==e.pointerId)return;
-            stroke.points.push(point(e));if(!frame)frame=requestAnimationFrame(show);
+            const events=e.getCoalescedEvents?.();
+            for(const sample of events?.length?events:[e]){
+                const [x,y]=point(sample),p=stroke.points,[u,v]=p.at(-1);
+                if(!stroke.path){p[1]=[x,y];continue;}
+                const distance=Math.hypot(x-u,y-v);
+                if(distance<.45)continue;
+                const factor=1-stroke.smoothing/(1+distance/24);
+                const a=u+(x-u)*factor,b=v+(y-v)*factor;
+                stroke.path.quadraticCurveTo(u,v,(u+a)/2,(v+b)/2);
+                p[1]=[a,b];
+            }
+            if(!frame)frame=requestAnimationFrame(show);
         };
         canvas.onpointerup=e=>{
             if(pointer!==e.pointerId)return;
+            if(stroke.path){
+                const [x,y]=point(e);
+                if(stroke.points.length===1)stroke.path.lineTo(x+.1,y);
+                else stroke.path.quadraticCurveTo(...stroke.points.at(-1),x+.01,y);
+            }
             stroke.points.push(point(e));const done=stroke;stroke=null;pointer=null;commit(done);
         };
-        canvas.onpointercancel=()=>{pointer=null;stroke=null;show();};
+        canvas.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;stroke=null;show();}};
         show();
         save.onclick=()=>{
             busy=true;show();

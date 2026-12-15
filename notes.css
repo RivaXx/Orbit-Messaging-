@@ -436,3 +436,17 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 .orbit-note-map .orbit-map-node:focus-within{box-shadow:0 0 0 4px color-mix(in srgb,var(--branch) 18%,transparent)}
 .orbit-note-map .orbit-map-node textarea{width:clamp(115px,34vw,200px)}
 .ink-studio button:disabled{opacity:.45}
+
+.orbit-note-map .orbit-map-canvas{display:block;position:relative;overflow:clip;touch-action:none;cursor:grab}
+.orbit-note-map .orbit-map-canvas:active{cursor:grabbing}
+.orbit-note-map .map-stage{position:absolute;inset:0 auto auto 0;transform-origin:0 0;margin:0}
+.orbit-note-map .orbit-map-node{display:grid;grid-template-columns:repeat(4,44px);gap:0}
+.orbit-note-map .orbit-map-node textarea{grid-column:1/-1;width:100%;box-sizing:border-box;resize:none}
+.orbit-note-map .orbit-map-node button{min-width:40px;margin:2px}
+.orbit-note-map .map-delete button:disabled{opacity:.38}
+.orbit-note-map .orbit-map-status{margin:0}
+
+.ink-studio .ink-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+.ink-studio .ink-settings input{height:28px}
+.ink-studio .ink-settings select{height:32px;border-radius:10px}
+.ink-studio .ink-actions{position:sticky;bottom:0;padding:6px;background:var(--notes-panel);border-radius:14px}

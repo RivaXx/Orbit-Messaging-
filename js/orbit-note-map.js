@@ -58,34 +58,64 @@
         header.append(make('h2','Mind map'), button('Done', () => dialog.close()));
         const bar = make('div','','map-actions');
         const zoomLabel = button('100%',()=>zoom(1));
-        const undo = button('Undo',()=>{if(history.length){write(history.pop());render();}});
+        const undo = button('Undo',()=>{if(history.length){write(history.pop());render();fit();}});
         const history = [];
         let scale = 1;
         const stage = make('div','','map-stage');
         map.append(stage);
-        function zoom(value,x=map.clientWidth/2,y=map.clientHeight/2){
-            const next=Math.max(.1,Math.min(3,value));
-            const ratio=next/scale;
-            const left=(map.scrollLeft+x)*ratio-x, top=(map.scrollTop+y)*ratio-y;
-            scale=next;
-            stage.style.zoom=String(scale);
+        let tx=0,ty=0,drag=null;
+        function place(){
+            stage.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';
+            map.style.backgroundPosition=tx+'px '+ty+'px,center';
             zoomLabel.textContent=Math.round(scale*100)+'%';
-            map.scrollTo(left,top);
+        }
+        function zoom(value,x=map.clientWidth/2,y=map.clientHeight/2){
+            const next=Math.max(.05,Math.min(3,value));
+            tx=x-(x-tx)*next/scale;ty=y-(y-ty)*next/scale;
+            scale=next;place();
         }
         function fit(){
-            zoom(Math.min(1,map.clientWidth/stage.offsetWidth,map.clientHeight/stage.offsetHeight),0,0);
-            map.scrollTo(0,0);
+            scale=Math.max(.05,Math.min(1,map.clientWidth/stage.offsetWidth,map.clientHeight/stage.offsetHeight));
+            tx=(map.clientWidth-stage.offsetWidth*scale)/2;
+            ty=(map.clientHeight-stage.offsetHeight*scale)/2;place();
         }
+        function reveal(field){
+            if(!field)return;
+            const r=map.getBoundingClientRect(),f=field.closest('.orbit-map-node').getBoundingClientRect();
+            tx+=r.left+r.width/2-(f.left+f.right)/2;
+            ty+=r.top+r.height/2-(f.top+f.bottom)/2;place();
+        }
+        map.onpointerdown=e=>{
+            if(e.target.closest('textarea,button')||!e.isPrimary)return;
+            map.setPointerCapture(e.pointerId);
+            drag={id:e.pointerId,x:e.clientX-tx,y:e.clientY-ty};
+        };
+        map.onpointermove=e=>{
+            if(drag?.id!==e.pointerId)return;
+            tx=e.clientX-drag.x;ty=e.clientY-drag.y;place();
+        };
+        map.onpointerup=map.onpointercancel=()=>{drag=null;};
+        map.addEventListener('focusin',e=>{
+            if(e.target.dataset.mapIndex!==undefined)reveal(e.target);
+        });
         let pinch;
-        function distance(e){const [a,b]=e.touches;return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
-        map.ontouchstart=e=>{if(e.touches.length===2)pinch=scale/Math.max(1,distance(e));};
+        function pair(e){
+            const [a,b]=e.touches,r=map.getBoundingClientRect();
+            return {x:(a.clientX+b.clientX)/2-r.left,y:(a.clientY+b.clientY)/2-r.top,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+        }
+        map.ontouchstart=e=>{if(e.touches.length===2){drag=null;pinch=pair(e);}};
         map.addEventListener('touchmove',e=>{
             if(e.touches.length!==2||!pinch)return;
             e.preventDefault();
-            const [a,b]=e.touches,r=map.getBoundingClientRect();
-            zoom(distance(e)*pinch,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top);
+            const next=pair(e);
+            zoom(scale*next.d/pinch.d,pinch.x,pinch.y);
+            tx+=next.x-pinch.x;ty+=next.y-pinch.y;pinch=next;place();
         },{passive:false});
-        map.onwheel=e=>{if(e.ctrlKey){e.preventDefault();zoom(scale*Math.exp(-e.deltaY*.005));}};
+        map.onwheel=e=>{
+            e.preventDefault();const r=map.getBoundingClientRect();
+            if(e.ctrlKey)zoom(scale*Math.exp(-e.deltaY*.005),e.clientX-r.left,e.clientY-r.top);
+            else{tx-=e.deltaX;ty-=e.deltaY;place();}
+        };
         function control(label,action,name){
             const b=button(label,action);b.title=name;b.setAttribute('aria-label',name);return b;
         }
@@ -115,7 +145,7 @@
                     }
                 }
                 lines.splice(node.index,all?end-node.index:1);
-                change(lines.join('\n'));menu.close();render();
+                change(lines.join('\n'));menu.close();render();fit();
             };
             menu.append(make('h3','Remove “'+node.label.slice(0,50)+'”?'));
             if(descendants)menu.append(button('Only this topic · keep children',()=>drop(false)));
@@ -144,15 +174,40 @@
                 change(lines.join('\n'));
                 render();
                 const field = map.querySelector('[data-map-index="' + at + '"]');
-                field?.scrollIntoView({block:'nearest',inline:'nearest'});
-                field?.focus();
+                reveal(field);
+                field?.focus({preventScroll:true});
                 field?.select();
             } catch (error) {
                 status.textContent = error.message;
             }
         }
 
-        function branch(node) {
+        function arrange(node,index,siblings){
+            const {lines}=outline(read());
+            const end=n=>n.children.length?end(n.children.at(-1)):n.index+1;
+            const menu=make('dialog','','map-delete');
+            menu.append(make('h3','Arrange branch'));
+            function apply(at,insert){
+                if(insert)lines.splice(at,0,' '.repeat(node.indent)+'- New branch');
+                else{
+                    const group=lines.splice(node.index,end(node)-node.index);
+                    if(at>node.index)at-=group.length;
+                    lines.splice(at,0,...group);
+                }
+                try{change(lines.join('\n'));}catch(error){menu.close();status.textContent=error.message;return;}
+                menu.close();render();
+                const field=stage.querySelector('[data-map-index="'+at+'"]');
+                reveal(field);
+                if(insert){field.focus({preventScroll:true});field.select();}
+            }
+            const up=button('↑ Move up',()=>apply(siblings[index-1].index,false));
+            const down=button('↓ Move down',()=>apply(end(siblings[index+1]),false));
+            up.disabled=!index;down.disabled=index===siblings.length-1;
+            menu.append(button('＋ Add above',()=>apply(node.index,true)),button('＋ Add below',()=>apply(end(node),true)),
+                up,down,button('Cancel',()=>menu.close()));
+            dialog.append(menu);menu.onclose=()=>menu.remove();menu.showModal();
+        }
+        function branch(node,index,siblings) {
             const item = make('li');
             const row = make('div', '', 'orbit-map-node');
             const field = make('textarea');
@@ -170,7 +225,7 @@
             };
             const child = button('+', () => add(node));
             child.setAttribute('aria-label','Add child branch');
-            row.append(field, child,control('×',()=>remove(node),'Delete branch'));
+            row.append(field,control('↕',()=>arrange(node,index,siblings),'Arrange branch'), child,control('×',()=>remove(node),'Delete branch'));
             item.append(row);
             if (node.children.length) {
                 const children = make('ul');
@@ -190,7 +245,7 @@
 
         function render() {
             const {roots} = outline(read());
-            status.textContent = '';
+            status.textContent = 'Drag to pan · + adds a child · ↕ adds or moves siblings';
             const tree = make('div', '', 'orbit-map-tree');
             const root=make('textarea','','orbit-map-root');
             root.value=title;root.placeholder='Central topic';root.setAttribute('aria-label','Central topic');
@@ -205,6 +260,8 @@
         render();
         document.body.append(dialog);
         dialog.showModal();
+        fit();
+        status.textContent="Drag to pan · + adds a child · ↕ adds or moves siblings";
         if(!read())stage.querySelector("textarea").focus();
     };
 })();
