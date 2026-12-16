@@ -1,20 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.8",
-  "versionCode": 274,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.8/Orbit-Messenger-v1.24.8.apk",
-  "summary": "Checklist controls",
+  "versionName": "1.24.9",
+  "versionCode": 275,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.9/Orbit-Messenger-v1.24.9.apk",
+  "summary": "Faster return to Orbit",
   "changes": [
-    "Tap a flag to set priority, reorder or delete a task",
-    "Keep pending tasks above completed tasks"
+    "Resume your recent chat, saved note or tab after restarting",
+    "Restore encrypted drafts and cached history after unlock",
+    "Delay optional work until the inbox appears"
   ],
-  "sha256": "84824b7bd21742e200b06c15fdd20edb00307ff4389c37abf4cd40fb56da30dd",
-  "bytes": 83115855,
+  "sha256": "26b519989f69eca062183ab02de266407fa0539bd693a467321292feeebcd97d",
+  "bytes": 83118746,
   "delta": {
-    "baseCode": 273,
-    "baseSha256": "f581931777745b0abce88578617001b96ccad7bfeda1f570ef35b9e00ae0e09a",
-    "sha256": "7ceef61428a37abf2f9dcc8280ff1d095f56137df53bc17e547005b36378d6f2",
-    "bytes": 324430,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.8/Orbit-v1.24.8-from-273.odp"
+    "baseCode": 274,
+    "baseSha256": "84824b7bd21742e200b06c15fdd20edb00307ff4389c37abf4cd40fb56da30dd",
+    "sha256": "1ecc7db1c68c468c8fc2b87407207874afb6a5feb24b1b5dfd16c60a3c0b8b02",
+    "bytes": 3631155,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.9/Orbit-v1.24.9-from-274.odp"
   }
 }

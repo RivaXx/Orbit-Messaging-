@@ -57,6 +57,10 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         if(typeof enableOrbitBackgroundPush==='function'&&notificationPreference('orbit_device_notifications',true))enableOrbitBackgroundPush();
     },0);
 
+    window.OrbitResume?.start(launchOwner,introduction||repeatIntro);
+    // Parse the directory after the cached inbox has had a chance to paint.
+    requestAnimationFrame(()=>setTimeout(()=>{
+    if(currentUser?.id!==launchOwner)return;
     // Synchronously pre-warm global users from disk cache so clicking Global tab is instant
     const cachedGlobal = localStorage.getItem('orbit_global_cache_v26');
     if (cachedGlobal) {
@@ -67,6 +71,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         } catch(e) {}
     }
 
+    },0));
     // Synchronously render cached chats at 0ms so user immediately sees chat list upon login
     if (typeof loadMainChats === 'function') {
         loadMainChats(true);
@@ -97,6 +102,8 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
             if (currentUser?.id===owner && session?.user?.id === owner) currentUser = session.user;
         } catch (error) { console.warn('[Orbit] Session repair could not finish: ' + error.message); }})();
     }
+    requestAnimationFrame(()=>setTimeout(()=>{
+    if(currentUser?.id!==launchOwner)return;
     if (navigator.onLine) Promise.allSettled([
         fetchUserProfile().then(() => { if (currentUser?.id === launchOwner) return updatePresenceStatus(true); }),
         initPresenceRealtime(),
@@ -104,6 +111,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         loadFriendRequestsCount(),
 
     ]);
+    },0));
     setTimeout(() => {
         if (window.OrbitDevice || isOrbitSlowConnection() || currentRoom) return;
         if (typeof _bgFetchGlobalUsers === 'function') _bgFetchGlobalUsers();
@@ -568,6 +576,7 @@ function orbitEnsureTabVisible(button,smooth=true){
     if(pod.scrollTo)pod.scrollTo({left,behavior:smooth?'smooth':'auto'});else pod.scrollLeft=left;
 }
 function switchTab(tabKey) {
+    window.OrbitResume?.checkpoint();
     document.querySelectorAll('.liquid-tab-btn').forEach(b => b.classList.remove('active'));
     const selectedTabButton = document.querySelector(`.liquid-tab-btn[data-tab="${tabKey}"]`);
     selectedTabButton?.classList.add('active');

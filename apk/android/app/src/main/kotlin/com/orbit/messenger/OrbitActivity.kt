@@ -133,7 +133,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         handleCallIntent(intent)
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-notification-action'))",null)
         if (savedInstanceState == null) captureShare(intent)
-        runCatching { OrbitReleaseFeed.pending(this); OrbitReleaseFeed.schedule(this) }
+        updateWork.execute { runCatching { OrbitReleaseFeed.pending(this); OrbitReleaseFeed.schedule(this) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -293,7 +293,8 @@ class OrbitActivity : FlutterFragmentActivity() {
 
     private fun startPage(view: WebView) {
         pageStarted = true
-        view.loadUrl("$ORIGIN$APP_PAGE?android=${installedVersionCode()}")
+        val external = if (intent?.action == Intent.ACTION_MAIN && intent?.data == null) "" else "&external=1"
+        view.loadUrl("$ORIGIN$APP_PAGE?android=${installedVersionCode()}$external")
     }
 
     private fun openPendingNote() {

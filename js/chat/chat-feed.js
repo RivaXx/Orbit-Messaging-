@@ -113,11 +113,13 @@ function renderMessageFeed(msgs, shouldScrollBottom = true) {
     window.OrbitCountdown?.repaint();
 
     if (shouldScrollBottom) {
+        const paintedRoom=currentRoom;
         // Instantly anchor to bottom without jumping
         feed.scrollTop = feed.scrollHeight;
         requestAnimationFrame(() => {
             if (!isCurrentRender()) return;
             feed.scrollTop = feed.scrollHeight;
+            window.OrbitResume?.painted(paintedRoom);
             if (!hadMessages) {
                 feed.style.transition = 'opacity 0.15s ease';
                 feed.style.opacity = '1';

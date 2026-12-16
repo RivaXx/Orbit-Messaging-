@@ -1298,6 +1298,7 @@ const OrbitNotes = (() => {
         applyAppearance(el('modal-note').querySelector('.note-editor-paper'),editor.id,owner);
         renderEditorMedia(editor);
         el('modal-note').classList.add('active');
+        window.OrbitResume?.checkpoint();
         el('note-close').focus({preventScroll:true});
         window.orbitUpdateNotesViewport();
     }
@@ -1350,6 +1351,7 @@ const OrbitNotes = (() => {
         return current.queue;
     }
     async function close() {
+        window.OrbitResume?.checkpoint();
         const current = editor;
         if (current && !(await persist(current))) return false;
         if (editor !== current) return true;
@@ -1504,7 +1506,7 @@ const OrbitNotes = (() => {
         const record=await store.save(owner,previous?.id||store.id(),patch,previous);
         await changed(owner);return record.row;
     }
-    return {saveRecord,load,open,chooseTool,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
+    return {resumeId:()=>editor&&!editor.lock&&!editor.base?.lockbox?editor.id:null,saveRecord,load,open,chooseTool,create,close,save:() => editor ? persist(editor) : true,openLink,syncCalendar,action,task,stop,clearNativeReminders,saveChatMessage,state};
 })();
 window.orbitOpenNoteLink = id => OrbitNotes.openLink(id);
 

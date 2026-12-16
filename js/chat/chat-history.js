@@ -29,8 +29,11 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
     chatHistoryController?.abort();
     const viewEpoch = ++_chatViewEpoch;
     const previousRoom = currentRoom;
+    const composerBeforeOpen=document.getElementById('msg-input');
+    if(previousRoom!==roomId&&composerBeforeOpen&&!options.sharedMedia)composerBeforeOpen.value='';
 
     currentRoom = roomId;
+    window.OrbitResume?.checkpoint();
     isSelfChat = isSelf;
     isUserInteractingWithFeed = false;
     clearTimeout(userInteractionTimer);
@@ -263,7 +266,8 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
         const inputEl = document.getElementById('msg-input');
         if (inputEl && !options.sharedMedia) {
             const savedDraft = window.OrbitCrypto?await OrbitCrypto.readDraft(roomId):localStorage.getItem(`orbit_draft_${roomId}`) || '';
-            inputEl.value = savedDraft;
+            if(viewEpoch!==_chatViewEpoch||currentRoom!==roomId)return;
+            if(!inputEl.value)inputEl.value = savedDraft;
             handleInputResize(inputEl);
         }
 
@@ -311,6 +315,7 @@ function navBackFromChat() {
 
 
     currentRoom = null;
+    window.OrbitResume?.checkpoint();
     activeChatPeerId = null;
     _isSendingMessage = false;
     isGroupChat = false;
@@ -548,6 +553,23 @@ async function loadOlderHistory(roomId) {
 }
 
 window.notifyFeedUserInteraction = notifyFeedUserInteraction;
+window.orbitResumeCachedFeed = async room=>{
+    const epoch=_chatViewEpoch,peer=activeChatPeerId,owner=currentUser?.id;
+    const aliases=resolveRoomAliases(room,peer);
+    try{
+        for(const alias of aliases){
+            const rows=JSON.parse(localStorage.getItem('orbit_cache_msgs_'+alias)||'[]');
+            if(!Array.isArray(rows)||!rows.length)continue;
+            const decoded=await OrbitCrypto.decodeCached(rows.filter(row=>aliases.includes(row?.room)));
+            if(!OrbitCrypto.isUnlocked()||epoch!==_chatViewEpoch||currentRoom!==room||owner!==currentUser?.id||messageCache.get(room)?.length)return;
+            const combined=deduplicateAndSort(filterRoomHistory(decoded,aliases,peer));
+            if(!combined.length)continue;
+            aliases.forEach(key=>messageCache.set(key,combined));
+            renderMessageFeed(combined,true);
+            return;
+        }
+    }catch{/* Normal authenticated refresh continues independently. */}
+};
 window.openChatRoom = openChatRoom;
 window.navBackFromChat = navBackFromChat;
 window.markRoomAsRead = markRoomAsRead;

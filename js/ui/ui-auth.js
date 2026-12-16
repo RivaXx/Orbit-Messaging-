@@ -231,6 +231,7 @@ function orbitRememberSessionActivity(force=false){
 }
 let orbitWeeklySignInPending=false;
 async function orbitRequireWeeklySignIn(id){
+    window.OrbitResume?.reset();
     if(orbitWeeklySignInPending)return;
     orbitWeeklySignInPending=true;
     const project=new URL(SB_URL).hostname.split('.')[0];
@@ -639,6 +640,7 @@ async function signOut() {
         if (typeof unreadRoomsSet !== 'undefined') unreadRoomsSet.clear();
         if (globalRealtimeChannel) { try { await sb.removeChannel(globalRealtimeChannel); } catch (_) {} globalRealtimeChannel = null; }
         currentUser = null;
+        window.OrbitResume?.reset();
         try{localStorage.setItem('orbit_explicit_signout','true');}catch(_){}
         try{const project=new URL(SB_URL).hostname.split('.')[0];localStorage.removeItem(`sb-${project}-auth-token`);}catch(_){}
         try{if(signedOutId){localStorage.removeItem(`orbit_session_activity_${signedOutId}`);localStorage.removeItem(`orbit_session_verified_${signedOutId}`);}}catch(_){}
