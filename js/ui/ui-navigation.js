@@ -46,6 +46,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     document.documentElement.classList.remove('orbit-restoring');
     // Give the cached chat list its first frame before optional suites start.
     const launchOwner=currentUser.id;
+    window.OrbitSleepGuide?.start(launchOwner);
     setTimeout(()=>{if(currentUser?.id===launchOwner)window.OrbitActivity?.start(launchOwner);},0);
     setTimeout(()=>{
         if(currentUser?.id!==launchOwner)return;
