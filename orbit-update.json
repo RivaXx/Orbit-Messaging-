@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.10",
-  "versionCode": 276,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.10/Orbit-Messenger-v1.24.10.apk",
-  "summary": "Calculator and alarm editor",
+  "versionName": "1.24.11",
+  "versionCode": 277,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.11/Orbit-Messenger-v1.24.11.apk",
+  "summary": "New chat wallpapers and Settings",
   "changes": [
-    "Scroll in compact mode and resize calculator numbers",
-    "Switch full screen from the calculator toolbar",
-    "Edit alarms with repeat shortcuts and next alarm estimates"
+    "Preview Lunar, Fern and Café patterns at your preferred size",
+    "Find controls in grouped settings and choose Fast or Frosted",
+    "New Orbit wordmark on the home screen"
   ],
-  "sha256": "6b119bf333c82962908879804651e5d40bcd0362c3433da4b20dcf8805bc17e7",
-  "bytes": 83121174,
+  "sha256": "c37888acafd34925b173ca4f663007f2aa616888789de62c4cf8c7761e9fe6ba",
+  "bytes": 83125811,
   "delta": {
-    "baseCode": 275,
-    "baseSha256": "26b519989f69eca062183ab02de266407fa0539bd693a467321292feeebcd97d",
-    "sha256": "7925d1eeb01f6801224137660eb5341c5b6abce1538dc19a04cfc961fdcb0182",
-    "bytes": 326295,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.10/Orbit-v1.24.10-from-275.odp"
+    "baseCode": 276,
+    "baseSha256": "6b119bf333c82962908879804651e5d40bcd0362c3433da4b20dcf8805bc17e7",
+    "sha256": "54669207bdbdf2d882972d9a5388a88aa3a46f95a5b5a1a0bc41b3f56e962801",
+    "bytes": 314482,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.11/Orbit-v1.24.11-from-276.odp"
   }
 }

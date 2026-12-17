@@ -313,9 +313,16 @@
                     <span class="orbit-brand-satellite" aria-hidden="true"></span><span class="orbit-brand-satellite satellite-two" aria-hidden="true"></span>
                 </div>
                 <div class="dash-title-wrap">
-                    <div class="dash-title orbit-title-shimmer">Orbit</div>
+                    <div class="dash-title orbit-title-shimmer" role="img" aria-label="Orbit"><svg class="orbit-script" aria-hidden="true" viewBox="0 0 186 78">
+<g fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="1">
+<path d="M33 6C-8 6 -8 68 33 68S74 6 33 6ZM31 8C56 6 59 64 35 66S7 10 31 8Z"/>
+<path d="M66 30Q74 29 80 24V35C89 16 105 26 97 34Q92 37 90 31C88 27 80 35 80 42V59Q80 65 88 65V66H64V65Q71 65 71 59V36Q71 30 65 31Z"/>
+<path d="M96 10Q104 9 111 3V34C121 17 145 24 145 45C145 67 123 73 111 62L102 67V17Q102 10 96 11ZM111 43V55C112 69 135 73 135 45C135 21 113 24 111 43Z"/>
+<path d="M146 31Q155 29 160 24V59Q160 65 166 65V66H146V65Q151 65 151 59V36Q151 31 146 32ZM150 14a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/>
+<path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
+</g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.23.0</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.11</div>
                 </div>
             </div>
 
@@ -334,7 +341,7 @@
                             <i class="fa-solid fa-user" style="color:var(--accent); width:18px;"></i> Profile
                         </div>
                         <div class="dropdown-item" onclick="openShareAppModal()">
-                            <i class="fa-solid fa-share-nodes" style="color:var(--accent); width:18px;"></i> Invite to Orbit
+                            <i class="fa-solid fa-share-nodes" style="color:var(--accent); width:18px;"></i> Invite
                         </div>
                         <div class="dropdown-item" onclick="openNotifHistoryModal()">
                             <i class="fa-regular fa-bell" style="color:var(--accent); width:18px;"></i> Notifications
@@ -1341,33 +1348,25 @@
     <div id="modal-settings" class="glass-modal-overlay">
         <div class="glass-modal-box settings-modal-box" style="max-height:90vh; overflow-y:auto;">
             <div class="settings-header-row">
-                <div class="settings-header-copy"><span class="settings-eyebrow">ORBIT · PERSONAL SPACE</span><h2>Settings</h2><p id="settings-account-email">Tune your Orbit experience.</p></div>
+                <div class="settings-header-copy"><span class="settings-eyebrow">ORBIT</span><h2>Settings</h2><p id="settings-account-email">Tune your Orbit experience.</p></div>
                 <button class="settings-close-btn btn-reset" onclick="closeSettingsModal()" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <nav class="settings-section-nav" aria-label="Settings sections">
-                <button class="active" type="button" aria-current="location" onclick="scrollSettingsTo('settings-quick', this)">Overview</button>
-                <button type="button" onclick="scrollSettingsTo('settings-appearance', this)">Appearance</button>
-                <button type="button" onclick="scrollSettingsTo('settings-navigation', this)">Navigation</button>
-                <button type="button" onclick="scrollSettingsTo('settings-privacy', this)">Privacy</button>
-                <button type="button" onclick="scrollSettingsTo('settings-notifications', this)">Alerts</button>
-                <button type="button" onclick="scrollSettingsTo('settings-tabs', this)">Tabs</button>
-            </nav>
 
             <!-- Quick Action Hub -->
             <section class="settings-section-block" id="settings-quick">
-            <div class="settings-section-title"><span>Quick controls</span><small>Shortcuts</small></div>
+            <div class="settings-section-title"><span>Shortcuts</span><small></small></div>
             <div class="settings-quick-grid">
                 <button class="btn-reset touch-fix settings-quick-btn" onclick="toggleTheme()">
                     <i class="fa-solid fa-moon" style="color:var(--accent);"></i> Dark / Light
                 </button>
                 <button class="btn-reset touch-fix settings-quick-btn" onclick="closeSettingsModal(); openNotifHistoryModal();">
-                    <i class="fa-regular fa-bell" style="color:var(--accent);"></i> Notifications
+                    <i class="fa-regular fa-bell" style="color:var(--accent);"></i> Activity
                 </button>
                 <button class="btn-reset touch-fix settings-quick-btn" onclick="closeSettingsModal(); openShareAppModal();">
-                    <i class="fa-solid fa-share-nodes" style="color:var(--accent);"></i> Invite to Orbit
+                    <i class="fa-solid fa-share-nodes" style="color:var(--accent);"></i> Invite
                 </button>
-                <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Change app PIN</button><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('removeAppPin')">Turn off app PIN lock</button>
-                <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="checkOrbitAndroidUpdate()">Check for app updates</button>
+
+                <button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="checkOrbitAndroidUpdate()"><i class="fa-solid fa-cloud-arrow-down"></i> Updates</button>
                 <button id="btn-supabase-sql" class="btn-reset touch-fix settings-quick-btn hide" onclick="openSupabaseSqlModal()" style="color:var(--online); background:rgba(0,230,118,0.12); border-color:rgba(0,230,118,0.3);">
                     <i class="fa-solid fa-database"></i> Supabase SQL
                 </button>
@@ -1376,216 +1375,30 @@
                 </button>
             </div>
             </section>
-
-            <section class="settings-section-block" id="settings-appearance">
-            <div class="settings-section-title"><span>Home screen</span><small>Appearance</small></div>
-            <div class="settings-card-group">
-                <div style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">Choose a photo for your Orbit home screen. It is saved on this device.</div>
-                <input type="file" id="dashboard-wallpaper-input" accept="image/*" hidden onchange="handleDashboardWallpaperUpload(event)">
-                <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn-reset touch-fix settings-quick-btn" style="flex:1;" onclick="document.getElementById('dashboard-wallpaper-input').click()"><i class="fa-solid fa-image" style="color:var(--accent);"></i> Choose photo</button>
-                    <button type="button" class="btn-reset touch-fix settings-quick-btn" style="flex:1;" onclick="clearDashboardWallpaper()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
-                </div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-media">
-            <!-- Image & Media Send Quality (Low Internet 0ms Speed Optimizer) -->
-            <div class="settings-section-title"><span>MEDIA SEND QUALITY</span></div>
-            <div class="settings-card-group">
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="media-quality" value="standard" checked onchange="setMediaQualityPref('standard')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>⚡ Standard Compressed (0ms Instant Send)</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Optimized WebP/JPEG for low/2G/3G/4G bandwidth (Recommended)</div>
-                        </div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="media-quality" value="original" onchange="setMediaQualityPref('original')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>💎 Full Original HD (Uncompressed)</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Sends exact uncompressed bytes & resolution</div>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-navigation">
-            <!-- Navigation Pod Dock Position -->
-            <div class="settings-section-title"><span>NAVIGATION POD POSITION</span></div>
-            <div class="settings-card-group">
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="pod-dock-pos" value="top" id="dock-pos-top" checked onchange="togglePodDockPosition('top')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>📌 Top Dock (Header Pod)</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Top navigation bar. Hold an individual button to reorder it.</div>
-                        </div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="pod-dock-pos" value="bottom" id="dock-pos-bottom" onchange="togglePodDockPosition('bottom')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>🛸 Bottom Floating Pod</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Bottom navigation bar. Hold an individual button to reorder it.</div>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-privacy">
-            <!-- Group Invitation Privacy -->
-            <div class="settings-section-title"><span>GROUP INVITATION PRIVACY</span></div>
-            <div class="settings-card-group">
-                <div style="font-size:11px; color:var(--text-secondary); margin-bottom:10px;">Control who can add you directly to groups:</div>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="group-privacy" value="everyone" onchange="setGroupPrivacyPref('everyone')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>Everyone</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Any user can add you directly to their groups</div>
-                        </div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="group-privacy" value="contacts" checked onchange="setGroupPrivacyPref('contacts')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>My Friends / Contacts (Recommended)</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Only your accepted friends can add you directly</div>
-                        </div>
-                    </label>
-                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
-                        <input type="radio" name="group-privacy" value="nobody" onchange="setGroupPrivacyPref('nobody')" style="accent-color:var(--accent);">
-                        <div>
-                            <div>Nobody</div>
-                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">You must be sent an invite link to join any group</div>
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-chat-backups">
-                <div class="settings-section-title"><span>YOUR CHAT DATA</span></div>
-                <p class="settings-subtext">Download an encrypted backup, including media, or open a backup privately on this device.</p>
-                <button type="button" class="glass-btn-primary" onclick="OrbitChatData.openBackup()">Chat backup &amp; restore</button>
-                <p class="settings-subtext">To send Gallery photos now: go to Chats → Send photos, select your pictures, choose a chat, then review and send. This works even when Android’s Share menu omits Orbit. For sharing directly from Gallery, Orbit must be installed through Chrome and its Android share registration must be current.</p>
-                <button type="button" class="glass-btn-primary" onclick="OrbitChatData.openGalleryHelp()">Gallery sharing help</button>
-            </section>
-            <section class="settings-section-block" id="settings-admin-tools">
-            <div id="orbit-analytics-panel" class="hide admin-storage-panel">
-                <h3>Usage analytics</h3>
-                <p class="settings-subtext">Aggregate account and messaging activity for the last 30 calendar days (UTC). Registered accounts is an all-time total.</p>
-                <button type="button" class="glass-btn-primary" onclick="orbitLoadUsageAnalytics(this)">Load usage analytics</button>
-                <div id="orbit-analytics-output" class="orbit-analytics-output" aria-live="polite"></div>
-            </div>
-            <!-- Admin Database Cleaner (Non-Admin Media > 10 Days) -->
-            <div id="admin-storage-section" class="hide admin-storage-panel">
-                <div class="admin-storage-title">
-                    <span class="admin-storage-icon"><i class="fa-solid fa-database"></i></span>
-                    <span><small>ORBIT ADMIN</small><strong>Storage operations</strong></span>
-                </div>
-                <div class="admin-storage-card">
-                    <p class="admin-storage-description">
-                        Clears all text messages and message attachments from every account, including the admin. <strong>Profile pictures and accounts are preserved.</strong> All Notes, attachments, shared notes, debts, expenses and history stay untouched. Review live usage before cleanup; actual file deletion is verified. Scheduled cleanup removes chat content older than 10 days.
-                    </p>
-                    <div class="admin-storage-toggle-row">
-                        <span><strong>Scheduled cleanup</strong><small>All messages and attachments · older than 10 days</small></span>
-                        <input type="checkbox" id="chk-auto-storage-clean" onchange="toggleAutoStorageClean(this.checked)" aria-label="Enable scheduled cleanup" style="accent-color:var(--accent); width:18px; height:18px; cursor:pointer;">
-                    </div>
-                    <button type="button" id="orbit-admin-clean-button" class="btn-reset touch-fix admin-storage-action" onclick="adminCleanOldNonAdminMedia()">
-                        <i class="fa-solid fa-broom"></i> Review chat storage cleanup
-                    </button>
-                    <p id="orbit-cleanup-status" class="settings-subtext" role="status" aria-live="polite"></p>
-                </div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-glass">
-            <!-- Liquid Blur Customization -->
-            <div class="settings-section-title"><span>LIQUID GLASS · ENTIRE APP</span></div>
-            <div class="ios-toggle-row">
-                <label for="glass-enabled">Enable water glass across the UI</label>
-                <label class="ios-switch"><input type="checkbox" id="glass-enabled" checked onchange="setOrbitGlassControl('enabled', this.checked ? 1 : 0)"><span class="ios-slider"></span></label>
-            </div>
-            <p class="settings-subtext">Applies to chats, cards, menus, settings, profile, and tools. All controls update live and are saved on this device.</p>
-            <div class="orbit-liquid-preview" aria-label="Live preview of water bending behind glass">
-                <div class="orbit-liquid-preview-pattern" aria-hidden="true"></div>
-                <div class="orbit-liquid-preview-lens"><i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Liquid glass<small>Background bends. Text stays clear.</small></span></div>
-            </div>
-            <div style="display:flex; gap:6px; margin-bottom:14px;">
-                <button class="news-filter-chip active touch-fix" onclick="setLiquidBlur('ultra', this)">VisionOS Ultra</button>
-                <button class="news-filter-chip touch-fix" onclick="setLiquidBlur('balanced', this)">Balanced</button>
-                <button class="news-filter-chip touch-fix" onclick="setLiquidBlur('perf', this)">Fast Mode</button>
-            </div>
-
-            <!-- Fine-Tune Liquid Sliders -->
-            <div class="settings-card-group" style="display:flex; flex-direction:column; gap:12px;">
-                <div>
-                    <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">
-                        <label for="slider-refraction">Water bend</label>
-                        <span id="val-refraction" style="color:var(--accent);">55%</span>
-                    </div>
-                    <input type="range" id="slider-refraction" min="0" max="100" value="55" class="glass-slider" oninput="handleRefractionSlider(this.value)" style="width:100%; accent-color:var(--accent);">
-                    <div class="settings-subtext">Move or scroll behind the glass to see the ripples. Lower blur reveals more detail.</div>
-                </div>
-                <div>
-                    <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">
-                        <label for="slider-blur">Glass Blur Strength</label>
-                        <span id="val-blur" style="color:var(--accent);">24px</span>
-                    </div>
-                    <input type="range" id="slider-blur" min="0" max="45" value="24" class="glass-slider" oninput="handleBlurSlider(this.value)" style="width:100%; accent-color:var(--accent);">
-                </div>
-                <div>
-                    <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">
-                        <label for="slider-opacity">Glass Tint</label>
-                        <span id="val-opacity" style="color:var(--accent);">75%</span>
-                    </div>
-                    <input type="range" id="slider-opacity" min="0" max="100" value="75" class="glass-slider" oninput="handleOpacitySlider(this.value)" style="width:100%; accent-color:var(--accent);">
-                </div>
-                <div>
-                    <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">
-                        <label for="slider-glow">Ambient Glow Radiance</label>
-                        <span id="val-glow" style="color:var(--accent);">60%</span>
-                    </div>
-                    <input type="range" id="slider-glow" min="0" max="100" value="60" class="glass-slider" oninput="handleGlowSlider(this.value)" style="width:100%; accent-color:var(--accent);">
-                </div>
-            </div>
-
-            <div class="settings-card-group orbit-glass-controls"><div><label for="glass-quality">Rendering quality</label><select id="glass-quality" class="glass-input" onchange="setOrbitGlassQuality(this.value)"><option value="balanced">Balanced · smooth scrolling</option><option value="full">Full effects · more GPU use</option><option value="fast">Fast glass · fewer GPU layers</option></select><p class="settings-subtext">Shared glass panels keep scrolling light. Full effects adds interactive refraction in this preview. Smaller devices automatically use lighter rendering while preserving your saved controls.</p></div><p id="glass-render-status" role="status"></p><div><label for="glass-speed">Ripple speed · 0 freezes motion</label><output id="glass-speed-value" for="glass-speed">50%</output><input class="glass-slider" type="range" id="glass-speed" min="0" max="100" value="50" oninput="setOrbitGlassControl('speed', this.value)"></div><div><label for="glass-saturation">Color saturation</label><output id="glass-saturation-value" for="glass-saturation">155%</output><input class="glass-slider" type="range" id="glass-saturation" min="0" max="200" value="155" oninput="setOrbitGlassControl('saturation', this.value)"></div><div><label for="glass-highlight">Glass edge highlights</label><output id="glass-highlight-value" for="glass-highlight">55%</output><input class="glass-slider" type="range" id="glass-highlight" min="0" max="100" value="55" oninput="setOrbitGlassControl('highlight', this.value)"></div><button type="button" class="news-filter-chip touch-fix" onclick="resetOrbitGlassControls()">Reset glass controls</button></div>
-            <label class="orbit-chat-motion-setting"><input id="orbit-chat-motion" type="checkbox"> Reduce motion in GIFs and stickers</label>
-            <!-- Accent Palette -->
-            <div class="settings-section-title"><span>ACCENT PALETTE</span></div>
-            <div style="display:flex; gap:10px; margin-bottom:18px;">
-                <div style="width:28px; height:28px; border-radius:50%; background:#4A88C7; cursor:pointer; box-shadow:0 0 8px #4A88C7;" onclick="setLiquidAccent('#4A88C7')" title="Cerulean Pop"></div>
-                <div style="width:28px; height:28px; border-radius:50%; background:#FFD700; cursor:pointer; box-shadow:0 0 8px #FFD700;" onclick="setLiquidAccent('#FFD700')" title="Electric Gold"></div>
-                <div style="width:28px; height:28px; border-radius:50%; background:#FF2D55; cursor:pointer; box-shadow:0 0 8px #FF2D55;" onclick="setLiquidAccent('#FF2D55')" title="Vivid Magenta"></div>
-                <div style="width:28px; height:28px; border-radius:50%; background:#007AFF; cursor:pointer;" onclick="setLiquidAccent('#007AFF')" title="Apple Blue"></div>
-                <div style="width:28px; height:28px; border-radius:50%; background:#00E676; cursor:pointer;" onclick="setLiquidAccent('#00E676')" title="Emerald"></div>
-                <div style="width:28px; height:28px; border-radius:50%; background:#AF52DE; cursor:pointer;" onclick="setLiquidAccent('#AF52DE')" title="Violet"></div>
-            </div>
-
-            </section>
-            <section class="settings-section-block" id="settings-chat-wallpaper">
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-image" aria-hidden="true"></i><span>Chat wallpaper<small>Patterns, photos and dimming</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-chat-wallpaper">
             <!-- Chat Wallpaper Selection -->
             <div id="wallpaper-settings-block" style="font-size:11.5px; font-weight:800; color:var(--text-secondary); letter-spacing:0.6px; margin-bottom:8px; scroll-margin-top:12px;">CHAT WALLPAPER & THEMES</div>
-            <div id="wallpaper-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px;">
-                <div id="wp-doodle" class="touch-fix wallpaper-card" data-preset="doodle" style="height:56px; border-radius:10px; background:#D8D5CE url('assets/wallpapers/doodle-user.png') center / cover no-repeat; border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('doodle')">Doodle (Default)</div>
-                <div id="wp-pour-pause" class="touch-fix wallpaper-card" data-preset="pour_pause" style="height:56px; border-radius:10px; background:#F5F1EB url('assets/wallpapers/pour_a_pause.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('pour_pause')">Pour a Pause</div>
-                <div id="wp-celestial" class="touch-fix wallpaper-card" data-preset="celestial" style="height:56px; border-radius:10px; background:#0A1128 url('assets/wallpapers/celestial_odyssey.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('celestial')">Celestial Odyssey</div>
-                <div id="wp-botanical" class="touch-fix wallpaper-card" data-preset="botanical" style="height:56px; border-radius:10px; background:#F8F4EE url('assets/wallpapers/botanical_bloom.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('botanical')">Botanical Bloom</div>
-                <div id="wp-midnight" class="touch-fix wallpaper-card" data-preset="midnight" style="height:56px; border-radius:10px; background:linear-gradient(135deg,#1E1B4B,#0F172A); border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('midnight')">Midnight</div>
-                <div id="wp-oled" class="touch-fix wallpaper-card" data-preset="oled" style="height:56px; border-radius:10px; background:#000000; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('oled')">OLED Dark</div>
+            <div id="wallpaper-grid">
+                <button class="wallpaper-card" data-preset="lunar" style="background-image:url(assets/wallpapers/lunar.svg)" onclick="previewChatWallpaper('lunar')">Lunar</button>
+                <button class="wallpaper-card" data-preset="grove" style="background-image:url(assets/wallpapers/grove.svg)" onclick="previewChatWallpaper('grove')">Fern</button>
+                <button class="wallpaper-card" data-preset="sorbet" style="background-image:url(assets/wallpapers/sorbet.svg)" onclick="previewChatWallpaper('sorbet')">Café</button>
+                <button id="wp-doodle" class="touch-fix wallpaper-card" data-preset="doodle" style="height:56px; border-radius:10px; background:#D8D5CE url('assets/wallpapers/doodle-user.png') center / cover no-repeat; border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('doodle')">Doodle</button>
+                <button id="wp-pour-pause" class="touch-fix wallpaper-card" data-preset="pour_pause" style="height:56px; border-radius:10px; background:#F5F1EB url('assets/wallpapers/pour_a_pause.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('pour_pause')">Pour a Pause</button>
+                <button id="wp-celestial" class="touch-fix wallpaper-card" data-preset="celestial" style="height:56px; border-radius:10px; background:#0A1128 url('assets/wallpapers/celestial_odyssey.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('celestial')">Celestial</button>
+                <button id="wp-botanical" class="touch-fix wallpaper-card" data-preset="botanical" style="height:56px; border-radius:10px; background:#F8F4EE url('assets/wallpapers/botanical_bloom.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('botanical')">Botanical</button>
+                <button id="wp-midnight" class="touch-fix wallpaper-card" data-preset="midnight" style="height:56px; border-radius:10px; background:linear-gradient(135deg,#1E1B4B,#0F172A); border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('midnight')">Midnight</button>
+                <button id="wp-oled" class="touch-fix wallpaper-card" data-preset="oled" style="height:56px; border-radius:10px; background:#000000; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('oled')">OLED Dark</button>
             </div>
 
             <!-- Custom Photo Wallpaper Upload -->
             <input type="file" id="inp-custom-wallpaper" accept="image/*" style="display:none;" onchange="handleCustomWallpaperUpload(event)">
             <button class="btn-reset touch-fix" onclick="document.getElementById('inp-custom-wallpaper').click()" style="width:100%; padding:10px; background:rgba(255,255,255,0.06); border:1px dashed var(--accent); border-radius:10px; color:var(--accent); font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px;">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Upload Custom Photo Wallpaper
+                <i class="fa-solid fa-cloud-arrow-up"></i> Choose a photo
             </button>
             <button class="btn-reset touch-fix" onclick="clearChatWallpaper()" style="width:100%; padding:9px; border:1px solid var(--glass-border); border-radius:10px; color:var(--text-secondary); font-size:12px; font-weight:700; margin:-6px 0 14px;">
-                <i class="fa-solid fa-rotate-left"></i> Reset to Default Wallpaper
+                <i class="fa-solid fa-rotate-left"></i> Restore default
             </button>
             <button class="btn-reset touch-fix" onclick="removeChatWallpaper()" style="width:100%; padding:9px; border:1px solid var(--glass-border); border-radius:10px; color:var(--text-secondary); font-size:12px; font-weight:700; margin:-6px 0 14px;">
                 <i class="fa-solid fa-ban"></i> Remove Wallpaper
@@ -1601,7 +1414,45 @@
             </div>
 
             </section>
-            <section class="settings-section-block" id="settings-notifications">
+            </details>
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-palette" aria-hidden="true"></i><span>Appearance<small>Home screen, surfaces and accent</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-appearance">
+            <div class="settings-section-title"><span>Home screen</span><small>Appearance</small></div>
+            <div class="settings-card-group">
+                <div style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">Choose a photo for your Orbit home screen. It is saved on this device.</div>
+                <input type="file" id="dashboard-wallpaper-input" accept="image/*" hidden onchange="handleDashboardWallpaperUpload(event)">
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-reset touch-fix settings-quick-btn" style="flex:1;" onclick="document.getElementById('dashboard-wallpaper-input').click()"><i class="fa-solid fa-image" style="color:var(--accent);"></i> Choose photo</button>
+                    <button type="button" class="btn-reset touch-fix settings-quick-btn" style="flex:1;" onclick="clearDashboardWallpaper()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                </div>
+            </div>
+
+            </section>
+<section class="settings-section-block" id="settings-glass">
+            <div class="settings-section-title">Surface style</div>
+            <div class="surface-options">
+                <button class="news-filter-chip" onclick="setLiquidBlur('perf', this)">Fast</button>
+                <button class="news-filter-chip" onclick="setLiquidBlur('balanced', this)">Frosted</button>
+            </div>
+            <p class="settings-subtext">Fast removes blur. Frosted adds a soft tint and adapts to your device.</p>
+            <label class="orbit-chat-motion-setting"><input id="orbit-chat-motion" type="checkbox"> Reduce motion in GIFs and stickers</label>
+            <!-- Accent Palette -->
+            <div class="settings-section-title"><span>ACCENT PALETTE</span></div>
+            <div style="display:flex; gap:10px; margin-bottom:18px;">
+                <div style="width:28px; height:28px; border-radius:50%; background:#4A88C7; cursor:pointer; box-shadow:0 0 8px #4A88C7;" onclick="setLiquidAccent('#4A88C7')" title="Cerulean Pop"></div>
+                <div style="width:28px; height:28px; border-radius:50%; background:#FFD700; cursor:pointer; box-shadow:0 0 8px #FFD700;" onclick="setLiquidAccent('#FFD700')" title="Electric Gold"></div>
+                <div style="width:28px; height:28px; border-radius:50%; background:#FF2D55; cursor:pointer; box-shadow:0 0 8px #FF2D55;" onclick="setLiquidAccent('#FF2D55')" title="Vivid Magenta"></div>
+                <div style="width:28px; height:28px; border-radius:50%; background:#007AFF; cursor:pointer;" onclick="setLiquidAccent('#007AFF')" title="Apple Blue"></div>
+                <div style="width:28px; height:28px; border-radius:50%; background:#00E676; cursor:pointer;" onclick="setLiquidAccent('#00E676')" title="Emerald"></div>
+                <div style="width:28px; height:28px; border-radius:50%; background:#AF52DE; cursor:pointer;" onclick="setLiquidAccent('#AF52DE')" title="Violet"></div>
+            </div>
+
+            </section>
+            </details>
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-bell" aria-hidden="true"></i><span>Notifications<small>Messages, calls and sounds</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-notifications">
             <!-- Device notification controls -->
             <div style="background:rgba(0,0,0,0.25); border:1px solid var(--glass-border); border-radius:14px; padding:12px; margin-bottom:18px;">
                 <div style="font-size:11.5px; font-weight:800; color:var(--text-secondary); letter-spacing:0.6px; margin-bottom:6px;">DEVICE NOTIFICATIONS</div>
@@ -1632,7 +1483,101 @@
             </div>
 
             </section>
-            <section class="settings-section-block" id="settings-tabs">
+            </details>
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Privacy & data<small>Group invites and encrypted backups</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-privacy">
+            <div class="pin-row"><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Change app PIN</button><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('removeAppPin')">Turn off app PIN lock</button></div>
+            <!-- Group Invitation Privacy -->
+            <div class="settings-section-title"><span>GROUP INVITATION PRIVACY</span></div>
+            <div class="settings-card-group">
+                <div style="font-size:11px; color:var(--text-secondary); margin-bottom:10px;">Control who can add you directly to groups:</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="group-privacy" value="everyone" onchange="setGroupPrivacyPref('everyone')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>Everyone</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Any user can add you directly to their groups</div>
+                        </div>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="group-privacy" value="contacts" checked onchange="setGroupPrivacyPref('contacts')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>My Friends / Contacts (Recommended)</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Only your accepted friends can add you directly</div>
+                        </div>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="group-privacy" value="nobody" onchange="setGroupPrivacyPref('nobody')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>Nobody</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">You must be sent an invite link to join any group</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            </section>
+<section class="settings-section-block" id="settings-chat-backups">
+                <div class="settings-section-title"><span>YOUR CHAT DATA</span></div>
+                <p class="settings-subtext">Download an encrypted backup, including media, or open a backup privately on this device.</p>
+                <button type="button" class="glass-btn-primary" onclick="OrbitChatData.openBackup()">Chat backup &amp; restore</button>
+                <p class="settings-subtext">To send Gallery photos now: go to Chats → Send photos, select your pictures, choose a chat, then review and send. This works even when Android’s Share menu omits Orbit. For sharing directly from Gallery, Orbit must be installed through Chrome and its Android share registration must be current.</p>
+                <button type="button" class="glass-btn-primary" onclick="OrbitChatData.openGalleryHelp()">Gallery sharing help</button>
+            </section>
+            </details>
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-photo-film" aria-hidden="true"></i><span>Media quality<small>Photo and video uploads</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-media">
+            <!-- Image & Media Send Quality (Low Internet 0ms Speed Optimizer) -->
+            <div class="settings-section-title"><span>MEDIA SEND QUALITY</span></div>
+            <div class="settings-card-group">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="media-quality" value="standard" checked onchange="setMediaQualityPref('standard')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>Standard</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Smaller files for faster uploads</div>
+                        </div>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="media-quality" value="original" onchange="setMediaQualityPref('original')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>Original quality</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Sends exact uncompressed bytes & resolution</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            </section>
+            </details>
+            <details class="pref-group" name="preferences" >
+                <summary><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i><span>Navigation<small>Tab order, visibility and position</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-navigation">
+            <!-- Navigation Pod Dock Position -->
+            <div class="settings-section-title"><span>NAVIGATION POD POSITION</span></div>
+            <div class="settings-card-group">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="pod-dock-pos" value="top" id="dock-pos-top" checked onchange="togglePodDockPosition('top')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>📌 Top Dock (Header Pod)</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Top navigation bar. Hold an individual button to reorder it.</div>
+                        </div>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:10px; font-size:12.5px; cursor:pointer; font-weight:600; color:var(--text-primary);">
+                        <input type="radio" name="pod-dock-pos" value="bottom" id="dock-pos-bottom" onchange="togglePodDockPosition('bottom')" style="accent-color:var(--accent);">
+                        <div>
+                            <div>🛸 Bottom Floating Pod</div>
+                            <div class="settings-subtext" style="font-size:10.5px; color:var(--text-secondary);">Bottom navigation bar. Hold an individual button to reorder it.</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            </section>
+<section class="settings-section-block" id="settings-tabs">
             <!-- Configurable Navigation Tabs -->
             <div class="settings-section-title"><span>Customize navigation tabs</span></div>
             <div style="background:rgba(0,0,0,0.25); border-radius:16px; padding:12px 14px; margin-bottom:18px;">
@@ -1728,12 +1673,45 @@
                 </div>
             </div>
 
-            <button class="glass-btn-primary" onclick="closeSettingsModal()">Apply Changes</button>
+            <button class="glass-btn-primary" onclick="closeSettingsModal()">Done</button>
             </section>
+            </details>
+            <details class="pref-group" name="preferences" id="pref-admin" hidden>
+                <summary><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i><span>Administration<small>Storage and usage</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+                <section class="settings-section-block" id="settings-admin-tools">
+            <div id="orbit-analytics-panel" class="hide admin-storage-panel">
+                <h3>Usage analytics</h3>
+                <p class="settings-subtext">Aggregate account and messaging activity for the last 30 calendar days (UTC). Registered accounts is an all-time total.</p>
+                <button type="button" class="glass-btn-primary" onclick="orbitLoadUsageAnalytics(this)">Load usage analytics</button>
+                <div id="orbit-analytics-output" class="orbit-analytics-output" aria-live="polite"></div>
+            </div>
+            <!-- Admin Database Cleaner (Non-Admin Media > 10 Days) -->
+            <div id="admin-storage-section" class="hide admin-storage-panel">
+                <div class="admin-storage-title">
+                    <span class="admin-storage-icon"><i class="fa-solid fa-database"></i></span>
+                    <span><small>ORBIT ADMIN</small><strong>Storage operations</strong></span>
+                </div>
+                <div class="admin-storage-card">
+                    <p class="admin-storage-description">
+                        Clears all text messages and message attachments from every account, including the admin. <strong>Profile pictures and accounts are preserved.</strong> All Notes, attachments, shared notes, debts, expenses and history stay untouched. Review live usage before cleanup; actual file deletion is verified. Scheduled cleanup removes chat content older than 10 days.
+                    </p>
+                    <div class="admin-storage-toggle-row">
+                        <span><strong>Scheduled cleanup</strong><small>All messages and attachments · older than 10 days</small></span>
+                        <input type="checkbox" id="chk-auto-storage-clean" onchange="toggleAutoStorageClean(this.checked)" aria-label="Enable scheduled cleanup" style="accent-color:var(--accent); width:18px; height:18px; cursor:pointer;">
+                    </div>
+                    <button type="button" id="orbit-admin-clean-button" class="btn-reset touch-fix admin-storage-action" onclick="adminCleanOldNonAdminMedia()">
+                        <i class="fa-solid fa-broom"></i> Review chat storage cleanup
+                    </button>
+                    <p id="orbit-cleanup-status" class="settings-subtext" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+
+            </section>
+            </details>
         </div>
     </div>
 
-    <div id="modal-wallpaper-editor" class="glass-modal-overlay wallpaper-editor-overlay">
+<div id="modal-wallpaper-editor" class="glass-modal-overlay wallpaper-editor-overlay">
         <div class="wallpaper-editor-card">
             <div class="wallpaper-editor-head">
                 <div><strong>Adjust wallpaper</strong><span>Preview it before applying to your chats</span></div>
@@ -1741,9 +1719,9 @@
             </div>
             <div id="wallpaper-preview-stage" class="wallpaper-preview-stage">
                 <div class="wallpaper-preview-date">TODAY</div>
-                <div class="wallpaper-preview-bubble received">Hey, this is your chat wallpaper preview.</div>
-                <div class="wallpaper-preview-bubble sent">Move and dim it until it feels right <small>12:42 PM ✓✓</small></div>
-                <div class="wallpaper-preview-bubble received">Your real messages stay untouched.</div>
+                <div class="wallpaper-preview-bubble received">Coffee at five?</div>
+                <div class="wallpaper-preview-bubble sent">See you there! <small>12:42 PM ✓✓</small></div>
+                <div class="wallpaper-preview-bubble received">I’ll grab a table.</div>
             </div>
             <div class="wallpaper-editor-controls">
                 <label><span>Zoom <b id="wallpaper-zoom-value">100%</b></span><input id="wallpaper-zoom" type="range" min="100" max="180" value="100" oninput="updateWallpaperPreview()"></label>
@@ -2705,7 +2683,7 @@
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
     <script defer src="js/ui/ui-navigation.js?v=275"></script>
-    <script defer src="js/ui/ui-modals.js?v=cleanup-262"></script>
+    <script defer src="js/ui/ui-modals.js?v=277"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2823,6 +2801,7 @@
 <link rel="stylesheet" href="chat-refinement.css?v=chat-265">
 <script defer src="js/chat-refinement.js?v=chat-265"></script>
 <link rel="stylesheet" href="countdowns.css?v=268">
+<link rel="stylesheet" href="preferences.css?v=277">
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

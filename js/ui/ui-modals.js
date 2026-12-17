@@ -453,6 +453,17 @@ function openSettingsModal() {
     if (sqlButton) sqlButton.classList.toggle('hide', typeof isPrimaryAdmin !== 'function' || !isPrimaryAdmin());
     const email = document.getElementById('settings-account-email');
     if (email) email.textContent = currentUser?.email || 'Customize your Orbit experience';
+    const box = document.querySelector('#modal-settings .settings-modal-box');
+    box.querySelectorAll('.pref-group').forEach(group => {
+        group.open = false;
+        group.ontoggle = () => {
+            if (!group.open) return;
+            for (const other of box.querySelectorAll('.pref-group[open]')) if (other !== group) other.open = false;
+            box.scrollTop += group.getBoundingClientRect().top - box.querySelector('.settings-header-row').getBoundingClientRect().bottom - 8;
+        };
+    });
+    document.getElementById('pref-admin').hidden = !isPrimaryAdmin();
+    box.scrollTop = 0;
     syncOrbitSettingsControls();
     window.refreshOrbitLiquidGlass?.();
     document.getElementById('admin-storage-section')?.classList.toggle('hide', !isPrimaryAdmin());
@@ -515,6 +526,8 @@ async function orbitLoadUsageAnalytics(button) {
 
 function scrollSettingsTo(sectionId, button) {
     const target = document.getElementById(sectionId);
+    const group = target?.closest('.pref-group');
+    if(group) group.open = true;
     document.querySelectorAll('.settings-section-nav button').forEach(item => {
         item.classList.toggle('active', item === button);
         if (item === button) item.setAttribute('aria-current', 'location');
@@ -682,19 +695,20 @@ function syncOrbitSettingsControls() {
 // ══════════════════════════════════════════════════════════════════════════
 function setChatWallpaper(preset, quiet = false) {
     preset = (preset || '').replace(/-/g, '_');
-    const allowed = ['doodle', 'pour_pause', 'celestial', 'botanical', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
+    const allowed = ['lunar', 'grove', 'sorbet', 'doodle', 'pour_pause', 'celestial', 'botanical', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
     if (!allowed.includes(preset)) preset = 'doodle';
     try { localStorage.removeItem('orbit_custom_wallpaper'); } catch(e) {}
     document.documentElement.style.setProperty('--chat-wallpaper-position', 'center');
     
     // 1. Remove previous theme classes
-    ['theme-doodle', 'theme-pour_pause', 'theme-celestial', 'theme-botanical', 'theme-midnight', 'theme-oled', 'theme-parade', 'theme-emerald', 'theme-cyberpunk'].forEach(cls => {
+    ['theme-lunar', 'theme-grove', 'theme-sorbet', 'theme-doodle', 'theme-pour_pause', 'theme-celestial', 'theme-botanical', 'theme-midnight', 'theme-oled', 'theme-parade', 'theme-emerald', 'theme-cyberpunk'].forEach(cls => {
         document.body.classList.remove(cls);
     });
     document.body.classList.add(`theme-${preset}`);
 
     // 2. Highlight active wallpaper card
     document.querySelectorAll('.wallpaper-card').forEach(card => {
+        card.setAttribute('aria-pressed', String(card.getAttribute('data-preset') === preset));
         if (card.getAttribute('data-preset') === preset) {
             card.style.border = '2px solid var(--accent)';
             card.style.boxShadow = '0 0 14px rgba(255,215,0,0.35)';
@@ -705,7 +719,11 @@ function setChatWallpaper(preset, quiet = false) {
     });
 
     // 3. Set specific CSS variables per preset
-    if (preset === 'doodle') {
+    if (isOrbitPattern(preset)) {
+        document.documentElement.style.setProperty('--chat-wallpaper', getWallpaperPresetBackground(preset));
+        document.documentElement.style.setProperty('--chat-wallpaper-size', '256px 256px');
+        document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'repeat');
+    } else if (preset === 'doodle') {
         const doodleFile = 'assets/wallpapers/doodle-user.png';
         document.documentElement.style.setProperty('--chat-wallpaper', `url("${doodleFile}")`);
         document.documentElement.style.setProperty('--chat-wallpaper-size', '236px 405px');
@@ -741,7 +759,17 @@ function setChatWallpaper(preset, quiet = false) {
 window.setChatWallpaper = setChatWallpaper;
 
 let wallpaperDraft = null;
+function isOrbitPattern(key) { return ['lunar','grove','sorbet'].includes(key); }
+function wallpaperSize(draft) {
+    if (!draft.image && (isOrbitPattern(draft.preset) || draft.preset === 'doodle')) {
+        const scale = draft.zoom / 100;
+        const [w,h] = draft.preset === 'doodle' ? [236,405] : [256,256];
+        return Math.round(w*scale)+'px '+Math.round(h*scale)+'px';
+    }
+    return draft.zoom+'% '+draft.zoom+'%';
+}
 function getWallpaperPresetBackground(preset) {
+    if(isOrbitPattern(preset)) return 'url("assets/wallpapers/'+preset+'.svg")';
     preset = (preset || '').replace(/-/g, '_');
     const backgrounds = {
         doodle: 'url("assets/wallpapers/doodle-user.png")',
@@ -756,13 +784,13 @@ function getWallpaperPresetBackground(preset) {
 
 function previewChatWallpaper(preset = 'doodle') {
     preset = (preset || '').replace(/-/g, '_');
-    const savedSize = localStorage.getItem('orbit_wallpaper_zoom') || '100% 100%';
+    const savedSize = localStorage.getItem('orbit_chat_wallpaper') === preset ? localStorage.getItem('orbit_wallpaper_zoom') || '100%' : '100%';
     const savedPosition = localStorage.getItem('orbit_wallpaper_position') || '50% 50%';
     const savedPos = savedPosition.match(/[\d.]+/g) || ['50', '50'];
     wallpaperDraft = {
         preset,
         image: null,
-        zoom: Number(savedSize.match(/[\d.]+/)?.[0] || 100),
+        zoom: savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/(preset === 'doodle' ? 236 : 256)) : parseFloat(savedSize) || 100,
         x: Number(savedPos[0] || 50),
         y: Number(savedPos[1] || 50),
         dim: Number(localStorage.getItem('orbit_wallpaper_dim') || 20)
@@ -792,9 +820,9 @@ function updateWallpaperPreview() {
     if (stage) {
         const dim = (wallpaperDraft.dim / 100).toFixed(2);
         stage.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim})),${imageBg}`;
-        stage.style.backgroundSize = `100% 100%, ${wallpaperDraft.zoom}% ${wallpaperDraft.zoom}%`;
+        stage.style.backgroundSize = `100% 100%, ${wallpaperSize(wallpaperDraft)}`;
         stage.style.backgroundPosition = `center, ${wallpaperDraft.x}% ${wallpaperDraft.y}%`;
-        stage.style.backgroundRepeat = 'no-repeat, no-repeat';
+        stage.style.backgroundRepeat = !wallpaperDraft.image && (isOrbitPattern(wallpaperDraft.preset) || wallpaperDraft.preset === 'doodle') ? 'no-repeat, repeat' : 'no-repeat, no-repeat';
     }
     const labels = [
         ['wallpaper-zoom-value', `${wallpaperDraft.zoom}%`],
@@ -826,11 +854,11 @@ function applyWallpaperDraft() {
         }
         document.documentElement.style.setProperty('--chat-wallpaper', `url("${draft.image}")`);
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
-        document.querySelectorAll('.wallpaper-card').forEach(card => { card.style.border = '1px solid var(--glass-border)'; card.style.boxShadow = 'none'; });
+        document.querySelectorAll('.wallpaper-card').forEach(card => { card.setAttribute('aria-pressed','false'); card.style.border = '1px solid var(--glass-border)'; card.style.boxShadow = 'none'; });
     } else {
         setChatWallpaper(draft.preset, true);
     }
-    const size = `${draft.zoom}% ${draft.zoom}%`;
+    const size = wallpaperSize(draft);
     const position = `${draft.x}% ${draft.y}%`;
     document.documentElement.style.setProperty('--chat-wallpaper-size', size);
     document.documentElement.style.setProperty('--chat-wallpaper-position', position);
@@ -850,8 +878,7 @@ function clearChatWallpaper() {
         localStorage.removeItem('orbit_wallpaper_position');
         localStorage.setItem('orbit_wallpaper_dim', '20');
     } catch(e) {}
-    setChatWallpaper('doodle');
-    document.documentElement.style.setProperty('--chat-wallpaper-size', '236px 405px');
+    setChatWallpaper('lunar');
     document.documentElement.style.setProperty('--chat-wallpaper-position', 'center');
     handleWallpaperDimSlider(20);
 }
@@ -869,7 +896,7 @@ window.removeChatWallpaper = removeChatWallpaper;
 function openChatWallpaperSettings() {
     document.getElementById('chat-options-dropdown')?.classList.add('hide');
     openSettingsModal();
-    setTimeout(() => document.getElementById('wallpaper-settings-block')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    document.getElementById('settings-chat-wallpaper').closest('.pref-group').open = true;
 }
 window.openChatWallpaperSettings = openChatWallpaperSettings;
 
@@ -910,6 +937,8 @@ async function handleCustomWallpaperUpload(e) {
 }
 
 function handleWallpaperDimSlider(val) {
+    const dimSlider = document.querySelector('#settings-chat-wallpaper input[type=range]');
+    if (dimSlider) dimSlider.value = val;
     const el = document.getElementById('val-wallpaper-dim');
     if (el) el.innerText = `${val}%`;
     const opacity = (val / 100).toFixed(2);
@@ -1091,7 +1120,7 @@ function initTheme() {
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
         document.documentElement.style.setProperty('--chat-wallpaper-size', localStorage.getItem('orbit_wallpaper_zoom') || 'cover');
     } else {
-        const wp = localStorage.getItem('orbit_chat_wallpaper') || 'doodle';
+        const wp = localStorage.getItem('orbit_chat_wallpaper') || 'lunar';
         setChatWallpaper(wp, true);
         const savedSize = localStorage.getItem('orbit_wallpaper_zoom');
         if (savedSize) document.documentElement.style.setProperty('--chat-wallpaper-size', savedSize);
@@ -1111,7 +1140,7 @@ function initTheme() {
     handleGlowSlider(sliders[2] ?? 60);
     if (savedPreset) localStorage.setItem('orbit_pref_glass_preset', savedPreset);
     document.querySelectorAll('#settings-glass .news-filter-chip').forEach(button => {
-        button.classList.toggle('active', !!savedPreset && button.getAttribute('onclick').includes(`'${savedPreset}'`));
+        button.classList.toggle('active', button.getAttribute('onclick').includes((savedPreset === 'perf' || (!savedPreset && window.OrbitDevice)) ? 'perf' : 'balanced'));
     });
 
 }
