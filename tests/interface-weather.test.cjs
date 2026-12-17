@@ -5,6 +5,7 @@ function setup(){const nodes=new Map(),storage=new Map(),events={},timers=[];
   classList:{add(...v){v.forEach(x=>classes.add(x));},remove(...v){v.forEach(x=>classes.delete(x));},toggle(x,on){if(on===undefined)on=!classes.has(x);on?classes.add(x):classes.delete(x);},contains:x=>classes.has(x)},
   setAttribute(k,v){this.attributes[k]=v;},append(x){this.children.push(x);x.parentElement=this;},querySelector(selector){return this.parts?.[selector]||null;},querySelectorAll:()=>[],addEventListener(){},remove(){},before(){this.moved=true;},after(){}};}
  const node=id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id);};
+ node("calc-settings").close=function(){this.open=false;};
  const cards=[];const c=vm.createContext({console,Date,URL,URLSearchParams,AbortController,File,Blob,crypto,
   document:{hidden:false,documentElement:el(),body:el(),getElementById:node,createElement:el,querySelectorAll:selector=>selector.includes('main-chats-list')?cards:[],querySelector:()=>null,addEventListener:(name,fn)=>events[name]=fn},window:{addEventListener(){},location:{search:''},OrbitChatSelect:{getMutedRooms:()=>['muted']}},navigator:{onLine:true},
   localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){},setInterval:()=>0,clearInterval(){},

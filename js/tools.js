@@ -263,7 +263,33 @@ function openAddAlarmModal(id = null) {
     document.querySelectorAll('[data-orbit-alarm-day]').forEach(input => {
         input.checked = !!alarm && (!Array.isArray(alarm.days) || alarm.days.includes(Number(input.dataset.orbitAlarmDay)));
     });
-    document.getElementById('modal-add-alarm')?.classList.add('active');
+    const modal=document.getElementById('modal-add-alarm');
+    const controls=modal.querySelector('.orbit-clock-controls');
+    if(controls)document.getElementById('alarm-sound-slot').append(controls);
+    const days=[...modal.querySelectorAll('[data-orbit-alarm-day]')];
+    const presets=[...modal.querySelectorAll('[data-days]')];
+    const refresh=()=>{
+        const selected=days.filter(d=>d.checked).map(d=>d.dataset.orbitAlarmDay).join('');
+        presets.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.days===selected)));
+        const [hour,minute]=document.getElementById('alarm-time-inp').value.split(':').map(Number);
+        const output=document.getElementById('alarm-next');
+        output.textContent='Select a time';
+        if(!Number.isFinite(minute))return;
+        const now=new Date();
+        for(let n=0;n<=7;n++){
+            const next=new Date(now);next.setDate(next.getDate()+n);next.setHours(hour,minute,0,0);
+            if(next<=now||(selected&&!selected.includes(String(next.getDay()))))continue;
+            const delta=Math.ceil((next-now)/60000);
+            output.textContent=(alarm?.enabled===false?'Off · ':'')+(n===0?'Today':n===1?'Tomorrow':next.toLocaleDateString(undefined,{weekday:'long'}))+' · '+Math.floor(delta/60)+'h '+delta%60+'m away';
+            break;
+        }
+    };
+    presets.forEach(b=>b.onclick=()=>{days.forEach(d=>d.checked=b.dataset.days.includes(d.dataset.orbitAlarmDay));refresh();});
+    modal.oninput=refresh;
+    modal.classList.add('active');
+    modal.querySelector('.alarm-scroll').scrollTop=0;
+    modal.querySelector('header button').focus({preventScroll:true});
+    refresh();
 }
 
 function closeAddAlarmModal() {
@@ -1595,7 +1621,7 @@ function switchCalcSubmode(submode) {
     if (!['calc','converter','date'].includes(submode)) return;
     currentCalcSubmode=submode;
     const menu = document.getElementById('calc-settings');
-    if (menu) menu.open = false;
+    if (menu?.open) menu.close();
     const title = document.getElementById('calc-app-title');
     if (title) title.textContent = {calc:'Calculator',converter:'Unit converter',date:'Date calculator'}[submode];
     if (typeof scheduleCalcLayout === 'function') scheduleCalcLayout();

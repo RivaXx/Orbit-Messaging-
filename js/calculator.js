@@ -117,8 +117,8 @@ function adjustCalcFontSize(dir) {
     calcFontScale = Math.max(-2, Math.min(2, calcFontScale + dir));
     try { localStorage.setItem('orbit_calc_fontscale', calcFontScale); } catch(e) {}
     applyCalcFontSettings();
-    const labels = { '-2': 'Extra Small (XS)', '-1': 'Small (S)', '0': 'Default (M)', '1': 'Large (L)', '2': 'Extra Large (XL)' };
-    if (typeof showToast === 'function') showToast(`Text Size: ${labels[calcFontScale] || 'Normal'}`);
+
+
 }
 
 function toggleCalcFontBold() {
@@ -151,6 +151,9 @@ function applyCalcFontSettings() {
     if (label) label.textContent = sizes[calcFontScale + 2];
     const smaller = document.getElementById('calc-font-smaller');
     const larger = document.getElementById('calc-font-larger');
+    const minus=document.getElementById('calc-zoom-out'),plus=document.getElementById('calc-zoom-in');
+    if(minus)minus.disabled=calcFontScale===-2;
+    if(plus)plus.disabled=calcFontScale===2;
     if (smaller) smaller.disabled = calcFontScale === -2;
     if (larger) larger.disabled = calcFontScale === 2;
     if (boldBtn) {
@@ -162,10 +165,11 @@ function applyCalcFontSettings() {
 }
 
 function toggleCalcFitScreen() {
+    document.getElementById('calc-settings')?.close();
     calcIsFitScreen = !calcIsFitScreen;
     try { localStorage.setItem('orbit_calc_fitscreen', calcIsFitScreen); } catch(e) {}
     applyCalcFitSettings();
-    if (typeof showToast === 'function') showToast(calcIsFitScreen ? 'Fit View Enabled (Full Screen)' : 'Normal View Enabled');
+
 }
 
 function applyCalcFitSettings() {
@@ -173,7 +177,15 @@ function applyCalcFitSettings() {
     const wrapper = document.getElementById('calc-theme-wrapper');
     const btn = document.getElementById('calc-fit-btn');
     const label = document.getElementById('calc-fit-btn-label');
-    if (tab) tab.classList.toggle('calc-fit-mode', calcIsFitScreen);
+    if (tab) {
+        tab.classList.toggle('calc-fit-mode', calcIsFitScreen);
+        tab.scrollTop=0;
+    }
+    const expand=document.getElementById('calc-expand');
+    if(expand){
+        expand.setAttribute('aria-label',calcIsFitScreen?'Exit full screen':'Full screen');
+        expand.innerHTML='<i class="fa-solid fa-'+(calcIsFitScreen?'compress':'expand')+'"></i>';
+    }
     scheduleCalcLayout();
     if (!wrapper) return;
     if (calcIsFitScreen) {
@@ -184,7 +196,7 @@ function applyCalcFitSettings() {
             btn.style.borderColor = 'rgba(255,215,0,0.4)';
             btn.style.color = 'var(--accent)';
         }
-        if (label) label.innerText = 'Full screen';
+        if (label) label.innerText = 'Exit full screen';
     } else {
         wrapper.classList.remove('calc-fit-screen');
         if (btn) {
@@ -398,7 +410,7 @@ document.addEventListener('keydown', (e) => {
     if((key==='Enter'||key===' ')&&document.activeElement?.tagName==='BUTTON')return;
     const settings = document.getElementById('calc-settings');
     if (settings?.open) {
-        if (key === 'Escape') { settings.open = false; settings.querySelector('summary')?.focus(); e.preventDefault(); }
+        if (key === 'Escape') { settings.close(); e.preventDefault(); }
         return;
     }
     if (/^[0-9]$/.test(key)) {
@@ -596,3 +608,17 @@ function clearCalcWallpaper() {
     try { localStorage.removeItem('orbit_calc_wallpaper'); } catch (_) {}
     applyCalcWallpaper('');
 }
+
+document.addEventListener('DOMContentLoaded',()=>{
+    const tab=document.getElementById('tab-calculator');
+    if(!tab)return;
+    let distance=0;
+    const span=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    tab.addEventListener('touchstart',e=>{distance=e.touches.length===2?span(e.touches):0;},{passive:true});
+    tab.addEventListener('touchmove',e=>{
+        if(!distance||e.touches.length!==2||document.getElementById('calc-settings').open)return;
+        if(e.cancelable)e.preventDefault();
+        const next=span(e.touches);
+        if(Math.abs(next-distance)>32){adjustCalcFontSize(next>distance?1:-1);distance=next;}
+    },{passive:false});
+});

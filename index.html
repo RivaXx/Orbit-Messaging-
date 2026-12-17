@@ -49,7 +49,7 @@
     <link rel="stylesheet" href="intro.css?v=orbit-1.6.0">
     <script defer src="js/orbit-introduction.js?v=orbit-1.6.0"></script>
     <link rel="stylesheet" href="style.css?v=orbit-1.6.0">
-    <link rel="stylesheet" href="tools.css?v=orbit-1.6.0">
+    <link rel="stylesheet" href="tools.css?v=276">
 <link rel="stylesheet" href="chat-upgrades.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="photo-weather.css?v=orbit-1.7.2">
     <link rel="stylesheet" href="messaging-experience.css?v=previews-257">
@@ -612,11 +612,14 @@
             <div class="calc-app-bar">
                 <button type="button" class="calc-back" onclick="switchTab('main-chats')" aria-label="Back to chats"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
                 <strong id="calc-app-title">Calculator</strong>
+                <button id="calc-zoom-out" aria-label="Zoom out" onclick="adjustCalcFontSize(-1)">A−</button>
+                <button id="calc-zoom-in" aria-label="Zoom in" onclick="adjustCalcFontSize(1)">A+</button>
+                <button id="calc-expand" onclick="toggleCalcFitScreen()" aria-label="Full screen">⛶</button>
+                <button aria-label="Calculator settings" onclick="document.getElementById('calc-settings').showModal()"><i class="fa-solid fa-sliders"></i></button>
             </div>
-                    <details id="calc-settings" class="calc-settings">
-                        <summary aria-label="Calculator settings"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Settings</summary>
-                        <div class="calc-settings-panel">
-                            <h3>Calculator settings</h3>
+            <dialog id="calc-settings" class="calc-settings" aria-label="Calculator settings">
+                <div class="calc-settings-panel">
+                    <h3>Calculator settings<button aria-label="Close settings" onclick="this.closest('dialog').close()">×</button></h3>
             <!-- Top Mode Switcher Bar -->
             <div class="calc-submode-bar" style="display:flex; justify-content:center; gap:8px; margin-bottom:12px; padding:0 4px; flex-wrap:wrap;">
                 <button id="calc-submode-btn-calc" class="news-filter-chip active touch-fix" onclick="switchCalcSubmode('calc')">
@@ -660,7 +663,7 @@
                     </div>
 
                         </div>
-                    </details>
+                    </dialog>
             <!-- Panel 1: Calculator (Standard & Scientific) -->
             <div id="calc-submode-calc" class="calc-submode-panel">
                 <div class="calc-container" id="calc-theme-wrapper">
@@ -1946,17 +1949,18 @@
     </div>
 
     <!-- Modal: Add Alarm -->
-    <div id="modal-add-alarm" class="glass-modal-overlay">
+    <div id="modal-add-alarm" class="glass-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="orbit-alarm-heading">
         <div class="glass-modal-box">
-            <div class="modal-header-row">
-                <div class="modal-title-text"><i class="fa-solid fa-bell" style="color:var(--accent);"></i> Add Alarm</div>
-                <button class="btn-reset" onclick="closeAddAlarmModal()"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:12px;">
-                <strong id="orbit-alarm-heading">New alarm</strong>
-                <input aria-label="Alarm time" type="time" id="alarm-time-inp" class="glass-input" value="07:00" style="font-size:24px; text-align:center; padding:12px;">
-                <input type="text" id="alarm-label-inp" class="glass-input" placeholder="Alarm Label (e.g. Morning Workout)">
-                <fieldset class="orbit-alarm-days"><legend>Repeat on selected days</legend>
+            <header><strong id="orbit-alarm-heading">New alarm</strong><button aria-label="Close alarm editor" onclick="closeAddAlarmModal()">×</button></header>
+            <div class="alarm-scroll">
+                <section class="alarm-hero">
+                    <input aria-label="Alarm time" type="time" id="alarm-time-inp" value="07:00">
+                    <output id="alarm-next" aria-live="polite"></output>
+                </section>
+                <label for="alarm-label-inp">Label</label>
+                <input type="text" id="alarm-label-inp" maxlength="80" class="glass-input" placeholder="Morning workout">
+                <fieldset class="orbit-alarm-days"><legend>Repeat</legend>
+                <div class="alarm-presets"><button data-days="">Once</button><button data-days="12345">Weekdays</button><button data-days="06">Weekend</button><button data-days="0123456">Daily</button></div>
                     <label><input type="checkbox" data-orbit-alarm-day="0"><span>Sun</span></label>
                     <label><input type="checkbox" data-orbit-alarm-day="1"><span>Mon</span></label>
                     <label><input type="checkbox" data-orbit-alarm-day="2"><span>Tue</span></label>
@@ -1964,10 +1968,10 @@
                     <label><input type="checkbox" data-orbit-alarm-day="4"><span>Thu</span></label>
                     <label><input type="checkbox" data-orbit-alarm-day="5"><span>Fri</span></label>
                     <label><input type="checkbox" data-orbit-alarm-day="6"><span>Sat</span></label>
-                    <small>Leave all days unchecked for a one-time alarm.</small>
-                </fieldset>
-                <button class="glass-btn-primary" onclick="saveNewAlarm()">Save Alarm</button>
+                    </fieldset>
+                <div id="alarm-sound-slot"></div>
             </div>
+            <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
         </div>
     </div>
 
@@ -2695,8 +2699,8 @@
     <script defer src="js/chat/chat-dispatcher.js?v=chat-265"></script>
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
-<script defer src="js/calculator.js?v=orbit-1.6.0"></script>
-    <script defer src="js/tools.js?v=269"></script>
+<script defer src="js/calculator.js?v=276"></script>
+    <script defer src="js/tools.js?v=276"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>

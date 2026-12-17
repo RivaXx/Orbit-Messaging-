@@ -878,3 +878,57 @@ body.light-mode #tab-calculator .calc-sci-btn{background:#f8fafc;color:#142033;b
 @media(max-width:480px) and (min-height:601px){#tab-calculator.calc-fit-mode .calc-sci-drawer:is(.active,.open){grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}}
 body.light-mode #tab-calculator .calc-mode-bar button{color:#614500!important}
 #tab-calculator #calc-theme-wrapper:not(.calc-theme-glass) .calc-btn.op{color:#241600}
+
+/* Compact calculator owns its scroll. Settings use the browser top layer. */
+#tab-calculator:not(.hide){min-height:0;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;scroll-behavior:auto}
+#tab-calculator:not(.calc-fit-mode):not(.hide){display:block!important;flex:1 1 0;padding:0 10px 80px!important}
+#tab-calculator:not(.calc-fit-mode) .calc-submode-panel:not(.hide){max-width:480px;margin:auto}
+#tab-calculator .calc-app-bar{position:sticky;top:0;z-index:7;gap:3px;padding:5px 3px;background:var(--bg-base,#101723);border-radius:18px;min-height:54px;box-sizing:border-box}
+#calc-app-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.calc-app-bar button,#calc-settings h3 button,#modal-add-alarm header button{flex:none;width:42px;height:44px;background:var(--glass-card);color:var(--text-primary);border:1px solid var(--glass-border);border-radius:14px;font:600 15px system-ui;cursor:pointer}
+.calc-app-bar button:disabled{opacity:.4}
+#calc-expand{color:#121824;background:#ffda55}
+#tab-calculator.calc-fit-mode #calc-submode-calc:not(.hide){min-height:385px;overflow:visible}
+#tab-calculator.calc-fit-mode .calc-container{overflow:visible;min-height:fit-content}
+#tab-calculator.calc-fit-mode .calc-keypad{min-height:244px}
+#calc-settings{position:fixed;inset:0;margin:auto;width:min(390px,94vw);max-width:none;height:fit-content;max-height:86dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0;border:1px solid var(--glass-border);border-radius:24px;background:#141d2b;color:#edf3ff}
+#calc-settings:not([open]){display:none!important}
+#calc-settings::backdrop{background:#050914aa}
+#calc-settings .calc-settings-panel{position:static;width:100%;max-height:none;overflow:visible;padding:0 16px 20px;border:none;box-shadow:none;background:transparent}
+#calc-settings h3{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;background:#141d2b;padding:10px 0;margin-bottom:10px}
+#calc-settings .settings-subtext{font-size:13px;line-height:1.5;order:5}
+#calc-settings button{min-height:44px}
+#calc-settings .calc-submode-bar{grid-template-columns:1fr!important}
+#modal-add-alarm.active{display:flex;align-items:center;justify-content:center;padding:10px}
+#modal-add-alarm .glass-modal-box{width:min(460px,100%)!important;max-height:94dvh!important;display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;border-radius:28px;background:#121b2b;color:#f3f7ff;box-shadow:0 20px 60px #0006;box-sizing:border-box}
+#modal-add-alarm header,#modal-add-alarm footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:12px 18px;font-size:20px}
+#modal-add-alarm .alarm-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 18px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:14px}
+#modal-add-alarm .alarm-hero{display:grid;justify-items:center;gap:5px;border-radius:22px;padding:16px 0 22px;background:radial-gradient(ellipse at 50% 160%,#f9c95266,transparent 60%),linear-gradient(135deg,#263855,#1d293e);border:1px solid #ffffff15}
+#modal-add-alarm #alarm-time-inp{font:650 clamp(32px,10vw,46px) system-ui;font-variant-numeric:tabular-nums;letter-spacing:-1px;color:white;color-scheme:dark;background:none;border:none;max-width:100%;width:fit-content;min-height:60px}
+#alarm-next{font-size:13px;color:#ffe39b}
+#modal-add-alarm .glass-input{min-width:0;width:100%;box-sizing:border-box;border-radius:14px;padding:12px;min-height:46px}
+#modal-add-alarm .orbit-alarm-days{min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:0;padding:0;gap:4px;margin-top:8px}
+#modal-add-alarm legend{font-weight:600;margin-bottom:9px}
+.alarm-presets{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+#modal-add-alarm .orbit-alarm-days label{position:relative;padding:0;display:block}
+#modal-add-alarm .orbit-alarm-days input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0}
+#modal-add-alarm .orbit-alarm-days span,.alarm-presets button,#modal-add-alarm footer button{display:grid;place-items:center;min-height:44px;border:1px solid #8299c144;border-radius:14px;background:#8299c115;color:inherit;font:600 12px system-ui}
+.alarm-presets button{flex:auto;padding:0 7px}
+#modal-add-alarm .orbit-alarm-days input:checked+span,#modal-add-alarm footer button:last-child{background:#ffda55;color:#151c29}
+#modal-add-alarm .orbit-alarm-days input:focus-visible+span{outline:2px solid #6fa9fe}
+#modal-add-alarm .alarm-presets [aria-pressed=true]{border-color:#f9c64b;color:#ffd970;background:#ffcf4915}
+#modal-add-alarm footer{border-top:1px solid #8899af30}
+#modal-add-alarm footer button{flex:1;font-size:15px;min-height:48px}
+#modal-add-alarm footer button:last-child{flex:2}
+body.light-mode #modal-add-alarm .glass-modal-box,body.light-mode #calc-settings,body.light-mode #calc-settings h3,body.light-mode .calc-app-bar{background:#f7f9fd;color:#162236}
+body.light-mode #modal-add-alarm .alarm-presets [aria-pressed=true]{color:#774e00}
+
+#modal-add-alarm .alarm-scroll{grid-auto-rows:max-content;scroll-padding-block:12px}
+#modal-add-alarm .alarm-hero{min-height:116px;box-sizing:border-box}
+#modal-add-alarm .orbit-clock-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+#modal-add-alarm #orbit-alarm-preview{align-self:end;min-height:48px}
+#modal-add-alarm .orbit-clock-controls>:nth-child(n+3){grid-column:1/-1}
+#modal-add-alarm .orbit-clock-controls label{min-width:0}
+#modal-add-alarm .orbit-clock-controls select{max-width:100%}
+#tab-calculator.calc-fit-mode:not(.hide){height:100dvh!important;box-sizing:border-box}
+@media(max-width:360px){#calc-app-title{font-size:12px}.calc-app-bar button{width:38px}}

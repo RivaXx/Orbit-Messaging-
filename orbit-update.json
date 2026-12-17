@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.9",
-  "versionCode": 275,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.9/Orbit-Messenger-v1.24.9.apk",
-  "summary": "Faster return to Orbit",
+  "versionName": "1.24.10",
+  "versionCode": 276,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.10/Orbit-Messenger-v1.24.10.apk",
+  "summary": "Calculator and alarm editor",
   "changes": [
-    "Resume your recent chat, saved note or tab after restarting",
-    "Restore encrypted drafts and cached history after unlock",
-    "Delay optional work until the inbox appears"
+    "Scroll in compact mode and resize calculator numbers",
+    "Switch full screen from the calculator toolbar",
+    "Edit alarms with repeat shortcuts and next alarm estimates"
   ],
-  "sha256": "26b519989f69eca062183ab02de266407fa0539bd693a467321292feeebcd97d",
-  "bytes": 83118746,
+  "sha256": "6b119bf333c82962908879804651e5d40bcd0362c3433da4b20dcf8805bc17e7",
+  "bytes": 83121174,
   "delta": {
-    "baseCode": 274,
-    "baseSha256": "84824b7bd21742e200b06c15fdd20edb00307ff4389c37abf4cd40fb56da30dd",
-    "sha256": "1ecc7db1c68c468c8fc2b87407207874afb6a5feb24b1b5dfd16c60a3c0b8b02",
-    "bytes": 3631155,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.9/Orbit-v1.24.9-from-274.odp"
+    "baseCode": 275,
+    "baseSha256": "26b519989f69eca062183ab02de266407fa0539bd693a467321292feeebcd97d",
+    "sha256": "7925d1eeb01f6801224137660eb5341c5b6abce1538dc19a04cfc961fdcb0182",
+    "bytes": 326295,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.10/Orbit-v1.24.10-from-275.odp"
   }
 }
