@@ -448,6 +448,7 @@ function fallbackCopySql() {
 }
 
 function openSettingsModal() {
+    showApkSize();
     document.getElementById('user-dropdown')?.classList.remove('open');
     const sqlButton = document.getElementById('btn-supabase-sql');
     if (sqlButton) sqlButton.classList.toggle('hide', typeof isPrimaryAdmin !== 'function' || !isPrimaryAdmin());
@@ -1178,10 +1179,30 @@ function toggleTheme() {
 // SHARE WEB APP (QR Code Canvas Generator & Link Sharing)
 // ══════════════════════════════════════════════════════════════════════════
 const ORBIT_PUBLIC_URL = 'https://orbit-messaging.vercel.app/';
-const ORBIT_INVITE = 'Join me on Orbit Messenger. Download the Android app or use Orbit on the web.';
+const ORBIT_INVITE = 'Join me on Orbit Messenger for chats, voice and video calls, shared notes and scheduled messages. Explore the full feature guide and get Orbit for Android or web:';
 const ORBIT_DOWNLOAD_URL = 'https://orbit-messaging.vercel.app/download.html';
 
+let apkRelease = null, sizeRequest = null;
+function showApkSize() {
+    const display = text => document.querySelectorAll('[data-apk-size]').forEach(node=>node.textContent=text);
+    if (apkRelease && Date.now()-apkRelease.time < 300000) return display(apkRelease.label);
+    apkRelease = null;
+    if (sizeRequest) return;
+    if (window.OrbitDevice) OrbitDevice('apkBytes').then(bytes=>{
+        if (!apkRelease && bytes>0) display('Installed APK · '+(bytes/1e6).toFixed(2)+' MB');
+    }).catch(()=>{});
+    sizeRequest = Promise.resolve().then(()=>fetch(new URL('orbit-update.json',ORBIT_DOWNLOAD_URL),{cache:'no-store',signal:AbortSignal.timeout?.(9000)}))
+        .then(r=>r.ok?r.json():null).then(data=>{
+            if (!Number.isSafeInteger(data?.bytes)||data.bytes<=0||!/^\d+\.\d+\.\d+$/.test(data.versionName)) return;
+            apkRelease={time:Date.now(),bytes:data.bytes,label:'Android APK '+data.versionName+' · '+(data.bytes/1e6).toFixed(2)+' MB'};
+            display(apkRelease.label);
+        }).catch(()=>{}).finally(()=>{sizeRequest=null});
+}
+function inviteText(){
+    return ORBIT_INVITE+(apkRelease?' ('+(apkRelease.bytes/1e6).toFixed(2)+' MB APK)':'');
+}
 function openShareAppModal() {
+    showApkSize();
     document.getElementById('user-dropdown')?.classList.remove('open');
     const qr = document.getElementById('orbit-invite-qr');
     if (!qr.hasAttribute('src')) qr.src = qr.dataset.src;
@@ -1231,13 +1252,13 @@ function copyShareAppUrl() {
 }
 
 function copyInviteMessage() {
-    return copyOrbitInvite(ORBIT_INVITE + ' ' + ORBIT_DOWNLOAD_URL, 'Orbit invite copied.');
+    return copyOrbitInvite(inviteText() + ' ' + ORBIT_DOWNLOAD_URL, 'Orbit invite copied.');
 }
 
 async function triggerNativeAppShare() {
     try {
-        if (window.OrbitDevice) await OrbitDevice('shareInvite');
-        else if (navigator.share) await navigator.share({title:'Orbit Messenger',text:ORBIT_INVITE,url:ORBIT_DOWNLOAD_URL});
+        if (window.OrbitDevice) await OrbitDevice('shareInvite',{bytes:apkRelease?.bytes||0});
+        else if (navigator.share) await navigator.share({title:'Orbit Messenger',text:inviteText(),url:ORBIT_DOWNLOAD_URL});
         else await copyInviteMessage();
     } catch (e) {
         if (e.name !== 'AbortError') await copyInviteMessage();

@@ -62,7 +62,7 @@
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
     <script defer src="js/emoji-art.js?v=experience-190"></script>
     <script defer src="js/emoji-runtime.js?v=experience-190"></script>
-    <script defer src="js/orbit-release.js?v=270"></script>
+    <script defer src="js/orbit-release.js?v=278"></script>
     <link rel="stylesheet" href="experience.css?v=experience-190">
     <script defer src="js/orbit-stocks.js?v=stocks-180"></script>
 </head>
@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.11</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.12</div>
                 </div>
             </div>
 
@@ -1348,7 +1348,7 @@
     <div id="modal-settings" class="glass-modal-overlay">
         <div class="glass-modal-box settings-modal-box" style="max-height:90vh; overflow-y:auto;">
             <div class="settings-header-row">
-                <div class="settings-header-copy"><span class="settings-eyebrow">ORBIT</span><h2>Settings</h2><p id="settings-account-email">Tune your Orbit experience.</p></div>
+                <div class="settings-header-copy"><span class="settings-eyebrow">ORBIT</span><h2>Settings</h2><p id="settings-account-email">Tune your Orbit experience.</p><small data-apk-size></small></div>
                 <button class="settings-close-btn btn-reset" onclick="closeSettingsModal()" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
@@ -1375,6 +1375,12 @@
                 </button>
             </div>
             </section>
+            <div class="og-links">
+                <button type="button" onclick="openOrbitGuide('features')"><i class="fa-solid fa-compass" aria-hidden="true"></i><span>Explore Orbit<small>Search, discover and rate features</small></span></button>
+                <button type="button" onclick="openOrbitGuide('privacy')">Privacy Policy</button>
+                <button type="button" onclick="openOrbitGuide('terms')">Terms &amp; Conditions</button>
+                <button type="button" onclick="openOrbitGuide('contact')"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Contact admin</button>
+            </div>
             <details class="pref-group" name="preferences" >
                 <summary><i class="fa-solid fa-image" aria-hidden="true"></i><span>Chat wallpaper<small>Patterns, photos and dimming</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                 <section class="settings-section-block" id="settings-chat-wallpaper">
@@ -2508,9 +2514,10 @@
                 <h2 class="modal-title-text" id="orbit-invite-title">Invite to Orbit</h2>
                 <button type="button" class="btn-reset" onclick="closeShareAppModal()" aria-label="Close invite">✕</button>
             </div>
-            <p>Share the download page so friends can install Orbit or use it on the web.</p>
-            <img id="orbit-invite-qr" data-src="assets/orbit-invite-qr.png" width="164" height="164" alt="QR code for Orbit Messenger">
-            <a href="https://orbit-messaging.vercel.app/" target="_blank" rel="noopener">orbit-messaging.vercel.app</a>
+            <p>Invite friends to chat, call and share notes. Your link includes the full guide and Android download.</p><small data-apk-size></small>
+            <button class="og-share" type="button" onclick="openOrbitGuide('features')">Explore all features →</button>
+            <img id="orbit-invite-qr" data-src="assets/orbit-invite-qr.png?v=278" width="164" height="164" alt="QR code for Orbit Messenger">
+            <a href="https://orbit-messaging.vercel.app/download.html" target="_blank" rel="noopener">orbit-messaging.vercel.app/download.html</a>
             <a class="glass-btn-primary" href="https://orbit-messaging.vercel.app/download.html" target="_blank" rel="noopener">Download Android app</a><div class="orbit-invite-actions">
                 <button type="button" class="glass-btn-secondary" onclick="copyShareAppUrl()">Copy link</button>
                 <button type="button" class="glass-btn-secondary" onclick="copyInviteMessage()">Copy invite</button>
@@ -2683,7 +2690,7 @@
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
     <script defer src="js/ui/ui-navigation.js?v=275"></script>
-    <script defer src="js/ui/ui-modals.js?v=277"></script>
+    <script defer src="js/ui/ui-modals.js?v=278"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2802,6 +2809,8 @@
 <script defer src="js/chat-refinement.js?v=chat-265"></script>
 <link rel="stylesheet" href="countdowns.css?v=268">
 <link rel="stylesheet" href="preferences.css?v=277">
+<link rel="stylesheet" href="guide.css?v=278">
+<script defer src="js/orbit-guide.js?v=278"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-277';
+const CACHE_NAME = 'orbit-runtime-278';
 const PRECACHE_URLS = [
     "./assets/clock/orbital-sun.png", "./assets/clock/aurora.wav", "./assets/clock/marimba.wav", "./assets/clock/pulse.wav", "./assets/clock/bells.wav", "./assets/clock/sunrise.wav", "./assets/clock/lighthouse.wav",
     "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=268", "./preferences.css?v=277", "./assets/wallpapers/lunar.svg", "./assets/wallpapers/grove.svg", "./assets/wallpapers/sorbet.svg", "./js/orbit-countdowns.js?v=268", "./js/countdown-core.mjs?v=267",
@@ -33,7 +33,7 @@ const PRECACHE_URLS = [
     "./assets/brand/orbit.png",
     "./assets/brand/badge.png",
     "./experience.css?v=experience-190",
-    "./js/orbit-release.js?v=270",
+    "./js/orbit-release.js?v=278",
     "./js/emoji-art.js?v=experience-190",
     "./js/emoji-runtime.js?v=experience-190",
     "./assets/emoji/1f600.png",
@@ -160,7 +160,7 @@ const PRECACHE_URLS = [
     "./orbit-mobile.css?v=orbit-1.6.0",
     "./js/orbit-device.js?v=firebase-240",
     "./js/orbit-stickers.js?v=orbit-1.6.0",
-    "./assets/orbit-invite-qr.png",
+    "./assets/orbit-invite-qr.png?v=278",
     "./assets/weather/orbit-valley.webp",
     "./js/share-inbox.js?v=chat-265",
     "./js/media-source.js?v=chat-265",
@@ -190,6 +190,7 @@ const PRECACHE_URLS = [
     "./js/orbit-note-map.js?v=272", "./js/orbit-notes.js?v=275",
     "./",
     "./index.html",
+    "./guide.css?v=278", "./js/orbit-guide.js?v=278", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
     "./power-update.css?v=debt-260",
     "./js/orbit-profile.js?v=power-259",
     "./js/orbit-debts.js?v=notes-finance-263",
@@ -235,7 +236,7 @@ const PRECACHE_URLS = [
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=275",
     "./js/orbit-resume.js?v=275", "./js/ui/ui-navigation.js?v=275",
-    "./js/ui/ui-modals.js?v=277",
+    "./js/ui/ui-modals.js?v=278",
     "./js/ui/ui-notifications.js?v=power-259",
     "./js/ui.js?v=orbit-1.6.0",
     "./js/orbit-chat-services.js?v=countdown-266",

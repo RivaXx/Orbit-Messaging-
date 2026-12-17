@@ -42,9 +42,9 @@
    const newer=data.versionCode>installed;if(!manual&&!newer)return;
    const view=dialog||panel();if(!view.open)view.showModal();
    view.querySelector('h2').textContent=newer?'Orbit '+data.versionName+' is ready':'You’re up to date';
-   const bytes = data.delta?.baseCode === installed ? data.delta.bytes : data.bytes;
-   const size = Number.isFinite(bytes) && bytes > 0 ? ' · ' + (bytes / 1048576).toFixed(1) + ' MB' : '';
-   view.querySelector('[role=status]').textContent = newer ? 'Ready to download' + size : 'You have the latest published Android release.';
+   const size = bytes => Number.isSafeInteger(bytes) && bytes > 0 ? ' · ' + (bytes / 1e6).toFixed(2) + ' MB' : '';
+   const patch = data.delta?.baseCode === installed && size(data.delta.bytes);
+   view.querySelector('[role=status]').textContent = (newer && patch ? 'OTA patch' + patch + ' / fallback ' : '') + 'Full APK' + size(data.bytes);
    const list=view.querySelector('ul');list.replaceChildren();if(newer)for(const text of (data.changes||[]).slice(0,8)){const li=document.createElement('li');li.textContent=String(text);list.append(li);}
    release=newer?data:null;view.querySelector('[data-install]').textContent=newer?'Download update':'Check again';
   }catch(error){if(dialog){dialog.querySelector('[role=status]').textContent=/signal|abort|timeout/i.test(error.message)?'The update connection timed out. Try another connection or use Release downloads.':error.message;dialog.querySelector('[data-install]').textContent='Try again';}}

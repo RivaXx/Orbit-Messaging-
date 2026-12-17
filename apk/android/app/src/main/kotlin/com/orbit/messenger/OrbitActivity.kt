@@ -701,6 +701,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
+            "apkBytes" -> java.io.File(applicationInfo.sourceDir).length()
             "renderProfile" -> {val manager=getSystemService(android.app.ActivityManager::class.java);val info=android.app.ActivityManager.MemoryInfo();manager.getMemoryInfo(info);JSONObject().put("lowRam",manager.isLowRamDevice).put("cores",Runtime.getRuntime().availableProcessors()).put("memoryMb",info.totalMem/1048576).put("heapMb",manager.memoryClass).put("accelerated",window.decorView.isHardwareAccelerated)}
             "clockPreviewStop" -> { stopAlarmPreview(); true }
             "clockPreview" -> {
@@ -779,7 +780,9 @@ class OrbitActivity : FlutterFragmentActivity() {
             }
             "shareInvite" -> startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "Join me on Orbit Messenger. $INVITE")
+                val bytes = args.optLong("bytes", 0L)
+                val size = if (bytes > 0) String.format(java.util.Locale.US, " (%.2f MB APK)", bytes / 1e6) else ""
+                putExtra(Intent.EXTRA_TEXT, "Join me on Orbit Messenger for chats, voice and video calls, shared notes and scheduled messages. Explore the full feature guide and get Orbit for Android or web:$size $INVITE")
             }, "Invite to Orbit"))
             "pendingUpdate" -> OrbitReleaseFeed.pending(this)
             "downloadUpdate" -> updater.start(args)

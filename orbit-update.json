@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.11",
-  "versionCode": 277,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.11/Orbit-Messenger-v1.24.11.apk",
-  "summary": "New chat wallpapers and Settings",
+  "versionName": "1.24.12",
+  "versionCode": 278,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.12/Orbit-Messenger-v1.24.12.apk",
+  "summary": "Explore Orbit",
   "changes": [
-    "Preview Lunar, Fern and Café patterns at your preferred size",
-    "Find controls in grouped settings and choose Fast or Frosted",
-    "New Orbit wordmark on the home screen"
+    "Browse, search and rate 94 features in Settings and on the download page",
+    "View Privacy Policy, Terms and Conditions or contact the admin",
+    "See APK and patch sizes and share the new download guide"
   ],
-  "sha256": "c37888acafd34925b173ca4f663007f2aa616888789de62c4cf8c7761e9fe6ba",
-  "bytes": 83125811,
+  "sha256": "cdf3e2b74b8888429e671b8c1425085fab2fcaee977baf23e3f50fcb291604f0",
+  "bytes": 83137067,
   "delta": {
-    "baseCode": 276,
-    "baseSha256": "6b119bf333c82962908879804651e5d40bcd0362c3433da4b20dcf8805bc17e7",
-    "sha256": "54669207bdbdf2d882972d9a5388a88aa3a46f95a5b5a1a0bc41b3f56e962801",
-    "bytes": 314482,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.11/Orbit-v1.24.11-from-276.odp"
+    "baseCode": 277,
+    "baseSha256": "c37888acafd34925b173ca4f663007f2aa616888789de62c4cf8c7761e9fe6ba",
+    "sha256": "01ab2e93b5519903320d7cdcc487db8347f5c8f6bad8fb39ac03b6b545e05acd",
+    "bytes": 3586380,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.12/Orbit-v1.24.12-from-277.odp"
   }
 }
