@@ -53,7 +53,7 @@
 <link rel="stylesheet" href="chat-upgrades.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="photo-weather.css?v=orbit-1.7.2">
     <link rel="stylesheet" href="messaging-experience.css?v=previews-257">
-    <link rel="stylesheet" href="clock-reliable.css?v=269">
+    <link rel="stylesheet" href="clock-reliable.css?v=280">
 <link rel="stylesheet" href="activity.css?v=activity-230">
     <link rel="stylesheet" href="smooth-ui.css?v=orbit-1.11.0">
     <link rel="stylesheet" href="weather-companion.css?v=orbit-1.11.0">
@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.13</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.14</div>
                 </div>
             </div>
 
@@ -1390,10 +1390,13 @@
                 <button class="wallpaper-card" data-preset="lunar" style="background-image:url(assets/wallpapers/lunar.svg)" onclick="previewChatWallpaper('lunar')">Lunar</button>
                 <button class="wallpaper-card" data-preset="grove" style="background-image:url(assets/wallpapers/grove.svg)" onclick="previewChatWallpaper('grove')">Fern</button>
                 <button class="wallpaper-card" data-preset="sorbet" style="background-image:url(assets/wallpapers/sorbet.svg)" onclick="previewChatWallpaper('sorbet')">Café</button>
-                <button id="wp-doodle" class="touch-fix wallpaper-card" data-preset="doodle" style="height:56px; border-radius:10px; background:#D8D5CE url('assets/wallpapers/doodle-user.png') center / cover no-repeat; border:2px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('doodle')">Doodle</button>
+                <button id="wp-doodle" class="wallpaper-card" data-preset="doodle" style="background-image:url(assets/wallpapers/doodle.svg)" onclick="previewChatWallpaper('doodle')">Doodle</button>
+                <button id="wp-seigaiha" class="wallpaper-card" data-preset="seigaiha" style="background-image:url(assets/wallpapers/seigaiha.svg)" onclick="previewChatWallpaper('seigaiha')">Lagoon</button>
+                <button id="wp-arcade" class="wallpaper-card" data-preset="arcade" style="background-image:url(assets/wallpapers/arcade.svg)" onclick="previewChatWallpaper('arcade')">Arcade</button>
+                <button id="wp-halo" class="wallpaper-card" data-preset="halo" style="background-image:url(assets/wallpapers/halo.svg)" onclick="previewChatWallpaper('halo')">Clay</button>
+                <button id="wp-silk" class="wallpaper-card" data-preset="silk" style="background-image:url(assets/wallpapers/silk.svg)" onclick="previewChatWallpaper('silk')">Silk</button>
+                <button id="wp-prism" class="wallpaper-card" data-preset="prism" style="background-image:url(assets/wallpapers/prism.svg)" onclick="previewChatWallpaper('prism')">Prism</button>
                 <button id="wp-pour-pause" class="touch-fix wallpaper-card" data-preset="pour_pause" style="height:56px; border-radius:10px; background:#F5F1EB url('assets/wallpapers/pour_a_pause.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('pour_pause')">Pour a Pause</button>
-                <button id="wp-celestial" class="touch-fix wallpaper-card" data-preset="celestial" style="height:56px; border-radius:10px; background:#0A1128 url('assets/wallpapers/celestial_odyssey.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; text-shadow:0 1px 3px rgba(0,0,0,0.8); cursor:pointer;" onclick="previewChatWallpaper('celestial')">Celestial</button>
-                <button id="wp-botanical" class="touch-fix wallpaper-card" data-preset="botanical" style="height:56px; border-radius:10px; background:#F8F4EE url('assets/wallpapers/botanical_bloom.svg') no-repeat center; background-size:cover; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#18181B; text-shadow:0 1px 2px rgba(255,255,255,0.6); cursor:pointer;" onclick="previewChatWallpaper('botanical')">Botanical</button>
                 <button id="wp-midnight" class="touch-fix wallpaper-card" data-preset="midnight" style="height:56px; border-radius:10px; background:linear-gradient(135deg,#1E1B4B,#0F172A); border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('midnight')">Midnight</button>
                 <button id="wp-oled" class="touch-fix wallpaper-card" data-preset="oled" style="height:56px; border-radius:10px; background:#000000; border:1px solid var(--glass-border); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#FFFFFF; cursor:pointer;" onclick="previewChatWallpaper('oled')">OLED Dark</button>
             </div>
@@ -1952,6 +1955,13 @@
                     <label><input type="checkbox" data-orbit-alarm-day="5"><span>Fri</span></label>
                     <label><input type="checkbox" data-orbit-alarm-day="6"><span>Sat</span></label>
                     </fieldset>
+                <label for="alarm-caption">Caption <small>Optional · visible on the lock screen</small></label>
+                <textarea id="alarm-caption" class="glass-input" rows="2" maxlength="240" placeholder="Bring your water bottle and running shoes"></textarea>
+                <fieldset id="alarm-scenes"><legend>Wake-up scene</legend>
+                    <label><input type="radio" name="alarm-scene" value="dawn"><span><img src="assets/clock/dawn.png" alt=""><img class="scene-motion" src="assets/clock/dawn-motion.png" alt="">Daybreak</span></label>
+                    <label><input type="radio" name="alarm-scene" value="tide"><span><img src="assets/clock/tide.png" alt=""><img class="scene-motion" src="assets/clock/tide-motion.png" alt="">Harbour</span></label>
+                    <label><input type="radio" name="alarm-scene" value="nova"><span><img src="assets/clock/nova.png" alt=""><img class="scene-motion" src="assets/clock/nova-motion.png" alt="">Orbit</span></label>
+                </fieldset>
                 <div id="alarm-sound-slot"></div>
             </div>
             <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
@@ -2684,12 +2694,12 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=276"></script>
+    <script defer src="js/tools.js?v=280"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
     <script defer src="js/ui/ui-navigation.js?v=279"></script>
-    <script defer src="js/ui/ui-modals.js?v=278"></script>
+    <script defer src="js/ui/ui-modals.js?v=280"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2775,7 +2785,7 @@
     <script defer src="js/weather-companion.js?v=orbit-1.11.0"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
-    <script defer src="js/messaging-experience.js?v=269"></script>
+    <script defer src="js/messaging-experience.js?v=280"></script>
     <script defer src="js/clock-reliable.js?v=269"></script>
     <script defer src="js/notification-actions.js?v=activity-230"></script>
 <script defer src="js/call-experience.js?v=workspace-258"></script>

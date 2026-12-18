@@ -696,13 +696,17 @@ function syncOrbitSettingsControls() {
 // ══════════════════════════════════════════════════════════════════════════
 function setChatWallpaper(preset, quiet = false) {
     preset = (preset || '').replace(/-/g, '_');
-    const allowed = ['lunar', 'grove', 'sorbet', 'doodle', 'pour_pause', 'celestial', 'botanical', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
+    const allowed = ['lunar', 'grove', 'sorbet', 'doodle', 'pour_pause', 'seigaiha', 'arcade', 'halo', 'silk', 'prism', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
+    if (preset === 'celestial' || preset === 'botanical') {
+        preset = preset === 'celestial' ? 'lunar' : 'grove';
+        try { localStorage.removeItem('orbit_wallpaper_zoom'); } catch {}
+    }
     if (!allowed.includes(preset)) preset = 'doodle';
     try { localStorage.removeItem('orbit_custom_wallpaper'); } catch(e) {}
     document.documentElement.style.setProperty('--chat-wallpaper-position', 'center');
     
     // 1. Remove previous theme classes
-    ['theme-lunar', 'theme-grove', 'theme-sorbet', 'theme-doodle', 'theme-pour_pause', 'theme-celestial', 'theme-botanical', 'theme-midnight', 'theme-oled', 'theme-parade', 'theme-emerald', 'theme-cyberpunk'].forEach(cls => {
+    ['theme-lunar', 'theme-grove', 'theme-sorbet', 'theme-doodle', 'theme-pour_pause', 'theme-seigaiha','theme-arcade','theme-halo','theme-silk','theme-prism', 'theme-midnight', 'theme-oled', 'theme-parade', 'theme-emerald', 'theme-cyberpunk'].forEach(cls => {
         document.body.classList.remove(cls);
     });
     document.body.classList.add(`theme-${preset}`);
@@ -724,21 +728,8 @@ function setChatWallpaper(preset, quiet = false) {
         document.documentElement.style.setProperty('--chat-wallpaper', getWallpaperPresetBackground(preset));
         document.documentElement.style.setProperty('--chat-wallpaper-size', '256px 256px');
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'repeat');
-    } else if (preset === 'doodle') {
-        const doodleFile = 'assets/wallpapers/doodle-user.png';
-        document.documentElement.style.setProperty('--chat-wallpaper', `url("${doodleFile}")`);
-        document.documentElement.style.setProperty('--chat-wallpaper-size', '236px 405px');
-        document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'repeat');
     } else if (preset === 'pour_pause') {
         document.documentElement.style.setProperty('--chat-wallpaper', 'url("assets/wallpapers/pour_a_pause.svg")');
-        document.documentElement.style.setProperty('--chat-wallpaper-size', 'cover');
-        document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
-    } else if (preset === 'celestial') {
-        document.documentElement.style.setProperty('--chat-wallpaper', 'url("assets/wallpapers/celestial_odyssey.svg")');
-        document.documentElement.style.setProperty('--chat-wallpaper-size', 'cover');
-        document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
-    } else if (preset === 'botanical') {
-        document.documentElement.style.setProperty('--chat-wallpaper', 'url("assets/wallpapers/botanical_bloom.svg")');
         document.documentElement.style.setProperty('--chat-wallpaper-size', 'cover');
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
     } else if (preset === 'midnight') {
@@ -749,8 +740,8 @@ function setChatWallpaper(preset, quiet = false) {
         document.documentElement.style.setProperty('--chat-wallpaper', 'none');
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'no-repeat');
     } else {
-        document.documentElement.style.setProperty('--chat-wallpaper', 'url("assets/wallpapers/doodle-user.png")');
-        document.documentElement.style.setProperty('--chat-wallpaper-size', '236px 405px');
+        document.documentElement.style.setProperty('--chat-wallpaper', 'url("assets/wallpapers/doodle.svg")');
+        document.documentElement.style.setProperty('--chat-wallpaper-size', '256px 256px');
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'repeat');
     }
 
@@ -760,11 +751,11 @@ function setChatWallpaper(preset, quiet = false) {
 window.setChatWallpaper = setChatWallpaper;
 
 let wallpaperDraft = null;
-function isOrbitPattern(key) { return ['lunar','grove','sorbet'].includes(key); }
+function isOrbitPattern(key) { return ['lunar','grove','sorbet','doodle','seigaiha','arcade','halo','silk','prism'].includes(key); }
 function wallpaperSize(draft) {
     if (!draft.image && (isOrbitPattern(draft.preset) || draft.preset === 'doodle')) {
         const scale = draft.zoom / 100;
-        const [w,h] = draft.preset === 'doodle' ? [236,405] : [256,256];
+        const [w,h] = [256,256];
         return Math.round(w*scale)+'px '+Math.round(h*scale)+'px';
     }
     return draft.zoom+'% '+draft.zoom+'%';
@@ -773,10 +764,8 @@ function getWallpaperPresetBackground(preset) {
     if(isOrbitPattern(preset)) return 'url("assets/wallpapers/'+preset+'.svg")';
     preset = (preset || '').replace(/-/g, '_');
     const backgrounds = {
-        doodle: 'url("assets/wallpapers/doodle-user.png")',
+        doodle: 'url("assets/wallpapers/doodle.svg")',
         pour_pause: 'url("assets/wallpapers/pour_a_pause.svg")',
-        celestial: 'url("assets/wallpapers/celestial_odyssey.svg")',
-        botanical: 'url("assets/wallpapers/botanical_bloom.svg")',
         midnight: 'linear-gradient(135deg, rgba(30,27,75,.5), rgba(15,23,42,.7))',
         oled: 'none'
     };
@@ -791,7 +780,7 @@ function previewChatWallpaper(preset = 'doodle') {
     wallpaperDraft = {
         preset,
         image: null,
-        zoom: savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/(preset === 'doodle' ? 236 : 256)) : parseFloat(savedSize) || 100,
+        zoom: savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/256) : parseFloat(savedSize) || 100,
         x: Number(savedPos[0] || 50),
         y: Number(savedPos[1] || 50),
         dim: Number(localStorage.getItem('orbit_wallpaper_dim') || 20)
@@ -1124,7 +1113,12 @@ function initTheme() {
         const wp = localStorage.getItem('orbit_chat_wallpaper') || 'lunar';
         setChatWallpaper(wp, true);
         const savedSize = localStorage.getItem('orbit_wallpaper_zoom');
-        if (savedSize) document.documentElement.style.setProperty('--chat-wallpaper-size', savedSize);
+        if (wp === 'doodle' && savedSize && !/^(\d+)px \1px$/.test(savedSize)) {
+            const old=parseFloat(savedSize)/(savedSize.includes('px')?236:100);
+            const px=Math.round(256*Math.min(1.8,Math.max(1,old||1)));
+            localStorage.setItem('orbit_wallpaper_zoom',px+'px '+px+'px');
+            document.documentElement.style.setProperty('--chat-wallpaper-size',px+'px '+px+'px');
+        } else if (savedSize) document.documentElement.style.setProperty('--chat-wallpaper-size', savedSize);
     }
     document.documentElement.style.setProperty('--chat-wallpaper-position', localStorage.getItem('orbit_wallpaper_position') || 'center');
     const dim = localStorage.getItem('orbit_wallpaper_dim') || 20;
@@ -1161,12 +1155,7 @@ function toggleTheme() {
     localStorage.setItem('orbit_theme', isLight ? 'light' : 'dark');
     localStorage.setItem('orbit_theme_mode', isLight ? 'light' : 'dark');
     
-    // Dynamically update doodle wallpaper if active
-    const currentWp = localStorage.getItem('orbit_chat_wallpaper') || 'doodle';
-    if (currentWp === 'doodle' && !localStorage.getItem('orbit_custom_wallpaper')) {
-        const doodleFile = 'assets/wallpapers/doodle-user.png';
-        document.documentElement.style.setProperty('--chat-wallpaper', `url("${doodleFile}")`);
-    }
+
 
     // Refresh opacity with updated light/dark background
     const opacity = localStorage.getItem('orbit_pref_opacity') || '75';

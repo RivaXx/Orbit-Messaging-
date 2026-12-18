@@ -69,3 +69,33 @@
 #clock-view-alarm .alarm-label { overflow-wrap: anywhere; }
 #modal-add-alarm #orbit-alarm-tone { width: 100%; min-height: 48px; }
 #modal-add-alarm #orbit-alarm-preview { align-self: start; }
+/* Shared illustrated alarm scenes */
+#alarm-caption{resize:vertical;min-height:76px;max-height:150px;font:16px/1.45 system-ui}
+#modal-add-alarm label[for=alarm-caption] small{font-size:11px;color:var(--text-secondary);font-weight:400}
+#modal-add-alarm #alarm-scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;margin:0;border:0;min-width:0}
+#alarm-scenes legend{font-size:14px;font-weight:650;margin-bottom:9px}
+#alarm-scenes label{position:relative;display:block;cursor:pointer}
+#alarm-scenes input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+#alarm-scenes span{position:relative;display:block;pointer-events:none;text-align:center;border:2px solid #7386a04d;overflow:hidden;border-radius:14px;padding-bottom:7px;font:600 12px system-ui}
+#alarm-scenes input:focus-visible+span{outline:2px solid #76adff;outline-offset:2px}
+#alarm-scenes input:checked+span{border-color:#ffcf58;background:#ffcf581f}
+#alarm-scenes img:first-child{margin-bottom:6px}
+#alarm-scenes img,.ring-scene img{display:block;width:100%;height:auto;aspect-ratio:5/3}
+.scene-motion{position:absolute;inset:0;pointer-events:none}
+.ring-scene{position:relative;width:100%;overflow:hidden;border-radius:26px;box-shadow:0 14px 36px #070e242e}
+#orbit-ringing-alarm{--ring-color:#ffd768}
+#orbit-ringing-alarm[data-scene="tide"]{--ring-color:#86e7db}
+#orbit-ringing-alarm[data-scene="nova"]{--ring-color:#d9c1ff}
+#orbit-ringing-alarm .orbit-ring-actions [data-stop]{background:var(--ring-color)}
+#orbit-ringing-alarm :is(.orbit-ring-status,h2){color:var(--ring-color)}
+#orbit-ringing-alarm h2{font-size:22px}
+.ring-caption{white-space:pre-wrap;color:#ced8ef;font:17px/1.5 system-ui;margin:0;max-width:100%;overflow-wrap:anywhere}
+.ring-caption:empty{display:none}
+#orbit-ringing-alarm .orbit-ring-actions{position:sticky;bottom:0;background:linear-gradient(transparent,#0f1523 12%);padding:16px 0 8px}
+@media(prefers-reduced-motion:no-preference){
+  #alarm-scenes input:checked+span .scene-motion,.ring-scene .scene-motion{animation:alarm-float 3.7s ease-in-out infinite alternate}
+  #alarm-scenes input[value=tide]:checked+span .scene-motion,[data-scene=tide] .ring-scene .scene-motion{animation:alarm-sail 6.2s ease-in-out infinite alternate}
+}
+@keyframes alarm-float{from{transform:translateY(-4%)}to{transform:translateY(4%)}}
+@keyframes alarm-sail{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+#modal-add-alarm label[for="alarm-caption"]{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;row-gap:2px}

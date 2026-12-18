@@ -256,6 +256,9 @@ function openAddAlarmModal(id = null) {
     document.getElementById('orbit-alarm-heading').textContent = alarm ? 'Edit alarm' : 'New alarm';
     document.getElementById('alarm-time-inp').value = alarm?.time || '07:00';
     document.getElementById('alarm-label-inp').value = alarm?.label || '';
+    document.getElementById('alarm-caption').value = alarm?.caption || '';
+    const scene = ['dawn','tide','nova'].includes(alarm?.scene) ? alarm.scene : 'dawn';
+    document.querySelectorAll('#alarm-scenes input').forEach(radio=>radio.checked=radio.value===scene);
     const tone = document.getElementById('orbit-alarm-tone');
     const music = document.getElementById('orbit-alarm-music');
     if (tone) tone.value = alarm?.tone || 'orbit';
@@ -312,6 +315,8 @@ function saveNewAlarm() {
         id: previous?.id || crypto.randomUUID(),
         time: time,
         label: label || 'Alarm',
+        caption: document.getElementById('alarm-caption').value.trim().slice(0,240),
+        scene: document.querySelector('#alarm-scenes input:checked')?.value || 'dawn',
         tone: document.getElementById('orbit-alarm-tone')?.value || 'orbit',
         musicUrl: orbitMusicUrl(document.getElementById('orbit-alarm-music')?.value || ''),
         days: [...document.querySelectorAll('[data-orbit-alarm-day]:checked')].map(input => Number(input.dataset.orbitAlarmDay)),

@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.13",
-  "versionCode": 279,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.13/Orbit-Messenger-v1.24.13.apk",
-  "summary": "Sleep alerts walkthrough",
+  "versionName": "1.24.14",
+  "versionCode": 280,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.14/Orbit-Messenger-v1.24.14.apk",
+  "summary": "Illustrated alarms and chat backgrounds",
   "changes": [
-    "See how to allow full-screen calls and alarms while your phone sleeps",
-    "Check message notification permissions separately",
-    "Reopen the animated guide from Settings under Notifications"
+    "Choose Daybreak, Harbour or Orbit for each alarm",
+    "Add a caption that appears when the alarm rings",
+    "Try a denser Doodle and five new patterned chat wallpapers"
   ],
-  "sha256": "7ad4e49b45d3f8382adbc2bc0a59d01ef31e01f349f0d28367ac94a64bf730f1",
-  "bytes": 83142445,
+  "sha256": "809c0d5c52675c417765160b3af093c589f2e1e082c062e8fea32b2d2c7c02b9",
+  "bytes": 83490005,
   "delta": {
-    "baseCode": 278,
-    "baseSha256": "cdf3e2b74b8888429e671b8c1425085fab2fcaee977baf23e3f50fcb291604f0",
-    "sha256": "616421b16adc2487de9b28911766e630953991a2fcb50de15854d08860cb8997",
-    "bytes": 306630,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.13/Orbit-v1.24.13-from-278.odp"
+    "baseCode": 279,
+    "baseSha256": "7ad4e49b45d3f8382adbc2bc0a59d01ef31e01f349f0d28367ac94a64bf730f1",
+    "sha256": "665662ae0237552321ce3751fc81bb6e9ee3a397d865e880e14677c53baf3547",
+    "bytes": 3953576,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.14/Orbit-v1.24.14-from-279.odp"
   }
 }

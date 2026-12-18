@@ -1,6 +1,11 @@
 package com.orbit.messenger
 
 import android.app.Activity
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.widget.FrameLayout
+import android.widget.TextClock
+import android.view.View
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -12,7 +17,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
@@ -20,9 +24,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.util.Date
 
 class OrbitClockRingActivity : Activity() {
+    private var motion: ObjectAnimator? = null
     private val handler = Handler(Looper.getMainLooper())
     private val background = Color.rgb(15, 21, 35)
     private val gold = Color.rgb(255, 215, 104)
@@ -64,28 +68,67 @@ class OrbitClockRingActivity : Activity() {
         val id = intent.data?.lastPathSegment ?: return finish()
         if (!OrbitClock.ringing(this, id)) return finish()
         val timer = id == "timer"
+        motion?.cancel()
+        val scene = OrbitClock.scene(this)
+        val accent = when(scene) {
+            "tide" -> Color.rgb(134, 231, 219)
+            "nova" -> Color.rgb(217, 193, 255)
+            else -> gold
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24),dp(6),dp(24),dp(10))
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(26), dp(24), dp(26), dp(26))
         }
         fun add(view: android.view.View, width: Int, height: Int, below: Int) {
-            content.addView(view, LinearLayout.LayoutParams(width, height).apply {
+            val parent = if(view is Button) controls else content
+            parent.addView(view, LinearLayout.LayoutParams(width, height).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = dp(below)
             })
         }
-        add(label(if (timer) "TIMER COMPLETE" else "ALARM RINGING", 13f, gold, true)
+        add(label(if (timer) "TIMER COMPLETE" else "ALARM RINGING", 13f, accent, true)
             .apply { letterSpacing = .14f }, -1, -2, 12)
-        add(ImageView(this).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            assets.open("assets/clock/orbital-sun.png").use {
-                setImageDrawable(android.graphics.drawable.Drawable.createFromStream(it, null))
+        val width = minOf(dp(408),resources.displayMetrics.widthPixels - dp(64)).coerceAtLeast(dp(100))
+        val landscape = FrameLayout(this).apply {
+            background = GradientDrawable().also { it.setColor(Color.rgb(33,45,76)); it.cornerRadius=dp(26).toFloat() }
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        for (suffix in listOf("", "-motion")) {
+            val layer = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_XY
+                assets.open("assets/clock/$scene$suffix.png").use { setImageBitmap(android.graphics.BitmapFactory.decodeStream(it)) }
             }
-        }, dp(164), dp(136), 12)
-        add(label(DateFormat.getTimeFormat(this).format(Date()), 50f, Color.WHITE, true), -1, -2, 6)
-        add(label(OrbitClock.label(this), 19f, muted, true), -1, -2, 32)
+            landscape.addView(layer,FrameLayout.LayoutParams(-1,-1))
+            if (suffix.isNotEmpty() && (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled())) {
+                val horizontal = scene == "tide"
+                val shift = if(horizontal) width*.085f else width*.028f
+                motion = ObjectAnimator.ofFloat(layer, if(horizontal) View.TRANSLATION_X else View.TRANSLATION_Y, -shift, shift).apply {
+                    duration = if(horizontal) 6200L else 3700L
+                    repeatMode = ValueAnimator.REVERSE
+                    repeatCount = ValueAnimator.INFINITE
+                }
+            }
+        }
+        add(landscape,width,width*3/5,20)
+        add(TextClock(this).apply {
+            format12Hour = "h:mm a"
+            format24Hour = "HH:mm"
+            textSize = 48f
+            typeface = Typeface.create("sans-serif-medium",Typeface.NORMAL)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+        },-1,-2,8)
+        add(label(OrbitClock.label(this), 22f, accent, true), -1, -2, 10)
+        val caption=OrbitClock.caption(this)
+        if(caption.isNotBlank()) add(label(caption,17f,muted).apply {
+            setLineSpacing(dp(3).toFloat(),1f)
+        },-1,-2,8)
 
         for ((action, title) in listOf("stop" to if (timer) "Stop timer" else "Stop alarm",
             "snooze" to "Snooze 5 min")) {
@@ -98,7 +141,7 @@ class OrbitClockRingActivity : Activity() {
                 setTextColor(if (primary) this@OrbitClockRingActivity.background else Color.WHITE)
                 val pill = GradientDrawable().apply {
                     cornerRadius = dp(30).toFloat()
-                    setColor(if (primary) gold else Color.rgb(35, 46, 67))
+                    setColor(if (primary) accent else Color.rgb(35, 46, 67))
                 }
                 background = RippleDrawable(ColorStateList.valueOf(0x30000000), pill, null)
                 setOnClickListener {
@@ -108,10 +151,15 @@ class OrbitClockRingActivity : Activity() {
                 }
             }, -1, -2, 10)
         }
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(this@OrbitClockRingActivity.background)
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(content)
+        }
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(this@OrbitClockRingActivity.background)
+            addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+            addView(controls,LinearLayout.LayoutParams(-1,-2))
             setOnApplyWindowInsetsListener { view, insets ->
                 @Suppress("DEPRECATION")
                 view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
@@ -119,6 +167,7 @@ class OrbitClockRingActivity : Activity() {
                 insets
             }
         })
+        if (hasWindowFocus()) motion?.start()
         handler.post(object : Runnable {
             override fun run() {
                 if (!OrbitClock.ringing(this@OrbitClockRingActivity, id)) finish()
@@ -127,7 +176,13 @@ class OrbitClockRingActivity : Activity() {
         })
     }
 
+    override fun onWindowFocusChanged(hasFocus:Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if(hasFocus) motion?.start() else motion?.cancel()
+    }
+
     override fun onDestroy() {
+        motion?.cancel()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }

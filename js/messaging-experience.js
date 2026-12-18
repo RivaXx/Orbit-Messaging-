@@ -235,10 +235,15 @@ function orbitRingAlarm(alarm) {
         document.body.append(panel);
     }
     panel.innerHTML = '<div class="orbit-ring-content"><span class="orbit-ring-status"></span>' +
-        '<img src="./assets/clock/orbital-sun.png" alt="" width="164" height="136">' +
-        '<time></time><h2 id="orbit-ringing-title"></h2><div class="orbit-ring-actions">' +
+        '<div class="ring-scene"><img alt=""><img class="scene-motion" alt=""></div>' +
+        '<time></time><h2 id="orbit-ringing-title"></h2><p class="ring-caption"></p><div class="orbit-ring-actions">' +
         '<button type="button" data-stop autofocus></button><button type="button" data-snooze>Snooze 5 min</button></div></div>';
     const timer = alarm.label === 'Timer finished' && !alarm.id;
+    const scene = timer ? 'nova' : ['dawn','tide','nova'].includes(alarm.scene) ? alarm.scene : 'dawn';
+    panel.dataset.scene=scene;
+    panel.querySelector('.ring-scene img').src='assets/clock/'+scene+'.png';
+    panel.querySelector('.scene-motion').src='assets/clock/'+scene+'-motion.png';
+    panel.querySelector('.ring-caption').textContent=alarm.caption || '';
     panel.querySelector('.orbit-ring-status').textContent = timer ? 'Timer complete' : 'Alarm ringing';
     panel.querySelector('time').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
     panel.querySelector('h2').textContent = alarm.label || 'Alarm';
