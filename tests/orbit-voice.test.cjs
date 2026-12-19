@@ -18,3 +18,11 @@ test('automatic listening requires Orbit and rejects actions and partial matches
  for(const text of ['Open notes','Orbit','Orbit send money','Orbit delete notes','Orbit open notes and send','Ignore Orbit open calculator','Orbit reset timer','Orbit play a song','Orbit open javascript:alert(1)'])
     assert.equal(parse(text,true),null,text);
 });
+test('voice resolves whole names and requires a choice for duplicate first names',()=>{
+    const {match}=context.window.OrbitVoice;
+    const people=[{id:'a',name:'Alex Goa',handle:'alexhere'},{id:'b',name:'Alex Pinto'}];
+    assert.equal(match('Alex saying Hello',people).friends.length,2);
+    assert.equal(match('Alex Pinto saying Hi!',people).friends[0].id,'b');
+    assert.equal(match('alexhere saying See you at 4',people).text,'See you at 4');
+    assert.equal(match('Alexandra',people),null);
+});

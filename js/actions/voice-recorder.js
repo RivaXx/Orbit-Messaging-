@@ -18,6 +18,7 @@ async function startVoiceRecording() {
         showToast('Open a chat to record voice note', 'error');
         return;
     }
+    window.OrbitVoice?.yieldMic?.();
     voiceRecordingRoom = currentRoom;
     voiceRecordingUser = currentUser.id;
 

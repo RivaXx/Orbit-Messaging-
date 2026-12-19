@@ -109,6 +109,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         }
         callback?.onReceiveValue(files)
     }
+    private val handsFree = OrbitHandsFree(this)
     private val voice = OrbitVoice(this)
     private var voicePermission: ((Boolean)->Unit)? = null
     private val askVoice = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
@@ -118,7 +119,13 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
     override fun onPause() {
         voice.stop()
+        handsFree.stop()
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-paused'))",null)
         super.onPause()
+    }
+    override fun onResume() {
+        super.onResume()
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-resumed'))",null)
     }
     private val requestPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionResult?.invoke()
@@ -175,7 +182,9 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onStop() {
+        handsFree.stop(true)
         voice.stop()
+        handsFree.stop()
         voicePermission?.invoke(false)
         voicePermission=null
         stopAlarmPreview();
@@ -186,6 +195,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        handsFree.destroy()
         unregisterReceiver(callEndReceiver)
         OrbitPush.foreground = false
         notifications.close()
@@ -287,6 +297,7 @@ class OrbitActivity : FlutterFragmentActivity() {
 
     private fun lock(notify: Boolean = true) {
         voice.stop()
+        handsFree.stop()
         notifications.clearPrivateAvatars()
         unlocked = false
         stickerShare.cancel()
@@ -575,6 +586,17 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 reply.postMessage(answer.put("error","Allow microphone access while Orbit is open.").toString())
                                 return
                             }
+                            if(request.optJSONObject("args")?.optBoolean("handsFree")==true){
+                                val key=request.getJSONObject("args").getInt("session")
+                                handsFree.start { kind,value ->
+                                    if(unlocked && !changingPin && OrbitPush.foreground){
+                                        val info=JSONObject().put("session",key).put("kind",kind).put("value",value)
+                                        page?.evaluateJavascript("window.OrbitVoice?.receive($info)",null)
+                                    }
+                                }
+                                reply.postMessage(answer.put("value",true).toString())
+                                return
+                            }
                             voice.listen { text, error ->
                                 if(!isDestroyed){
                                     if(error!=null)answer.put("error",error)
@@ -771,7 +793,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
             "playMusic" -> OrbitMusic.launch(this,args.optString("url"))
-            "voiceStop" -> { voice.stop(); true }
+            "voiceStop" -> { voice.stop(); handsFree.stop(args.optBoolean("release")); true }
             "calendarOpen" -> {
                 val time=args.getLong("start")
                 val id=args.optLong("event",-1)

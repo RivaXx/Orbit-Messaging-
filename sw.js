@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-284';
+const CACHE_NAME = 'orbit-runtime-285';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
     "./assets/wallpapers/tide.svg",
     "./assets/wallpapers/voyage-motion.svg",
     "./assets/wallpapers/voyage.svg",
-    "./js/orbit-voice.js?v=284", "./studio.css?v=284", "./js/orbit-studio.js?v=281",
+    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=285", "./studio.css?v=284", "./js/orbit-studio.js?v=285",
     "./assets/clock/aurora.png", "./assets/clock/aurora-motion.png",
     "./assets/clock/dunes.png", "./assets/clock/dunes-motion.png",
     "./assets/clock/voyage.png", "./assets/clock/voyage-motion.png",
@@ -218,7 +218,7 @@ const PRECACHE_URLS = [
     "./js/orbit-note-map.js?v=272", "./js/orbit-notes.js?v=275",
     "./",
     "./index.html",
-    "./sleep-guide.css?v=283", "./js/sleep-guide.js?v=279", "./guide.css?v=278", "./js/orbit-guide.js?v=284", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
+    "./sleep-guide.css?v=283", "./js/sleep-guide.js?v=279", "./guide.css?v=278", "./js/orbit-guide.js?v=285", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
     "./power-update.css?v=debt-260",
     "./js/orbit-profile.js?v=power-259",
     "./js/orbit-debts.js?v=notes-finance-263",
@@ -242,12 +242,12 @@ const PRECACHE_URLS = [
     "./clock-reliable.css?v=280",
     "./app-polish.css?v=orbit-1.6.0",
     "./js/config.js?v=chat-273",
-    "./js/rooms.js?v=power-259",
+    "./js/rooms.js?v=285",
     "./js/chat-actions.js?v=orbit-1.6.0",
     "./js/actions/media-lightbox.js?v=273",
     "./js/actions/media-preview.js?v=countdown-266",
     "./js/actions/file-viewer.js?v=chat-265",
-    "./js/actions/voice-recorder.js?v=orbit-1.6.0",
+    "./js/actions/voice-recorder.js?v=285",
     "./js/actions/chat-extras.js?v=firebase-240",
     "./js/messaging-notifications.js?v=previews-257",
     "./js/chat-gestures.js?v=orbit-1.6.0",
@@ -260,7 +260,7 @@ const PRECACHE_URLS = [
     "./js/chat/chat-realtime.js?v=workspace-258",
     "./js/chat.js?v=orbit-1.6.0",
     "./js/calculator.js?v=276",
-    "./js/tools.js?v=284",
+    "./js/tools.js?v=285",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=275",
     "./js/orbit-resume.js?v=275", "./js/ui/ui-navigation.js?v=284",

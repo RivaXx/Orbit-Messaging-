@@ -114,7 +114,7 @@
         add(box,'button','×',()=>{localStorage.setItem(key,Date.now());box.hidden=true}).setAttribute('aria-label','Dismiss profile reminder');
         box.hidden=false;
     }
-    window.OrbitStudio={leave,calendar,profile};
+    window.OrbitStudio={leave,calendar,profile,overlaps,openEvent};
     function resume(){
         if(currentUser?.id && localStorage.getItem('orbit.google.calendar.'+currentUser.id))calendar(false,true);
     }

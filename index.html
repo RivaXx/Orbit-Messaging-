@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.18</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.19</div>
                 </div>
             </div>
 
@@ -863,6 +863,7 @@
 
         <!-- Tab 10: FEATURE-RICH CALENDAR -->
         <div id="tab-calendar" class="contact-feed hide">
+            <button id="planner-expand" type="button" onclick="OrbitPlanner.open()"><i class="fa-solid fa-expand"></i> Full calendar</button>
             <div class="cal-header-bar">
                 <div class="cal-month-title" id="cal-current-month-label">September 2026</div>
                 <div style="display:flex; align-items:center; gap:8px;">
@@ -1383,6 +1384,16 @@
                 <button type="button" onclick="openOrbitGuide('terms')">Terms &amp; Conditions</button>
                 <button type="button" onclick="openOrbitGuide('contact')"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Contact admin</button>
             </div>
+            <details class="pref-group" name="preferences" hidden>
+              <summary><i class="fa-solid fa-microphone"></i><span>Voice assistant<small>Hands-free commands and messages</small></span><i class="fa-solid fa-chevron-down"></i></summary>
+              <section class="settings-section-block" id="settings-voice">
+                <label><input id="voice-persistent" type="checkbox" role="switch"> Listen while Orbit is open</label>
+                <p id="voice-state">Off</p>
+                <p>Downloads a 38 MB English voice pack once. Recognition runs on this phone. Stops in the background and pauses for calls. May use extra battery.</p>
+                <p>Say “Orbit open calendar” or “Orbit message Alex saying I am on my way”. Review, then say “Orbit send message” or “Orbit cancel”.</p>
+                <small>Speech pack by Vosk · Apache 2.0</small>
+              </section>
+            </details>
             <details class="pref-group" name="preferences" >
                 <summary><i class="fa-solid fa-image" aria-hidden="true"></i><span>Chat wallpaper<small>Patterns, photos and dimming</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                 <section class="settings-section-block" id="settings-chat-wallpaper">
@@ -1976,6 +1987,7 @@
                     <label><input type="radio" name="alarm-scene" value="voyage"><span><img loading="lazy" decoding="async" src="assets/clock/voyage.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/voyage-motion.png" alt="">Balloon ride</span></label>
                 </fieldset>
                 <div id="alarm-sound-slot"></div>
+                <label id="auto-song" hidden><input type="checkbox" id="alarm-autoplay"><span>Play YouTube on the alarm screen<small>Loads the linked player online when the alarm is visible, even on the lock screen. Uses media volume. Your alarm tone covers buffering or blocked playback.</small></span></label>
             </div>
             <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
         </div>
@@ -2687,13 +2699,13 @@
 <script defer src="js/config.js?v=chat-273"></script>
 <script defer src="js/orbit-encryption.js?v=countdown-266"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
-<script defer src="js/rooms.js?v=power-259"></script>
+<script defer src="js/rooms.js?v=285"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
     <script defer src="js/actions/media-lightbox.js?v=273"></script>
     <script defer src="js/media-source.js?v=chat-265"></script>
     <script defer src="js/actions/media-preview.js?v=countdown-266"></script>
     <script defer src="js/actions/file-viewer.js?v=chat-265"></script>
-    <script defer src="js/actions/voice-recorder.js?v=orbit-1.6.0"></script>
+    <script defer src="js/actions/voice-recorder.js?v=285"></script>
     <script defer src="js/notification-content.js?v=orbit-1.11.0"></script>
     <script defer src="js/actions/chat-extras.js?v=firebase-240"></script>
     <script defer src="js/messaging-notifications.js?v=previews-257"></script>
@@ -2707,7 +2719,7 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=284"></script>
+    <script defer src="js/tools.js?v=285"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
@@ -2894,20 +2906,28 @@
     <button class="sg-later" type="button">Maybe later</button>
   </div>
 </template>
-<button id="voice-hint" hidden aria-live="polite"><i class="fa-solid fa-wave-square"></i> Listening · Say “Orbit, open notes” <b>Stop</b></button>
+<button id="voice-hint" hidden aria-live="polite"><i class="fa-solid fa-wave-square"></i> <span>Listening</span> <b>Stop</b></button>
+<dialog id="orbit-planner" aria-label="Full calendar"></dialog>
+<dialog id="voice-message" aria-label="Review voice message">
+  <small>VOICE MESSAGE</small><h2 id="voice-peer"></h2><div id="voice-friends"></div>
+  <textarea id="voice-body" rows="4" aria-label="Message" placeholder="What should I write?"></textarea>
+  <p id="voice-advice"></p><div><button id="voice-cancel">Cancel</button><button id="voice-send">Send</button></div>
+</dialog>
 <dialog id="voice-options" aria-labelledby="voice-title">
   <header><span><i class="fa-solid fa-microphone"></i></span><button type="button" id="voice-close" aria-label="Close">×</button></header>
   <h2 id="voice-title">Voice commands</h2>
-  <p>Try “Orbit, open calculator”, “Open notes” or “Show my expenses”.</p>
+  <p>Try “Orbit, open calculator”, “Open notes” or “Orbit message Alex saying I’ll be there soon”.</p>
   <details><summary>More destinations</summary>Chats, friends, groups, global, debts, calendar, clock, alarms, timer, stopwatch, news, trending, compass, profile and settings.</details>
-  <label><input type="checkbox" id="voice-auto"> Listen when Orbit opens on Home</label>
+  <label><input type="checkbox" id="voice-auto"> Hands-free while open · 38 MB</label>
   <small id="voice-info"></small>
   <button type="button" id="voice-start">Start listening</button>
 </dialog>
-<script defer src="js/orbit-voice.js?v=284"></script>
+<link rel="stylesheet" href="planner.css?v=285">
+<script defer src="js/orbit-planner.js?v=285"></script>
+<script defer src="js/orbit-voice.js?v=285"></script>
 <link rel="stylesheet" href="studio.css?v=284">
-<script defer src="js/orbit-studio.js?v=281"></script>
-<script defer src="js/orbit-guide.js?v=284"></script>
+<script defer src="js/orbit-studio.js?v=285"></script>
+<script defer src="js/orbit-guide.js?v=285"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

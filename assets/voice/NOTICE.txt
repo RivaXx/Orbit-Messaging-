@@ -1,0 +1,1 @@
+Orbit hands-free uses Vosk Android and the optional Vosk small Indian English model from Alpha Cephei (https://alphacephei.com/vosk/), and Java Native Access (https://github.com/java-native-access/jna). Distributed under the Apache License, Version 2.0. See APACHE-2.0.txt.

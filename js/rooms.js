@@ -252,7 +252,7 @@ async function openDirectChat(otherUserId, otherUserName, otherDpUrl) {
         } catch(e) {}
     }
 
-    openChatRoom(finalRoomId, otherUserName, otherDpUrl, false, otherUserId);
+    return openChatRoom(finalRoomId, otherUserName, otherDpUrl, false, otherUserId);
 }
 
 // Global aliases so both openDirectChat and startDirectChat work identically

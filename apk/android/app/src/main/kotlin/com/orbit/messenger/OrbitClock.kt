@@ -87,10 +87,10 @@ internal object OrbitClock {
             if(intent.action=="snooze"){if(id=="timer"){val t=timer(c);t.put("paused",true).put("duration",300000).put("remaining",300000);prefs(c).edit().putString("timer",t.toString()).commit();timerAction(c,JSONObject().put("action","start").put("duration",300000))}else{val rows=alarms(c);rows.find{it.optString("id")==id}?.put("snoozeAt",System.currentTimeMillis()+300000)?.put("enabled",true);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}}
             prefs(c).edit().remove("ring").remove("ringCaption").remove("ringScene").apply();c.stopService(Intent(c,OrbitClockRingService::class.java));c.getSystemService(NotificationManager::class.java).cancel(201);return
         }
-        var label="Timer finished";var tone="orbit";var caption="";var scene="nova";var music=""
+        var label="Timer finished";var tone="orbit";var caption="";var scene="nova";var music="";var autoMusic=false
         if(id=="timer"){val t=timer(c);if(!t.optBoolean("running")||remaining(c,t)>1500)return;t.put("running",false).put("finished",true).put("remaining",0).put("paused",false);prefs(c).edit().putString("timer",t.toString()).commit()}
-        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;music=OrbitMusic.link(row.optString("musicUrl"))?.toString().orEmpty();caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
-        prefs(c).edit().putString("ring",id).putString("ringLabel",label).putString("ringCaption",caption).putString("ringScene",scene).putString("ringMusic",music).apply()
+        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;autoMusic=row.optBoolean("autoMusic");music=OrbitMusic.link(row.optString("musicUrl"))?.toString().orEmpty();caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
+        prefs(c).edit().putString("ring",id).putString("ringLabel",label).putString("ringCaption",caption).putString("ringScene",scene).putString("ringMusic",music).putBoolean("ringAuto",autoMusic).apply()
         val ring=Intent(c,OrbitClockRingService::class.java).putExtra("id",id).putExtra("label",label).putExtra("tone",tone)
         try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(ring)else c.startService(ring)}catch(_:Exception){c.getSystemService(NotificationManager::class.java).notify(201,notification(c,id,label,true))}
     }
@@ -105,6 +105,7 @@ internal object OrbitClock {
     }
     private fun sceneName(value:String) = if(value in listOf("dawn","tide","nova","aurora","dunes","voyage")) value else "dawn"
     fun scene(c:Context) = sceneName(prefs(c).getString("ringScene",null).orEmpty())
+    fun autoplay(c:Context)=prefs(c).getBoolean("ringAuto",false)
     fun music(c:Context)=prefs(c).getString("ringMusic",null).orEmpty()
     fun caption(c:Context) = prefs(c).getString("ringCaption",null).orEmpty()
     fun ringing(c:Context,id:String)=prefs(c).getString("ring",null)==id
@@ -112,10 +113,22 @@ internal object OrbitClock {
 }
 class OrbitClockReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){runCatching{OrbitClock.receive(context,intent)}}}
 class OrbitClockRingService:Service(){
+    companion object {
+        private var active:OrbitClockRingService?=null
+        fun musicPlaying(id:String){
+            val service=active?:return
+            if(id!=service.ringId)return
+            service.handler.removeCallbacks(service.restoreTone)
+            service.handler.postDelayed(service.restoreTone,1600)
+            runCatching{service.player?.setVolume(0f,0f)}
+        }
+    }
+    private val restoreTone=Runnable{runCatching{player?.setVolume(1f,1f)}}
+
     private var player:MediaPlayer?=null;private var wake:PowerManager.WakeLock?=null;private val handler=Handler(Looper.getMainLooper());private var ringId=""
     override fun onBind(intent:Intent?)=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
-        val id=intent?.getStringExtra("id")?:return START_NOT_STICKY;if(!OrbitClock.ringing(this,id)){stopSelf();return START_NOT_STICKY};ringId=id
+        val id=intent?.getStringExtra("id")?:return START_NOT_STICKY;if(!OrbitClock.ringing(this,id)){stopSelf();return START_NOT_STICKY};ringId=id;active=this
         startForeground(201,OrbitClock.notification(this,id,intent.getStringExtra("label")?:"Orbit alarm"))
         player?.release();player=null
         if(wake?.isHeld==true)wake?.release();wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Orbit:alarm").apply{acquire(125000)}
@@ -124,5 +137,5 @@ class OrbitClockRingService:Service(){
         handler.removeCallbacksAndMessages(null);handler.postDelayed({OrbitClock.receive(this,Intent().setAction("stop").setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id))))},120000)
         return START_NOT_STICKY
     }
-    override fun onDestroy(){handler.removeCallbacksAndMessages(null);player?.release();if(wake?.isHeld==true)wake?.release();stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}
+    override fun onDestroy(){if(active===this)active=null;handler.removeCallbacksAndMessages(null);player?.release();if(wake?.isHeld==true)wake?.release();stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy()}
 }

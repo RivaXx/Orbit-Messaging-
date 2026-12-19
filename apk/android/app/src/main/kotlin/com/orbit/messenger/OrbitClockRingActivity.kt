@@ -63,7 +63,9 @@ class OrbitClockRingActivity : Activity() {
             if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
 
+    private var video:OrbitAlarmVideo?=null
     private fun render(intent: Intent) {
+        video?.releasePlayer();video=null
         handler.removeCallbacksAndMessages(null)
         val id = intent.data?.lastPathSegment ?: return finish()
         if (!OrbitClock.ringing(this, id)) return finish()
@@ -115,7 +117,11 @@ class OrbitClockRingActivity : Activity() {
                 }
             }
         }
-        add(landscape,width,width*3/5,20)
+        val source=OrbitMusic.link(OrbitClock.music(this))
+        if(!timer && OrbitClock.autoplay(this) && source!=null){
+            video=runCatching{OrbitAlarmVideo(this,id,source)}.getOrNull()
+        }
+        if(video!=null)add(video!!,-1,dp(210),12) else add(landscape,width,width*3/5,20)
         add(TextClock(this).apply {
             format12Hour = "h:mm a"
             format24Hour = "HH:mm"
@@ -178,17 +184,18 @@ class OrbitClockRingActivity : Activity() {
         handler.post(object : Runnable {
             override fun run() {
                 if (!OrbitClock.ringing(this@OrbitClockRingActivity, id)) finish()
-                else handler.postDelayed(this, 500)
+                else {video?.checkPlayer();handler.postDelayed(this, 500)}
             }
         })
     }
 
     override fun onWindowFocusChanged(hasFocus:Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if(hasFocus) motion?.start() else motion?.cancel()
+        if(hasFocus) motion?.start() else {motion?.cancel();video?.checkPlayer()}
     }
 
     override fun onDestroy() {
+        video?.releasePlayer();video=null
         motion?.cancel()
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()

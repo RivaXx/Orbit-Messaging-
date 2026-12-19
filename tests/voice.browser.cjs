@@ -3,23 +3,39 @@ const assert=require('node:assert/strict');
 await p.evaluate(()=>{
  closeSettingsModal();
  window.calls=[];
- window.phrase='Orbit open calculator';
  window.OrbitDevice=async(method,args)=>{
-  if(method==='voiceListen'){calls.push(args.prompt);return phrase}
+  if(method==='voiceListen'){calls.push(args);window.ticket=args.session;return true}
   return true;
  };
+ OrbitVoice.onOpen(currentUser.id);
+ window.say=value=>OrbitVoice.receive({session:ticket,kind:'speech',value});
 });
-await p.waitForTimeout(400);
-await p.screenshot({path:process.env.TEMP+'/voice284-home.png'});
 await p.click('#orbit-voice');
 await p.check('#voice-auto');
-await p.screenshot({path:process.env.TEMP+'/voice284-options.png'});
 await p.click('#voice-start');
+await p.evaluate(()=>say('Orbit open calculator'));
 await p.waitForSelector('#tab-calculator:not(.hide)',{state:'attached',timeout:3000});
-await p.evaluate(()=>{window.phrase='Orbit open notes';OrbitVoice.onOpen(currentUser.id)});
+await p.evaluate(()=>say('Orbit open notes'));
 await p.waitForSelector('#tab-notes:not(.hide)',{state:'attached',timeout:5000});
-assert.deepEqual(await p.evaluate(()=>window.calls),[true,false]);
-await p.evaluate(()=>{switchTab('main-chats');window.phrase='Orbit open expense app';OrbitVoice.onOpen(currentUser.id)});
+await p.evaluate(()=>say('Orbit open expense app'));
 await p.waitForSelector('.finance-screen',{timeout:8000});
-console.log('Voice mic, calculator, auto-listen, Notes and expenses passed');
+await p.evaluate(()=>{
+ OrbitExpenses.close();switchTab('main-chats');
+ window.sent=[];
+ ensureSupabase=async()=>({from:table=>({select:()=>({or:()=>({eq:async()=>({data:['1','2'].map(friend_id=>({user_id:currentUser.id,friend_id}))})}),in:async()=>({data:[{user_id:'1',first_name:'Alex',last_name:'Cole'},{user_id:'2',first_name:'Alex',last_name:'Smith'}]})})})});
+ openDirectChat=async id=>{activeChatPeerId=id;currentRoom='example';document.getElementById('screen-chat').classList.add('active')};
+ sendMessage=async()=>sent.push([activeChatPeerId,document.getElementById('msg-input').value]);
+ say('orbit message alex saying hello there');
+});
+await p.waitForSelector('#voice-friends button');
+assert.equal(await p.locator('#voice-friends button').count(),2);
+await p.locator('#voice-friends button').last().click();
+await p.evaluate(()=>say('orbit append tomorrow'));
+assert.deepEqual(await p.evaluate(()=>sent),[]);
+await p.evaluate(()=>say('orbit send message'));
+await p.waitForFunction(()=>sent.length===1,null,{timeout:3500});
+assert.deepEqual(await p.evaluate(()=>sent),[['2','hello there tomorrow']]);
+await p.evaluate(()=>{document.getElementById('voice-persistent').click();say('orbit open notes')});
+assert.equal(await p.evaluate(()=>localStorage.getItem('orbit.handsFree.v1.'+currentUser.id)),'no');
+console.log('Voice session, calculator, notes, expenses, friend disambiguation, review and send passed');
 }finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

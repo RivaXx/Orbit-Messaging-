@@ -43,6 +43,13 @@ kotlin {
 }
 
 dependencies {
+    val speechLibs = System.getenv("ORBIT_SPEECH_LIBS")
+    if (speechLibs != null) {
+        implementation(files("$speechLibs/vosk.aar", "$speechLibs/jna.aar"))
+    } else {
+        implementation("com.alphacephei:vosk-android:0.3.47@aar")
+        implementation("net.java.dev.jna:jna:5.13.0@aar")
+    }
     implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.webkit:webkit:1.12.1")

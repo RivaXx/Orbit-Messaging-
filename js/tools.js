@@ -263,6 +263,11 @@ function openAddAlarmModal(id = null) {
     const music = document.getElementById('orbit-alarm-music');
     if (tone) tone.value = alarm?.tone || 'orbit';
     if (music) music.value = alarm?.musicUrl || '';
+    const autoMusic=document.getElementById('alarm-autoplay');
+    if(autoMusic){
+        autoMusic.parentElement.hidden=!window.OrbitDevice;
+        autoMusic.checked=Boolean(alarm?.autoMusic);
+    }
     document.querySelectorAll('[data-orbit-alarm-day]').forEach(input => {
         input.checked = !!alarm && (!Array.isArray(alarm.days) || alarm.days.includes(Number(input.dataset.orbitAlarmDay)));
     });
@@ -318,6 +323,7 @@ function saveNewAlarm() {
         caption: document.getElementById('alarm-caption').value.trim().slice(0,240),
         scene: document.querySelector('#alarm-scenes input:checked')?.value || 'dawn',
         tone: document.getElementById('orbit-alarm-tone')?.value || 'orbit',
+        autoMusic: Boolean(musicInput && document.getElementById('alarm-autoplay')?.checked),
         musicUrl: orbitMusicUrl(document.getElementById('orbit-alarm-music')?.value || ''),
         days: [...document.querySelectorAll('[data-orbit-alarm-day]:checked')].map(input => Number(input.dataset.orbitAlarmDay)),
         enabled: previous?.enabled ?? true
@@ -1107,8 +1113,10 @@ function orbitCalendarFile(event) {
     const encoder = new TextEncoder();
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbit Messenger//Calendar//EN', 'BEGIN:VEVENT',
         'UID:' + escapeText(event.id) + '@orbit-messaging.vercel.app',
-        'DTSTAMP:' + stamp(new Date()), 'DTSTART:' + stamp(start),
-        'DTEND:' + stamp(new Date(start.getTime() + 3600000)),
+        'DTSTAMP:' + stamp(new Date()), event.time?'DTSTART:' + stamp(start):'DTSTART;VALUE=DATE:'+event.date.replaceAll('-',''),
+        event.time?'DTEND:' + stamp(event.end?new Date(event.date+'T'+event.end):new Date(start.getTime() + 3600000)):
+            'DTEND;VALUE=DATE:'+new Date(Date.parse(event.date+'T00:00:00Z')+86400000).toISOString().slice(0,10).replaceAll('-',''),
+        'LOCATION:'+escapeText(event.place),
         'SUMMARY:' + escapeText(event.title), 'DESCRIPTION:' + escapeText(event.desc),
         'END:VEVENT', 'END:VCALENDAR'];
     return lines.map(line => {
