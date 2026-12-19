@@ -119,3 +119,12 @@ test('reopening a lightbox does not multiply its gesture listeners',()=>{
  const {c,element}=context();let listeners=0;const modal=element(),img=element();modal.addEventListener=()=>listeners++;
  vm.runInContext(read('js/chat-gestures.js'),c);c.window.initLightboxGestures(modal,img);c.window.initLightboxGestures(modal,img);assert.equal(listeners,3);
 });
+
+test('alarm music normalizes supported song and playlist links and rejects other addresses',()=>{
+ const {c}=context();
+ for(const input of ['https://youtu.be/abcdefghijk?si=s','https://www.youtube.com/shorts/abcdefghijk','https://music.youtube.com/watch?v=abcdefghijk&si=share','https://m.youtube.com/watch?v=abcdefghijk'])
+    assert.equal(c.orbitMusicUrl(input),'https://music.youtube.com/watch?v=abcdefghijk');
+ assert.equal(c.orbitMusicUrl('https://www.youtube.com/playlist?list=PL1234'),'https://music.youtube.com/playlist?list=PL1234');
+ for(const value of ['https://music.youtube.com/','https://evil.example/watch?v=demo','javascript:alert(1)','https://music.youtube.com/watch?v=ab%20cd','https://user@youtube.com/watch?v=abc'])
+    assert.equal(c.orbitMusicUrl(value),'');
+});

@@ -73,7 +73,7 @@
  const originalSwitch=switchClockView;window.switchClockView=function(view,button){originalSwitch(view,button);paint(true);run();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cancelAnimationFrame(frame);frame=0;}else void refresh();});window.addEventListener('orbit-android-resume',()=>void refresh());window.addEventListener('pagehide',save);
  async function init(){restore();const panel=el('tab-clock');if(panel&&!el('orbit-clock-readiness')){const status=document.createElement('button');status.type='button';status.id='orbit-clock-readiness';status.className='orbit-clock-readiness';status.textContent=native()?'Checking Android alarm permissions…':'Web clock · keep this page open for alarms';status.onclick=orbitEnableClockNotifications;panel.prepend(status);}
-  const note=el('orbit-alarm-music')?.closest('.orbit-clock-controls')?.querySelector('small');if(note&&native())note.textContent='Android alarm tones ring while the app is closed. Allow notifications and exact alarms. Music links open only when tapped.';
+  const note=el('orbit-alarm-music')?.closest('.orbit-clock-controls')?.querySelector('small');if(note&&native())note.textContent='Android alarm tones ring while the app is closed. Allow notifications and exact alarms. Tap Stop & play music on the alarm screen to open your link. YouTube Music may require Play.';
   if(el('timer-inp-min'))el('timer-inp-min').max='1440';paint(true);run();if(native())await refresh();
   const version=el('orbit-current-version');if(version&&native())try{version.textContent=await OrbitDevice('versionName');}catch(_){}
  }

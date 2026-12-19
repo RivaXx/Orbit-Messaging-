@@ -14,7 +14,6 @@ import android.os.Looper
 import android.app.KeyguardManager
 import android.view.View
 import android.view.inputmethod.InputMethodManager
-import android.provider.AlarmClock
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -110,6 +109,17 @@ class OrbitActivity : FlutterFragmentActivity() {
         }
         callback?.onReceiveValue(files)
     }
+    private val voice = OrbitVoice(this)
+    private var voicePermission: ((Boolean)->Unit)? = null
+    private val askVoice = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        val done = voicePermission
+        voicePermission = null
+        done?.invoke(allowed)
+    }
+    override fun onPause() {
+        voice.stop()
+        super.onPause()
+    }
     private val requestPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionResult?.invoke()
         permissionResult = null
@@ -165,6 +175,9 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onStop() {
+        voice.stop()
+        voicePermission?.invoke(false)
+        voicePermission=null
         stopAlarmPreview();
         OrbitPush.foreground = false
         stoppedAt = SystemClock.elapsedRealtime()
@@ -273,6 +286,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     @Volatile private var changingPin = false
 
     private fun lock(notify: Boolean = true) {
+        voice.stop()
         notifications.clearPrivateAvatars()
         unlocked = false
         stickerShare.cancel()
@@ -554,6 +568,28 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }) ?: reply.postMessage(answer.put("value",false).toString())
                         return@addWebMessageListener
                     }
+                    if(method=="voiceListen"){
+                        check(voicePermission==null){"Microphone permission is already pending."}
+                        fun begin(granted:Boolean){
+                            if(!granted || !unlocked || changingPin || isDestroyed || !OrbitPush.foreground){
+                                reply.postMessage(answer.put("error","Allow microphone access while Orbit is open.").toString())
+                                return
+                            }
+                            voice.listen { text, error ->
+                                if(!isDestroyed){
+                                    if(error!=null)answer.put("error",error)
+                                    else answer.put("value",if(unlocked && !changingPin)text else "")
+                                    reply.postMessage(answer.toString())
+                                }
+                            }
+                        }
+                        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)begin(true)
+                        else if(request.optJSONObject("args")?.optBoolean("prompt")==true){
+                            voicePermission=::begin
+                            try{ askVoice.launch(Manifest.permission.RECORD_AUDIO) }catch(e:Exception){voicePermission=null;throw e}
+                        }else begin(false)
+                        return@addWebMessageListener
+                    }
                     if(method=="googleMonth"){
                         val args=request.getJSONObject("args")
                         fun query(granted:Boolean){
@@ -734,29 +770,8 @@ class OrbitActivity : FlutterFragmentActivity() {
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
-            "musicAlarm" -> {
-                val hour=args.getInt("hour")
-                val minute=args.getInt("minute")
-                require(hour in 0..23 && minute in 0..59)
-                val days=args.getJSONArray("days")
-                require(days.length()<=7)
-                val repeats=ArrayList<Int>()
-                for(i in 0 until days.length()){
-                    val day=days.getInt(i)
-                    require(day in 0..6)
-                    repeats.add(day+1)
-                }
-                val intent=Intent(AlarmClock.ACTION_SET_ALARM).apply{
-                    setPackage("com.google.android.deskclock")
-                    putExtra(AlarmClock.EXTRA_HOUR,hour)
-                    putExtra(AlarmClock.EXTRA_MINUTES,minute)
-                    putExtra(AlarmClock.EXTRA_MESSAGE,args.optString("label").take(80))
-                    putExtra(AlarmClock.EXTRA_SKIP_UI,false)
-                    if(repeats.isNotEmpty())putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS,repeats)
-                }
-                try{startActivity(intent);true}
-                catch(_:android.content.ActivityNotFoundException){false}
-            }
+            "playMusic" -> OrbitMusic.launch(this,args.optString("url"))
+            "voiceStop" -> { voice.stop(); true }
             "calendarOpen" -> {
                 val time=args.getLong("start")
                 val id=args.optLong("event",-1)

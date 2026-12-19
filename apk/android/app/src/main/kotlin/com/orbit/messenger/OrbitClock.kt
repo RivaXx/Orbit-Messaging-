@@ -87,10 +87,10 @@ internal object OrbitClock {
             if(intent.action=="snooze"){if(id=="timer"){val t=timer(c);t.put("paused",true).put("duration",300000).put("remaining",300000);prefs(c).edit().putString("timer",t.toString()).commit();timerAction(c,JSONObject().put("action","start").put("duration",300000))}else{val rows=alarms(c);rows.find{it.optString("id")==id}?.put("snoozeAt",System.currentTimeMillis()+300000)?.put("enabled",true);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}}
             prefs(c).edit().remove("ring").remove("ringCaption").remove("ringScene").apply();c.stopService(Intent(c,OrbitClockRingService::class.java));c.getSystemService(NotificationManager::class.java).cancel(201);return
         }
-        var label="Timer finished";var tone="orbit";var caption="";var scene="nova"
+        var label="Timer finished";var tone="orbit";var caption="";var scene="nova";var music=""
         if(id=="timer"){val t=timer(c);if(!t.optBoolean("running")||remaining(c,t)>1500)return;t.put("running",false).put("finished",true).put("remaining",0).put("paused",false);prefs(c).edit().putString("timer",t.toString()).commit()}
-        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
-        prefs(c).edit().putString("ring",id).putString("ringLabel",label).putString("ringCaption",caption).putString("ringScene",scene).apply()
+        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;music=OrbitMusic.link(row.optString("musicUrl"))?.toString().orEmpty();caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
+        prefs(c).edit().putString("ring",id).putString("ringLabel",label).putString("ringCaption",caption).putString("ringScene",scene).putString("ringMusic",music).apply()
         val ring=Intent(c,OrbitClockRingService::class.java).putExtra("id",id).putExtra("label",label).putExtra("tone",tone)
         try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(ring)else c.startService(ring)}catch(_:Exception){c.getSystemService(NotificationManager::class.java).notify(201,notification(c,id,label,true))}
     }
@@ -105,6 +105,7 @@ internal object OrbitClock {
     }
     private fun sceneName(value:String) = if(value in listOf("dawn","tide","nova","aurora","dunes","voyage")) value else "dawn"
     fun scene(c:Context) = sceneName(prefs(c).getString("ringScene",null).orEmpty())
+    fun music(c:Context)=prefs(c).getString("ringMusic",null).orEmpty()
     fun caption(c:Context) = prefs(c).getString("ringCaption",null).orEmpty()
     fun ringing(c:Context,id:String)=prefs(c).getString("ring",null)==id
     fun label(c:Context)=prefs(c).getString("ringLabel","Orbit alarm")!!

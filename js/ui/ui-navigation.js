@@ -47,6 +47,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     // Give the cached chat list its first frame before optional suites start.
     const launchOwner=currentUser.id;
     window.OrbitSleepGuide?.start(launchOwner);
+    window.OrbitVoice?.onOpen(launchOwner);
     window.OrbitStudio?.leave();
     setTimeout(()=>window.OrbitStudio?.profile(launchOwner),1400);
     setTimeout(()=>{if(currentUser?.id===launchOwner)window.OrbitActivity?.start(launchOwner);},0);

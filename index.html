@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.17</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.18</div>
                 </div>
             </div>
 
@@ -375,6 +375,7 @@
             <div class="search-glass-inner">
                 <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted);"></i>
                 <input type="text" id="search-input" placeholder="Search chats, contacts, or news..." oninput="handleSearch(this.value)">
+                <button type="button" id="orbit-voice" class="btn-reset" aria-label="Voice commands" aria-pressed="false"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
                 <button class="btn-reset" onclick="showNewGroupModal()" title="New Group" style="color:var(--accent); font-size:16px;">
                     <i class="fa-solid fa-plus-circle"></i>
                 </button>
@@ -1975,13 +1976,6 @@
                     <label><input type="radio" name="alarm-scene" value="voyage"><span><img loading="lazy" decoding="async" src="assets/clock/voyage.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/voyage-motion.png" alt="">Balloon ride</span></label>
                 </fieldset>
                 <div id="alarm-sound-slot"></div>
-                <details id="music-clock" hidden>
-                    <summary><i class="fa-solid fa-music" aria-hidden="true"></i> YouTube Music alarm</summary>
-                    <p>Google Clock creates a separate alarm with this time, label and repeat days. In Clock, tap its sound, choose YouTube Music and search for your song. Premium required.</p>
-                    <button type="button" id="music-clock-open">Create in Google Clock ↗</button>
-                    <p role="status"></p>
-                    <a hidden href="https://play.google.com/store/apps/details?id=com.google.android.deskclock" target="_blank" rel="noopener">Get Google Clock</a>
-                </details>
             </div>
             <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
         </div>
@@ -2688,7 +2682,7 @@
 <script defer type="module" src="js/chat-animations.mjs?v=orbit-1.6.0"></script>
 <link rel="stylesheet" href="orbit-mobile.css?v=orbit-1.6.0">
 <script defer src="js/chat-viewport.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-device.js?v=281"></script>
+<script defer src="js/orbit-device.js?v=284"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=chat-273"></script>
 <script defer src="js/orbit-encryption.js?v=countdown-266"></script>
@@ -2713,11 +2707,11 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=283"></script>
+    <script defer src="js/tools.js?v=284"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
-    <script defer src="js/ui/ui-navigation.js?v=281"></script>
+    <script defer src="js/ui/ui-navigation.js?v=284"></script>
     <script defer src="js/ui/ui-modals.js?v=283"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
@@ -2804,8 +2798,8 @@
     <script defer src="js/weather-companion.js?v=orbit-1.11.0"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
-    <script defer src="js/messaging-experience.js?v=281"></script>
-    <script defer src="js/clock-reliable.js?v=269"></script>
+    <script defer src="js/messaging-experience.js?v=284"></script>
+    <script defer src="js/clock-reliable.js?v=284"></script>
     <script defer src="js/notification-actions.js?v=activity-230"></script>
 <script defer src="js/call-experience.js?v=workspace-258"></script>
 <script defer src="js/orbit-interface.js?v=orbit-1.11.0"></script>
@@ -2900,9 +2894,20 @@
     <button class="sg-later" type="button">Maybe later</button>
   </div>
 </template>
-<link rel="stylesheet" href="studio.css?v=283">
+<button id="voice-hint" hidden aria-live="polite"><i class="fa-solid fa-wave-square"></i> Listening · Say “Orbit, open notes” <b>Stop</b></button>
+<dialog id="voice-options" aria-labelledby="voice-title">
+  <header><span><i class="fa-solid fa-microphone"></i></span><button type="button" id="voice-close" aria-label="Close">×</button></header>
+  <h2 id="voice-title">Voice commands</h2>
+  <p>Try “Orbit, open calculator”, “Open notes” or “Show my expenses”.</p>
+  <details><summary>More destinations</summary>Chats, friends, groups, global, debts, calendar, clock, alarms, timer, stopwatch, news, trending, compass, profile and settings.</details>
+  <label><input type="checkbox" id="voice-auto"> Listen when Orbit opens on Home</label>
+  <small id="voice-info"></small>
+  <button type="button" id="voice-start">Start listening</button>
+</dialog>
+<script defer src="js/orbit-voice.js?v=284"></script>
+<link rel="stylesheet" href="studio.css?v=284">
 <script defer src="js/orbit-studio.js?v=281"></script>
-<script defer src="js/orbit-guide.js?v=281"></script>
+<script defer src="js/orbit-guide.js?v=284"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

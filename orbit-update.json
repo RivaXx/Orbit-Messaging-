@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.17",
-  "versionCode": 283,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.17/Orbit-Messenger-v1.24.17.apk",
-  "summary": "Light mode, chat wallpapers and music alarms",
+  "versionName": "1.24.18",
+  "versionCode": 284,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.18/Orbit-Messenger-v1.24.18.apk",
+  "summary": "Voice navigation and music links",
   "changes": [
-    "Steady wallpaper while typing and clear emoji backgrounds",
-    "Light mode for Notes and emoji tiles",
-    "Animated calls and alarms guide plus Google Clock handoff for YouTube Music"
+    "Open tools by voice from Home",
+    "Optional Android listening on open",
+    "Test a music link and launch it from the ringing alarm"
   ],
-  "sha256": "24f68de1b40b14b8b1eea8595bf41b467b783919b4c93b1d1ca95b39e978d4b3",
-  "bytes": 83614126,
+  "sha256": "44e923d9d7d927bfb6cb2079093608bfc298fee76b9100607b314d33be84aa52",
+  "bytes": 83634232,
   "delta": {
-    "baseCode": 282,
-    "baseSha256": "73bbbe35bec982e22e8fcba8fb24b7af2bfbeaa3d1047b4dc4936878d89363c3",
-    "sha256": "97acd1eb29055b77884394cd06c93a660377e8a7a8f3f39a7adee7c76edc9056",
-    "bytes": 20059961,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.17/Orbit-v1.24.17-from-282.odp"
+    "baseCode": 283,
+    "baseSha256": "24f68de1b40b14b8b1eea8595bf41b467b783919b4c93b1d1ca95b39e978d4b3",
+    "sha256": "27232626bb13bc4c35688c7ff66a79e89a9bc953f14e6410de2ce9758013fd7d",
+    "bytes": 3640448,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.18/Orbit-v1.24.18-from-283.odp"
   }
 }

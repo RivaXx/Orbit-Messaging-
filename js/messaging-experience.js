@@ -194,7 +194,18 @@ async function orbitClockNotify(title,body) {
     try{const registration=await navigator.serviceWorker?.getRegistration();if(registration)await registration.showNotification(title,options);else new Notification(title,options);}catch(_){}
 }
 function orbitMusicUrl(value) {
-    try{const url=new URL(value);return url.protocol==='https:'&&['music.youtube.com','www.youtube.com','youtube.com','youtu.be'].includes(url.hostname)?url.href:'';}catch(_){return '';}
+    try{
+        const url=new URL(String(value||'').trim());
+        if(url.protocol!=='https:'||url.username||url.password||url.port||!['music.youtube.com','www.youtube.com','youtube.com','m.youtube.com','youtu.be'].includes(url.hostname))return '';
+        const [,kind,part]=url.pathname.split('/');
+        const id=url.hostname==='youtu.be'?kind:kind==='watch'?url.searchParams.get('v'):['shorts','embed','live'].includes(kind)?part:null;
+        const list=url.searchParams.get('list'), valid=v=>v&&/^[a-zA-Z0-9_-]{1,150}$/.test(v);
+        if(!valid(id)&&!valid(list))return '';
+        const result=new URL(valid(id)?'https://music.youtube.com/watch':'https://music.youtube.com/playlist');
+        if(valid(id))result.searchParams.set('v',id);
+        if(valid(list))result.searchParams.set('list',list);
+        return result.href;
+    }catch(_){return ''}
 }
 const orbitExtraAlarmTones = {
     aurora: 'Aurora', marimba: 'Marimba', pulse: 'Pulse',
@@ -251,10 +262,12 @@ function orbitRingAlarm(alarm) {
     stop.textContent = timer ? 'Stop timer' : 'Stop alarm';
     stop.onclick = orbitStopAlarm;
     panel.querySelector('[data-snooze]').onclick = orbitSnoozeAlarm;
+    panel.querySelector('.orbit-ring-content a')?.remove();
     const music = orbitMusicUrl(alarm.musicUrl);
     if (music) {
         const link = document.createElement('a');
-        Object.assign(link, {href: music, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open YouTube Music'});
+        Object.assign(link, {href: music, target: '_blank', rel: 'noopener noreferrer', textContent: 'Stop & play music'});
+        link.onclick=()=>orbitStopAlarm();
         panel.querySelector('.orbit-ring-content').append(link);
     }
     panel.showModal();
@@ -282,7 +295,7 @@ function orbitInitClockControls() {
     controls.innerHTML='<label>Ringtone<select id="orbit-alarm-tone" class="glass-input"><optgroup label="Orbit sounds"><option value="orbit">Orbit</option><option value="gentle">Gentle</option><option value="classic">Classic</option>' +
         Object.entries(orbitExtraAlarmTones).map(([id, name]) => '<option value="' + id + '">' + name + '</option>').join('') + '</optgroup>' +
         (window.OrbitDevice ? '<optgroup label="Phone defaults"><option value="phone-alarm">Default alarm</option><option value="phone-ring">Default ringtone</option><option value="phone-notification">Default notification</option></optgroup>' : '') +
-        '</select></label><button type="button" id="orbit-alarm-preview">Preview tone</button><label>YouTube Music link (optional)<input id="orbit-alarm-music" type="url" class="glass-input" placeholder="https://music.youtube.com/…"></label><small>A link opens when you tap it. Built-in tones ring while Orbit is open; sleeping or closed browsers cannot reliably run alarms.</small><button type="button" id="orbit-clock-permission">Enable clock notifications</button>';
+        '</select></label><button type="button" id="orbit-alarm-preview">Preview tone</button><label>YouTube Music link (optional)<input id="orbit-alarm-music" type="url" class="glass-input" placeholder="https://music.youtube.com/…"></label><button type="button" id="orbit-test-music">Test music link ↗</button><small>Tap Stop & play music when the alarm rings. Built-in tones ring while Orbit is open; sleeping or closed browsers cannot reliably run alarms.</small><button type="button" id="orbit-clock-permission">Enable clock notifications</button>';
     label.after(controls);
     const picker = document.getElementById('orbit-alarm-tone');
     document.getElementById('orbit-alarm-preview').onclick = async () => {

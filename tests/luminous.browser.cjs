@@ -38,19 +38,14 @@ assert.ok(parseFloat(resized[0].split(',')[1])>=resized[3]);
 assert.equal(await p.locator('.orbit-emoji-only').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
 await p.evaluate(()=>{
  window.OrbitAndroidVisibleHeight=0;orbitUpdateChatViewport();
- window.OrbitDevice=async(method,args)=>{if(method==='musicAlarm'){window.sent=args;return false}return true};
+ window.OrbitDevice=async(method,args)=>{if(method==='playMusic')window.sent=args;return true};
  openAddAlarmModal();
- document.querySelector('#alarm-time-inp').value='05:15';
- document.querySelector('[data-days="12345"]').click();
- document.querySelector('#music-clock-open').click();
+ document.getElementById('orbit-alarm-music').value='https://youtu.be/abcdefghijk?si=sample';
+ document.getElementById('orbit-test-music').click();
 });
-assert.deepEqual(await p.evaluate(()=>window.sent),{hour:5,minute:15,days:[1,2,3,4,5],label:'Alarm'});
-assert.equal(await p.evaluate(()=>document.querySelector('#music-clock a').hidden),false);
-await p.evaluate(async()=>{
- window.OrbitDevice=async()=>true;
- await document.querySelector('#music-clock-open').onclick();
-});
-assert.equal(await p.locator('#modal-add-alarm.active').count(),0);
+assert.deepEqual(await p.evaluate(()=>window.sent),{url:'https://music.youtube.com/watch?v=abcdefghijk'});
+assert.equal(await p.locator('#music-clock').count(),0);
+await p.evaluate(()=>closeAddAlarmModal());
 await p.evaluate(()=>{
  document.body.classList.remove('light-mode');
  window.OrbitAndroidVisibleHeight=420;orbitUpdateChatViewport();
@@ -59,5 +54,5 @@ await p.waitForTimeout(350);
 const short=await bounds();
 assert.equal(short[0],initial[0]);
 assert.equal(short[2],initial[0]);
-console.log('Light mode, keyboard and Google Clock handoff passed');
+console.log('Light mode, keyboard and music link passed');
 }finally{await b.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1})

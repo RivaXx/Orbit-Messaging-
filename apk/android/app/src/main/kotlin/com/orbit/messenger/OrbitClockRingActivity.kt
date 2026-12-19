@@ -130,8 +130,11 @@ class OrbitClockRingActivity : Activity() {
             setLineSpacing(dp(3).toFloat(),1f)
         },-1,-2,8)
 
-        for ((action, title) in listOf("stop" to if (timer) "Stop timer" else "Stop alarm",
-            "snooze" to "Snooze 5 min")) {
+        val music=OrbitClock.music(this)
+        val actions=mutableListOf("stop" to if (timer) "Stop timer" else "Stop alarm",
+            "snooze" to "Snooze 5 min")
+        if(!timer && music.isNotEmpty()) actions.add(0,"music" to "Stop & play music")
+        for ((action, title) in actions) {
             val primary = action == "stop"
             add(Button(this).apply {
                 text = title
@@ -145,7 +148,11 @@ class OrbitClockRingActivity : Activity() {
                 }
                 background = RippleDrawable(ColorStateList.valueOf(0x30000000), pill, null)
                 setOnClickListener {
-                    OrbitClock.receive(this@OrbitClockRingActivity, Intent().setAction(action)
+                    if(action=="music" && !OrbitMusic.launch(this@OrbitClockRingActivity,music)){
+                        android.widget.Toast.makeText(this@OrbitClockRingActivity,"Install YouTube Music or a browser.",android.widget.Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
+                    OrbitClock.receive(this@OrbitClockRingActivity, Intent().setAction(if(action=="music") "stop" else action)
                         .setData(Uri.parse("orbit-clock://alarm/" + Uri.encode(id))))
                     finish()
                 }
