@@ -699,7 +699,8 @@ function liveScene(node,key,dim){
     if(!node)return;
     node.classList.toggle('orbit-live',orbitScenes.includes(key));
     if(orbitScenes.includes(key)){
-        node.style.setProperty('--scene-art','url("assets/clock/'+key+'-motion.png")');
+        node.style.setProperty('--portrait-scale',(parseFloat(localStorage.getItem('orbit_wallpaper_zoom'))||100)+'%');
+        node.style.setProperty('--scene-art','url("assets/wallpapers/'+key+'-motion.svg")');
         node.style.setProperty('--scene-opacity',1-dim/100);
     }
 }
@@ -767,7 +768,7 @@ window.setChatWallpaper = setChatWallpaper;
 let wallpaperDraft = null;
 function isOrbitPattern(key) { return ['lunar','grove','sorbet','doodle','seigaiha','arcade','halo','silk','prism'].includes(key); }
 function wallpaperSize(draft) {
-    if(!draft.image&&orbitScenes.includes(draft.preset))return draft.zoom<=100?'cover':'auto '+draft.zoom+'%';
+    if(!draft.image&&orbitScenes.includes(draft.preset))return draft.zoom<=100?'cover':draft.zoom+'% auto';
     if (!draft.image && (isOrbitPattern(draft.preset) || draft.preset === 'doodle')) {
         const scale = draft.zoom / 100;
         const [w,h] = [256,256];
@@ -776,7 +777,7 @@ function wallpaperSize(draft) {
     return draft.zoom+'% '+draft.zoom+'%';
 }
 function getWallpaperPresetBackground(preset) {
-    if(orbitScenes.includes(preset))return 'url("assets/clock/'+preset+'.png")';
+    if(orbitScenes.includes(preset))return 'url("assets/wallpapers/'+preset+'.svg")';
     if(isOrbitPattern(preset)) return 'url("assets/wallpapers/'+preset+'.svg")';
     preset = (preset || '').replace(/-/g, '_');
     const backgrounds = {
@@ -796,7 +797,7 @@ function previewChatWallpaper(preset = 'doodle') {
     wallpaperDraft = {
         preset,
         image: null,
-        zoom: orbitScenes.includes(preset) ? Number.parseFloat(savedSize.split(' ').pop())||100 : savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/256) : parseFloat(savedSize) || 100,
+        zoom: orbitScenes.includes(preset) ? Number.parseFloat(savedSize.replace('auto ',''))||100 : savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/256) : parseFloat(savedSize) || 100,
         x: Number(savedPos[0] || 50),
         y: Number(savedPos[1] || 50),
         dim: Number(localStorage.getItem('orbit_wallpaper_dim') || 20)
@@ -866,6 +867,7 @@ function applyWallpaperDraft() {
         setChatWallpaper(draft.preset, true);
     }
     liveScene(document.getElementById('screen-chat'),draft.image?null:draft.preset,draft.dim);
+    document.getElementById('screen-chat')?.style.setProperty('--portrait-scale',draft.zoom+'%');
     const size = wallpaperSize(draft);
     const position = `${draft.x}% ${draft.y}%`;
     document.documentElement.style.setProperty('--chat-wallpaper-size', size);

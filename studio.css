@@ -41,3 +41,45 @@
 #tab-calendar .cal-view-switch{flex:1;display:flex}
 #tab-calendar .cal-view-btn{flex:1}
 #tab-calendar .orbit-calendar-handoff{margin:10px 0 18px;line-height:1.5}
+
+/* The tint and optical mask run inward from the same edge. */
+body #screen-chat {--edge-ink:8,15,27;--edge-radius:12px}
+body.light-mode #screen-chat {--edge-ink:246,249,253}
+body.orbit-device-low #screen-chat {--edge-radius:0px}
+body #screen-chat :is(.chat-input-bar,.chat-nav-bar){
+  background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  box-shadow:none!important;border:none!important;isolation:isolate;overflow:visible!important
+}
+body #screen-chat .chat-nav-bar::before{--inward:to bottom;inset:0 0 -32px!important}
+body #screen-chat .chat-input-bar::before{--inward:to top;inset:-32px 0 0!important}
+html body #screen-chat :is(.chat-input-bar,.chat-nav-bar)::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  --falloff:linear-gradient(var(--inward),black 0%,#000f 37%,#000c 56%,#0006 76%,#0002 90%,transparent);
+  mask-image:var(--falloff)!important;-webkit-mask-image:var(--falloff)!important;
+  background:linear-gradient(var(--inward),rgba(var(--edge-ink),.96),rgba(var(--edge-ink),.86) 48%,rgba(var(--edge-ink),.54) 80%,transparent)!important;
+  backdrop-filter:blur(var(--edge-radius)) saturate(115%)!important;
+  -webkit-backdrop-filter:blur(var(--edge-radius)) saturate(115%)!important
+}
+#screen-chat.orbit-live{background-size:100% 100%,var(--chat-wallpaper-size)!important}
+@media(max-aspect-ratio:1/2){
+  #screen-chat.orbit-live{background-size:100% 100%,auto var(--portrait-scale,100%)!important}
+}
+#screen-chat .orbit-motion,#orbit-unified-picker .orbit-motion{
+  display:inline-block;transform-origin:50% 75%;vertical-align:baseline;line-height:1.1
+}
+#screen-chat .orbit-motion img{width:1.12em;height:1.12em;vertical-align:-.19em;object-fit:contain}
+#screen-chat .orbit-emoji-only .orbit-motion{margin:.04em .05em;cursor:pointer}
+#screen-chat .orbit-emoji-only .orbit-motion:only-child{font-size:1.42em}
+.om-wave{--om:om-wave}.om-pulse{--om:om-pulse}.om-laugh{--om:om-laugh}.om-roll{--om:om-roll}.om-spark{--om:om-spark}.om-float{--om:om-float}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.orbit-document-hidden) :is(#screen-chat,#orbit-unified-picker) .orbit-motion.om-play{
+    animation:var(--om,om-bounce) .94s cubic-bezier(.34,.05,.22,1) both!important
+  }
+}
+@keyframes om-bounce{20%{transform:scale(1.11,.86)}45%{transform:translateY(-20%) scale(.93,1.1) rotate(-7deg)}70%{transform:scale(1.06,.94)}85%{transform:translateY(-5%)}}
+@keyframes om-pulse{18%,52%{transform:scale(1.19)}33%,74%{transform:scale(.96)}}
+@keyframes om-wave{18%,57%{transform:rotate(18deg)}35%,76%{transform:rotate(-15deg)}}
+@keyframes om-laugh{16%,48%,80%{transform:translateY(-9%) rotate(-9deg)}32%,64%{transform:rotate(8deg) scale(1.07,.94)}}
+@keyframes om-roll{38%{transform:rotate(-28deg)}73%{transform:rotate(17deg)}}
+@keyframes om-spark{25%{transform:scale(.87) rotate(-14deg)}51%{transform:translateY(-14%) scale(1.17) rotate(11deg)}80%{transform:rotate(-4deg)}}
+@keyframes om-float{43%{transform:translateY(-20%) rotate(10deg)}78%{transform:translateY(-5%) rotate(-7deg)}}

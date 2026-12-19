@@ -315,7 +315,7 @@
         const call=(intent,id)=>action({token:model.token,action:intent,id});
         const appendButton=(parent,label,click,preview,hold)=>{
             const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',label);
-            if(preview){const img=document.createElement('img');img.src=preview;img.alt='';img.loading='lazy';button.append(img);}else if(window.OrbitEmoji?.files[label])button.innerHTML=OrbitEmoji.markup(label);else button.textContent=label;
+            if(preview){const img=document.createElement('img');img.src=preview;img.alt='';img.loading='lazy';button.append(img);}else if(window.OrbitEmoji?.only(label).length===1)button.innerHTML=OrbitEmoji.markup(label);else button.textContent=label;
             button.onclick=click;
             if(hold){let timer,held=false;
                 button.oncontextmenu=event=>{event.preventDefault();clearTimeout(timer);if(!held)hold();held=true;};

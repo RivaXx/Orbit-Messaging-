@@ -369,6 +369,7 @@ function formatOrbitMessageText(raw) {
     text=escapeHtml(text).replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>').replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,!?:])/g,'$1<em>$2</em>').replace(/~([^~\n]+)~/g,'<del>$1</del>');
     text=text.replace(/(^|\n)&gt; ([^\n]*)/g,'$1<blockquote class="orbit-chat-quote">$2</blockquote>');
     text=text.replace(/@([a-zA-Z0-9_.-]+)/g,'<span class="mention-tag">@$1</span>');
+    if(window.OrbitEmoji?.inline)text=window.OrbitEmoji.inline(text);
     return text.replace(/\u0000(\d+)\u0000/g,(_,index)=>tokens[Number(index)]);
 }
 function orbitRefreshCallHistory(row){

@@ -274,7 +274,15 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
               .toList();
     Widget symbol(String glyph, String label) => _tile(
       label,
-      (widget.model['emojiFiles'] as Map?)?[glyph] != null
+      TweenAnimationBuilder<double>(
+        key: ValueKey(glyph),
+        duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 610),
+        tween: Tween(begin: 0.0, end: 1.0),
+        builder: (_, t, child) => Transform.rotate(
+          angle: math.sin(t * math.pi * 3) * (1 - t) * .24,
+          child: Transform.scale(scale: 1 + .16 * math.sin(t * math.pi), child: child),
+        ),
+        child: (widget.model['emojiFiles'] as Map?)?[glyph] != null
           ? Image.asset(
               'assets/emoji/' + (widget.model['emojiFiles'] as Map)[glyph],
               width: 34,
@@ -283,6 +291,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
                   Text(glyph, style: const TextStyle(fontSize: 28, fontFamilyFallback: ['OrbitEmoji'])),
             )
           : _preview(null, glyph),
+      ),
       () => _action('emoji', glyph),
     );
     return [

@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.15",
-  "versionCode": 281,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.15/Orbit-Messenger-v1.24.15.apk",
-  "summary": "Calendar and live wallpapers",
+  "versionName": "1.24.16",
+  "versionCode": 282,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.16/Orbit-Messenger-v1.24.16.apk",
+  "summary": "Animated emoji and sharper chat scenes",
   "changes": [
-    "Connect a Google calendar on Android",
-    "Preview six live chat wallpapers",
-    "New illustrated alarms and profile tips"
+    "Tap emoji in chat to replay their motion",
+    "Six new portrait vector wallpapers",
+    "Softer fades behind chat controls"
   ],
-  "sha256": "21ccf4522309bdf093ece7e9a087fb0577ce62cfb3d5b6eb33b674355211538d",
-  "bytes": 83583546,
+  "sha256": "73bbbe35bec982e22e8fcba8fb24b7af2bfbeaa3d1047b4dc4936878d89363c3",
+  "bytes": 83611082,
   "delta": {
-    "baseCode": 280,
-    "baseSha256": "809c0d5c52675c417765160b3af093c589f2e1e082c062e8fea32b2d2c7c02b9",
-    "sha256": "9219c2e8e9b158208ad94f31b7b04cb741c7e1b809b201e3441282bb3d82fbbc",
-    "bytes": 3725500,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.15/Orbit-v1.24.15-from-280.odp"
+    "baseCode": 281,
+    "baseSha256": "21ccf4522309bdf093ece7e9a087fb0577ce62cfb3d5b6eb33b674355211538d",
+    "sha256": "d17c8bb63093364b356d0ddbcbb93272cd9b482c040b35b8c80a6e982a19318d",
+    "bytes": 16814512,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.16/Orbit-v1.24.16-from-281.odp"
   }
 }
