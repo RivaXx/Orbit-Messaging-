@@ -14,6 +14,7 @@ import android.os.Looper
 import android.app.KeyguardManager
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import android.provider.AlarmClock
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
@@ -733,6 +734,29 @@ class OrbitActivity : FlutterFragmentActivity() {
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
+            "musicAlarm" -> {
+                val hour=args.getInt("hour")
+                val minute=args.getInt("minute")
+                require(hour in 0..23 && minute in 0..59)
+                val days=args.getJSONArray("days")
+                require(days.length()<=7)
+                val repeats=ArrayList<Int>()
+                for(i in 0 until days.length()){
+                    val day=days.getInt(i)
+                    require(day in 0..6)
+                    repeats.add(day+1)
+                }
+                val intent=Intent(AlarmClock.ACTION_SET_ALARM).apply{
+                    setPackage("com.google.android.deskclock")
+                    putExtra(AlarmClock.EXTRA_HOUR,hour)
+                    putExtra(AlarmClock.EXTRA_MINUTES,minute)
+                    putExtra(AlarmClock.EXTRA_MESSAGE,args.optString("label").take(80))
+                    putExtra(AlarmClock.EXTRA_SKIP_UI,false)
+                    if(repeats.isNotEmpty())putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS,repeats)
+                }
+                try{startActivity(intent);true}
+                catch(_:android.content.ActivityNotFoundException){false}
+            }
             "calendarOpen" -> {
                 val time=args.getLong("start")
                 val id=args.optLong("event",-1)

@@ -695,9 +695,29 @@ function syncOrbitSettingsControls() {
 // CHAT WALLPAPER & CUSTOM BACKGROUNDS
 // ══════════════════════════════════════════════════════════════════════════
 const orbitScenes=["dawn","tide","nova","aurora","dunes","voyage"];
+// Keep both SVG layers on one portrait canvas when the keyboard shortens the chat.
+let liveBounds={width:0,height:0};
+function fitLiveWallpaper(){
+    const chat=document.getElementById('screen-chat');
+    if(!chat?.classList.contains('orbit-live')||!chat.clientWidth||!chat.clientHeight)return;
+    const width=chat.clientWidth,height=chat.clientHeight;
+    const typing=document.documentElement.classList.contains('orbit-visual-keyboard')||
+        chat.contains(document.activeElement)&&document.activeElement.matches('input,textarea,[contenteditable=true]');
+    if(!typing||liveBounds.width!==width||height>liveBounds.height)liveBounds={width,height};
+    const scale=Math.max(1,parseFloat(chat.style.getPropertyValue('--portrait-scale'))/100||1);
+    const w=Math.ceil(Math.max(width,liveBounds.height/2)*scale);
+    const pos=getComputedStyle(chat).getPropertyValue('--chat-wallpaper-position').trim().split(/\s+/);
+    const offset=(diff,percent)=>Math.round(diff*(Number.isFinite(parseFloat(percent))?Math.max(0,Math.min(100,parseFloat(percent))):50)/100);
+    chat.style.setProperty('--live-size',w+'px '+(2*w)+'px');
+    chat.style.setProperty('--live-offset',offset(width-w,pos[0])+'px '+offset(liveBounds.height-2*w,pos[1])+'px');
+}
+if(typeof ResizeObserver!=='undefined'&&document.getElementById('screen-chat')){
+    new ResizeObserver(fitLiveWallpaper).observe(document.getElementById('screen-chat'));
+}
 function liveScene(node,key,dim){
     if(!node)return;
     node.classList.toggle('orbit-live',orbitScenes.includes(key));
+    if(node.id==='screen-chat')requestAnimationFrame(fitLiveWallpaper);
     if(orbitScenes.includes(key)){
         node.style.setProperty('--portrait-scale',(parseFloat(localStorage.getItem('orbit_wallpaper_zoom'))||100)+'%');
         node.style.setProperty('--scene-art','url("assets/wallpapers/'+key+'-motion.svg")');

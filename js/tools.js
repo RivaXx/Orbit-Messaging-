@@ -267,6 +267,31 @@ function openAddAlarmModal(id = null) {
         input.checked = !!alarm && (!Array.isArray(alarm.days) || alarm.days.includes(Number(input.dataset.orbitAlarmDay)));
     });
     const modal=document.getElementById('modal-add-alarm');
+    const musicClock=document.getElementById('music-clock');
+    if(musicClock && window.OrbitDevice){
+        musicClock.hidden=false;
+        musicClock.open=false;
+        const status=musicClock.querySelector('[role=status]');
+        const install=musicClock.querySelector('a');
+        const launch=musicClock.querySelector('button');
+        status.textContent=alarm?'Your existing Orbit alarm will stay unchanged. Check for duplicate alarms.':'';
+        launch.disabled=false;
+        install.hidden=true;
+        launch.onclick=async()=>{
+            const time=document.getElementById('alarm-time-inp').value;
+            if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){status.textContent='Choose a valid time first.';return}
+            const [hour,minute]=time.split(':').map(Number);
+            const days=[...modal.querySelectorAll('[data-orbit-alarm-day]:checked')].map(el=>Number(el.dataset.orbitAlarmDay));
+            launch.disabled=true;
+            try{
+                const opened=await OrbitDevice('musicAlarm',{hour,minute,days,label:document.getElementById('alarm-label-inp').value.trim()||'Alarm'});
+                if(opened){closeAddAlarmModal();return}
+                install.hidden=false;
+                status.textContent='Install or enable Google Clock to use this option.';
+            }catch{status.textContent='Could not launch Google Clock. Check the app and try again.'}
+            finally{launch.disabled=false}
+        };
+    }
     const controls=modal.querySelector('.orbit-clock-controls');
     if(controls)document.getElementById('alarm-sound-slot').append(controls);
     const days=[...modal.querySelectorAll('[data-orbit-alarm-day]')];

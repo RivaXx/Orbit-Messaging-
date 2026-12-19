@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.16</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.17</div>
                 </div>
             </div>
 
@@ -1975,6 +1975,13 @@
                     <label><input type="radio" name="alarm-scene" value="voyage"><span><img loading="lazy" decoding="async" src="assets/clock/voyage.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/voyage-motion.png" alt="">Balloon ride</span></label>
                 </fieldset>
                 <div id="alarm-sound-slot"></div>
+                <details id="music-clock" hidden>
+                    <summary><i class="fa-solid fa-music" aria-hidden="true"></i> YouTube Music alarm</summary>
+                    <p>Google Clock creates a separate alarm with this time, label and repeat days. In Clock, tap its sound, choose YouTube Music and search for your song. Premium required.</p>
+                    <button type="button" id="music-clock-open">Create in Google Clock ↗</button>
+                    <p role="status"></p>
+                    <a hidden href="https://play.google.com/store/apps/details?id=com.google.android.deskclock" target="_blank" rel="noopener">Get Google Clock</a>
+                </details>
             </div>
             <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
         </div>
@@ -2706,12 +2713,12 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=281"></script>
+    <script defer src="js/tools.js?v=283"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
     <script defer src="js/ui/ui-navigation.js?v=281"></script>
-    <script defer src="js/ui/ui-modals.js?v=282"></script>
+    <script defer src="js/ui/ui-modals.js?v=283"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2831,7 +2838,7 @@
 <link rel="stylesheet" href="countdowns.css?v=268">
 <link rel="stylesheet" href="preferences.css?v=277">
 <link rel="stylesheet" href="guide.css?v=278">
-<link rel="stylesheet" href="sleep-guide.css?v=279">
+<link rel="stylesheet" href="sleep-guide.css?v=283">
 <script defer src="js/sleep-guide.js?v=279"></script>
 <template id="sleep-guide-template">
   <div class="sg-art">
@@ -2864,8 +2871,21 @@
       <rect x="125" y="25" width="90" height="167" rx="16" fill="#1e315b"/>
       <rect x="154" y="29" width="32" height="7" rx="4" fill="#071226"/>
       <g stroke="#a8c9ff" stroke-width="2" fill="none" stroke-linecap="round" class="sg-waves"><path d="M110 59q-9 12 0 24M101 54q-13 17 0 34M230 59q9 12 0 24M239 54q13 17 0 34"/></g>
-      <circle cx="170" cy="70" r="22" fill="#394f7e"/>
-      <path fill="#ffe39d" d="M158 79Q161 76 161 68Q161 60 168 59V57H172V59Q179 60 179 68Q179 76 182 79ZM166 81H174Q170 88 166 81"/>
+      <g class="sg-bell"><circle cx="170" cy="70" r="22" fill="#394f7e"/>
+      <path fill="#ffe39d" d="M158 79Q161 76 161 68Q161 60 168 59V57H172V59Q179 60 179 68Q179 76 182 79ZM166 81H174Q170 88 166 81"/></g>
+      <g class="sg-alarm" text-anchor="middle" font-family="system-ui">
+        <circle cx="170" cy="53" r="10" fill="#ffd787"/>
+        <path d="M170 47v6l4 2M161 43l-3 3m21-3 3 3" stroke="#775117" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <text x="170" y="82" font-size="20" font-weight="700" fill="white">07:00</text>
+        <text x="170" y="96" font-size="9" fill="#ffe5ae">Morning alarm</text>
+      </g>
+      <g class="sg-call" text-anchor="middle" font-family="system-ui">
+        <circle cx="170" cy="56" r="15" fill="#7097ed"/><circle cx="170" cy="52" r="5" fill="#e8f3ff"/>
+        <path d="M160 65q10-16 20 0q-10 9-20 0" fill="#e8f3ff"/>
+        <text x="170" y="82" font-size="10" font-weight="600" fill="white">Incoming call</text>
+        <circle cx="151" cy="93" r="8" fill="#e74f67"/><circle cx="189" cy="93" r="8" fill="#18ae83"/>
+        <path d="M146 94q5-5 10 0m29-5q1 7 8 8" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
     </svg>
     <div class="sg-demo" aria-hidden="true"><span class="sg-example"></span><span class="sg-switch"></span>
       <svg class="sg-hand" viewBox="0 0 40 48"><path d="M11 24V6a4 4 0 0 1 8 0V19q4-5 7 1q5-3 7 3q6-2 5 6l-4 14H16L3 28q-3-7 3-6l5 5Z" fill="#f8fbff" stroke="#25426f" stroke-width="2"/></svg>
@@ -2880,7 +2900,7 @@
     <button class="sg-later" type="button">Maybe later</button>
   </div>
 </template>
-<link rel="stylesheet" href="studio.css?v=282">
+<link rel="stylesheet" href="studio.css?v=283">
 <script defer src="js/orbit-studio.js?v=281"></script>
 <script defer src="js/orbit-guide.js?v=281"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>

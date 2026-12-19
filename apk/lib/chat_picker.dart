@@ -248,7 +248,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
     button: true,
     label: label,
     child: Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: _isLight ? const Color(0xfff3f6fc) : const Color(0xff222431),
       borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(onTap: tap, onLongPress: hold, child: preview),
@@ -257,7 +257,7 @@ class _OrbitChatPickerState extends State<OrbitChatPicker> {
 
   Widget _label(String label) => Padding(
     padding: const EdgeInsets.fromLTRB(14, 8, 12, 6),
-    child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+    child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: _isLight ? const Color(0xff26334a) : const Color(0xffe2e6f4))),
   );
 
   List<Widget> _emoji() {

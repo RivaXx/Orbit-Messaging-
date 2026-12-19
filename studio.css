@@ -60,9 +60,9 @@ html body #screen-chat :is(.chat-input-bar,.chat-nav-bar)::before{
   backdrop-filter:blur(var(--edge-radius)) saturate(115%)!important;
   -webkit-backdrop-filter:blur(var(--edge-radius)) saturate(115%)!important
 }
-#screen-chat.orbit-live{background-size:100% 100%,var(--chat-wallpaper-size)!important}
-@media(max-aspect-ratio:1/2){
-  #screen-chat.orbit-live{background-size:100% 100%,auto var(--portrait-scale,100%)!important}
+html body #screen-chat.orbit-live{
+ background-size:100% 100%,var(--live-size,cover)!important;
+ background-position:center,var(--live-offset,center)!important
 }
 #screen-chat .orbit-motion,#orbit-unified-picker .orbit-motion{
   display:inline-block;transform-origin:50% 75%;vertical-align:baseline;line-height:1.1
@@ -83,3 +83,69 @@ html body #screen-chat :is(.chat-input-bar,.chat-nav-bar)::before{
 @keyframes om-roll{38%{transform:rotate(-28deg)}73%{transform:rotate(17deg)}}
 @keyframes om-spark{25%{transform:scale(.87) rotate(-14deg)}51%{transform:translateY(-14%) scale(1.17) rotate(11deg)}80%{transform:rotate(-4deg)}}
 @keyframes om-float{43%{transform:translateY(-20%) rotate(10deg)}78%{transform:translateY(-5%) rotate(-7deg)}}
+
+/* Keep emoji ink independent of bubble tint and wallpaper. */
+html body #screen-chat #chat-feed .msg-bubble-card.orbit-emoji-only,
+html body #screen-chat #chat-feed .orbit-emoji-only .msg-text-content,
+body.light-mode #screen-chat .orbit-motion :is(img,.orbit-emoji-glyph){
+ background:transparent!important;border:none!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body.light-mode #screen-chat #chat-feed .orbit-emoji-only .msg-meta-row{
+ background:#fffffff0!important;color:#304059!important;border:1px solid #14254418
+}
+body.light-mode :is(#orbit-unified-picker,.orbit-picker-mini,.orbit-sticker-editor,.orbit-rich-preview){
+ color-scheme:light;--bg-color:#fafbff;--glass-card:#edf1f8;--text-primary:#18253c;--text-secondary:#475975;
+ color:#18253c!important;background:#fafbff!important;border-color:#dbe3ef!important
+}
+body.light-mode #orbit-unified-picker :is([data-grid],[data-recent]) button{
+ background:transparent!important;box-shadow:none!important;color:#152338
+}
+body.light-mode #orbit-unified-picker :is(header input,button:not([aria-selected=true])){background:#eaf0f9;color:#243654}
+body.light-mode #orbit-unified-picker button:is([aria-selected=true],[aria-pressed=true]){background:#283e6c;color:white}
+
+body.light-mode :is(#tab-notes,#modal-note,.notes-sheet,.note-editor,.orbit-note-map,.orbit-code-runner,.finance-sheet){
+ color-scheme:light;--notes-panel:#fff;--notes-ink:#172642;--notes-muted:#495c78;--notes-edge:#ccd7e6;--notes-control:#edf2f9;
+ --text-primary:#172642;--text-secondary:#495c78;--glass-card:#fff;--glass-border:#d5deeb;
+ color:var(--notes-ink)
+}
+body.light-mode #screen-dash.active #tab-notes:not(.hide):is([data-paper=plain],:not([data-paper])){
+ background:linear-gradient(160deg,#eaf1ff 0,#f5f7fc 240px,#f5f7fc)!important
+}
+body.light-mode #tab-notes .orbit-note-card{
+ color:#16243b;border:1px solid color-mix(in srgb,rgb(var(--note-tint)) 28%,#e5ebf4);
+ background:color-mix(in srgb,rgb(var(--note-tint)) 10%,white)!important;
+ box-shadow:0 4px 16px #273e630b!important
+}
+body.light-mode #tab-notes .orbit-note-card[data-selected=true]{outline:2px solid #3857bb}
+body.light-mode #tab-notes :is(.notes-search,.notes-finance-shortcuts button,.notes-collections button:not([aria-pressed=true]):not(.active)){
+ background:#fff!important;color:#22304b!important;border:1px solid #d9e2ee;box-shadow:0 2px 6px #18315308
+}
+body.light-mode #tab-notes :is(.note-open,.note-card-title,.note-excerpt,.note-checklist,.notes-preview-task){color:#192b46!important}
+body.light-mode #tab-notes :is(.notes-finance-glyph,.note-tags span){color:#324e82;background:#e2ebfa}
+body.light-mode #tab-notes :is([data-category=work],[data-category=personal])[aria-pressed=true]{background:#dae6ff;color:#183969}
+body.light-mode #tab-notes:is([data-paper=photo],[data-paper=midnight]){
+ --notes-ink:#17243c;--notes-muted:#52637a;color:white
+}
+body.light-mode #tab-notes:is([data-paper=photo],[data-paper=midnight]) :is(h2,h3,#notes-sync-status,.notes-tab-heading small){color:#fff;text-shadow:0 1px 5px #0a122b}
+body.light-mode :is(#modal-note,.notes-sheet,.note-editor-header,.note-editor-tools,.note-editor-actions,#note-format,.notes-shared-editor){
+ background:#fff!important;color:#172642!important;border-color:#dce4f0
+}
+body.light-mode .note-editor-paper:is([data-paper=plain],:not([data-paper])){background:#f8faff;color:#172642}
+body.light-mode .note-editor-paper:is([data-paper=midnight],[data-paper=photo]){color:#fff;--notes-ink:#fff;--notes-muted:#edf2ff;--notes-panel:#19253a;--notes-control:#24334b;--notes-edge:#b2c2d74d}
+body.light-mode #note-preview .notes-task-row{background:var(--notes-panel)!important;border:1px solid var(--notes-edge);box-shadow:0 3px 9px #14375d07}
+body.light-mode #note-preview .notes-task-field textarea{color:var(--notes-ink)!important}
+body.light-mode #note-preview .notes-task-row:has(input:checked) textarea{color:var(--notes-muted)!important}
+body.light-mode :is(#note-preview,.note-checklist) input[type=checkbox]:not(:checked){background:white!important;border:2px solid #8092ae!important}
+body.light-mode .notes-sheet :is(select,input:not([type=checkbox],[type=color],[type=radio]),textarea){background:#f3f6fc;color:#172642;border-color:#cdd8ea}
+body.light-mode :is(.orbit-note-map[open],.map-delete[open],.orbit-code-runner,.orbit-code-runner textarea,.code-run-source,.note-code-gutter){background:#f7f9fd;color:#1b2941}
+body.light-mode :is(.orbit-note-map button,.orbit-code-runner button,.orbit-code-runner select,.ink-settings select){background:#e5ecf8;color:#1e355d}
+body.light-mode .orbit-note-map .orbit-map-node{background:color-mix(in srgb,var(--branch,#617fe5) 12%,white);color:#182941}
+body.light-mode .orbit-map-node :is(input,textarea){color:#182941}
+body.light-mode .orbit-map-node button:last-child,.light-mode .task-options [data-remove-task]{color:#b22243}
+#music-clock{margin-block:12px;padding:14px 16px;border:1px solid var(--glass-border);border-radius:18px;background:#758cc018;color:var(--text-primary)}
+#music-clock summary{font-weight:700;cursor:pointer}
+#music-clock p{font-size:14px;line-height:1.5;color:var(--text-secondary);margin:10px 0}
+#music-clock p:empty{display:none}
+#music-clock button{padding:12px 16px;border-radius:14px;background:#ffd958;color:#231c09;font-weight:700;min-height:44px;border:none}
+#music-clock a{color:inherit;text-decoration:underline}

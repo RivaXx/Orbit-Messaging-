@@ -56,3 +56,14 @@ dialog#orbit-sleep-guide {
 
 #orbit-sleep-guide .sg-target{position:absolute;inset:51% 10% auto;width:80%;height:26%;border-radius:16px}
 #sg-heading:focus{outline:none}
+
+.sg-alarm,.sg-call{display:none}
+#orbit-sleep-guide[data-step=full] .sg-bell{display:none}
+#orbit-sleep-guide[data-step=full] .sg-alarm{display:inline}
+@media(prefers-reduced-motion:no-preference){
+ #orbit-sleep-guide[data-step=full] .sg-call{display:inline;animation:sg-incoming 7s ease-in-out infinite}
+ #orbit-sleep-guide[data-step=full] .sg-alarm{animation:sg-rise 7s ease-in-out infinite}
+ #orbit-sleep-guide.sg-paused .sg-art *{animation-play-state:paused!important}
+ @keyframes sg-incoming{0%,42%,100%{opacity:0;transform:translateY(7px)}52%,91%{opacity:1;transform:translateY(0)}}
+ @keyframes sg-rise{0%,38%,100%{opacity:1;transform:translateY(0)}48%,90%{opacity:0;transform:translateY(-7px)}}
+}
