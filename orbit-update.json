@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.14",
-  "versionCode": 280,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.14/Orbit-Messenger-v1.24.14.apk",
-  "summary": "Illustrated alarms and chat backgrounds",
+  "versionName": "1.24.15",
+  "versionCode": 281,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.15/Orbit-Messenger-v1.24.15.apk",
+  "summary": "Calendar and live wallpapers",
   "changes": [
-    "Choose Daybreak, Harbour or Orbit for each alarm",
-    "Add a caption that appears when the alarm rings",
-    "Try a denser Doodle and five new patterned chat wallpapers"
+    "Connect a Google calendar on Android",
+    "Preview six live chat wallpapers",
+    "New illustrated alarms and profile tips"
   ],
-  "sha256": "809c0d5c52675c417765160b3af093c589f2e1e082c062e8fea32b2d2c7c02b9",
-  "bytes": 83490005,
+  "sha256": "21ccf4522309bdf093ece7e9a087fb0577ce62cfb3d5b6eb33b674355211538d",
+  "bytes": 83583546,
   "delta": {
-    "baseCode": 279,
-    "baseSha256": "7ad4e49b45d3f8382adbc2bc0a59d01ef31e01f349f0d28367ac94a64bf730f1",
-    "sha256": "665662ae0237552321ce3751fc81bb6e9ee3a397d865e880e14677c53baf3547",
-    "bytes": 3953576,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.14/Orbit-v1.24.14-from-279.odp"
+    "baseCode": 280,
+    "baseSha256": "809c0d5c52675c417765160b3af093c589f2e1e082c062e8fea32b2d2c7c02b9",
+    "sha256": "9219c2e8e9b158208ad94f31b7b04cb741c7e1b809b201e3441282bb3d82fbbc",
+    "bytes": 3725500,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.15/Orbit-v1.24.15-from-280.odp"
   }
 }

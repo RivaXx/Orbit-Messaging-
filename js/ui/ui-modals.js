@@ -694,9 +694,18 @@ function syncOrbitSettingsControls() {
 // ══════════════════════════════════════════════════════════════════════════
 // CHAT WALLPAPER & CUSTOM BACKGROUNDS
 // ══════════════════════════════════════════════════════════════════════════
+const orbitScenes=["dawn","tide","nova","aurora","dunes","voyage"];
+function liveScene(node,key,dim){
+    if(!node)return;
+    node.classList.toggle('orbit-live',orbitScenes.includes(key));
+    if(orbitScenes.includes(key)){
+        node.style.setProperty('--scene-art','url("assets/clock/'+key+'-motion.png")');
+        node.style.setProperty('--scene-opacity',1-dim/100);
+    }
+}
 function setChatWallpaper(preset, quiet = false) {
     preset = (preset || '').replace(/-/g, '_');
-    const allowed = ['lunar', 'grove', 'sorbet', 'doodle', 'pour_pause', 'seigaiha', 'arcade', 'halo', 'silk', 'prism', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
+    const allowed = [...orbitScenes,'lunar', 'grove', 'sorbet', 'doodle', 'pour_pause', 'seigaiha', 'arcade', 'halo', 'silk', 'prism', 'midnight', 'oled', 'parade', 'emerald', 'cyberpunk'];
     if (preset === 'celestial' || preset === 'botanical') {
         preset = preset === 'celestial' ? 'lunar' : 'grove';
         try { localStorage.removeItem('orbit_wallpaper_zoom'); } catch {}
@@ -724,7 +733,12 @@ function setChatWallpaper(preset, quiet = false) {
     });
 
     // 3. Set specific CSS variables per preset
-    if (isOrbitPattern(preset)) {
+    liveScene(document.getElementById('screen-chat'),preset,Number(localStorage.getItem('orbit_wallpaper_dim')||20));
+    if(orbitScenes.includes(preset)){
+        document.documentElement.style.setProperty('--chat-wallpaper',getWallpaperPresetBackground(preset));
+        document.documentElement.style.setProperty('--chat-wallpaper-size',localStorage.getItem('orbit_wallpaper_zoom')||'cover');
+        document.documentElement.style.setProperty('--chat-wallpaper-repeat','no-repeat');
+    } else if (isOrbitPattern(preset)) {
         document.documentElement.style.setProperty('--chat-wallpaper', getWallpaperPresetBackground(preset));
         document.documentElement.style.setProperty('--chat-wallpaper-size', '256px 256px');
         document.documentElement.style.setProperty('--chat-wallpaper-repeat', 'repeat');
@@ -753,6 +767,7 @@ window.setChatWallpaper = setChatWallpaper;
 let wallpaperDraft = null;
 function isOrbitPattern(key) { return ['lunar','grove','sorbet','doodle','seigaiha','arcade','halo','silk','prism'].includes(key); }
 function wallpaperSize(draft) {
+    if(!draft.image&&orbitScenes.includes(draft.preset))return draft.zoom<=100?'cover':'auto '+draft.zoom+'%';
     if (!draft.image && (isOrbitPattern(draft.preset) || draft.preset === 'doodle')) {
         const scale = draft.zoom / 100;
         const [w,h] = [256,256];
@@ -761,6 +776,7 @@ function wallpaperSize(draft) {
     return draft.zoom+'% '+draft.zoom+'%';
 }
 function getWallpaperPresetBackground(preset) {
+    if(orbitScenes.includes(preset))return 'url("assets/clock/'+preset+'.png")';
     if(isOrbitPattern(preset)) return 'url("assets/wallpapers/'+preset+'.svg")';
     preset = (preset || '').replace(/-/g, '_');
     const backgrounds = {
@@ -780,7 +796,7 @@ function previewChatWallpaper(preset = 'doodle') {
     wallpaperDraft = {
         preset,
         image: null,
-        zoom: savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/256) : parseFloat(savedSize) || 100,
+        zoom: orbitScenes.includes(preset) ? Number.parseFloat(savedSize.split(' ').pop())||100 : savedSize.includes('px') ? Math.round(parseFloat(savedSize)*100/256) : parseFloat(savedSize) || 100,
         x: Number(savedPos[0] || 50),
         y: Number(savedPos[1] || 50),
         dim: Number(localStorage.getItem('orbit_wallpaper_dim') || 20)
@@ -808,6 +824,7 @@ function updateWallpaperPreview() {
     const stage = document.getElementById('wallpaper-preview-stage');
     const imageBg = wallpaperDraft.image ? `url("${wallpaperDraft.image}")` : getWallpaperPresetBackground(wallpaperDraft.preset);
     if (stage) {
+        liveScene(stage,wallpaperDraft.image?null:wallpaperDraft.preset,wallpaperDraft.dim);
         const dim = (wallpaperDraft.dim / 100).toFixed(2);
         stage.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim})),${imageBg}`;
         stage.style.backgroundSize = `100% 100%, ${wallpaperSize(wallpaperDraft)}`;
@@ -848,6 +865,7 @@ function applyWallpaperDraft() {
     } else {
         setChatWallpaper(draft.preset, true);
     }
+    liveScene(document.getElementById('screen-chat'),draft.image?null:draft.preset,draft.dim);
     const size = wallpaperSize(draft);
     const position = `${draft.x}% ${draft.y}%`;
     document.documentElement.style.setProperty('--chat-wallpaper-size', size);

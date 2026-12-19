@@ -103,7 +103,7 @@ internal object OrbitClock {
         if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id),true)
         return builder.build()
     }
-    private fun sceneName(value:String) = if(value in listOf("dawn","tide","nova")) value else "dawn"
+    private fun sceneName(value:String) = if(value in listOf("dawn","tide","nova","aurora","dunes","voyage")) value else "dawn"
     fun scene(c:Context) = sceneName(prefs(c).getString("ringScene",null).orEmpty())
     fun caption(c:Context) = prefs(c).getString("ringCaption",null).orEmpty()
     fun ringing(c:Context,id:String)=prefs(c).getString("ring",null)==id

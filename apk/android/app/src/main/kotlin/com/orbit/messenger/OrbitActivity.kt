@@ -114,6 +114,11 @@ class OrbitActivity : FlutterFragmentActivity() {
         permissionResult = null
     }
     private val updatePermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { updater.resumePermission() }
+    private var calendarResult: ((Boolean)->Unit)? = null
+    private val requestCalendar = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        calendarResult?.invoke(granted)
+        calendarResult=null
+    }
     private val requestNotification = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationPermissionResult?.invoke(notifications.enabled())
         notificationPermissionResult = null
@@ -548,6 +553,33 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }) ?: reply.postMessage(answer.put("value",false).toString())
                         return@addWebMessageListener
                     }
+                    if(method=="googleMonth"){
+                        val args=request.getJSONObject("args")
+                        fun query(granted:Boolean){
+                            if(!granted || !unlocked || changingPin){
+                                reply.postMessage(answer.put("error","Allow Calendar access in Android Settings → Apps → Orbit → Permissions.").toString())
+                                return
+                            }
+                            work.execute{
+                                val rows=runCatching { OrbitCalendars.read(this@OrbitActivity,args) }
+                                runOnUiThread{
+                                    if(!isDestroyed){
+                                        if(!unlocked||changingPin||rows.isFailure)answer.put("error","Calendar unavailable. Try again.")
+                                        else answer.put("value",rows.getOrThrow())
+                                        reply.postMessage(answer.toString())
+                                    }
+                                }
+                            }
+                        }
+                        val permission=android.Manifest.permission.READ_CALENDAR
+                        if(checkSelfPermission(permission)==android.content.pm.PackageManager.PERMISSION_GRANTED)query(true)
+                        else if(args.optBoolean("prompt")){
+                            check(calendarResult==null){"Calendar permission request already open."}
+                            calendarResult=::query
+                            try{requestCalendar.launch(permission)}catch(e:Exception){calendarResult=null;throw e}
+                        }else query(false)
+                        return@addWebMessageListener
+                    }
                     if(method in setOf("clockSync","clockState","clockTimer","clockStopwatch")) {
                         val args=request.optJSONObject("args")?:JSONObject()
                         clockWork.execute {
@@ -701,6 +733,18 @@ class OrbitActivity : FlutterFragmentActivity() {
             "lockChats" -> lock()
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
+            "calendarOpen" -> {
+                val time=args.getLong("start")
+                val id=args.optLong("event",-1)
+                val action=if(id>0) Intent(Intent.ACTION_VIEW,android.content.ContentUris.withAppendedId(android.provider.CalendarContract.Events.CONTENT_URI,id))
+                    else Intent(Intent.ACTION_INSERT,android.provider.CalendarContract.Events.CONTENT_URI)
+                action.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME,time)
+                action.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME,args.optLong("end",time+3600000))
+                if(id<=0) action.putExtra(android.provider.CalendarContract.Events.TITLE,args.optString("title").take(200))
+                try{startActivity(Intent(action).setPackage("com.google.android.calendar"))}
+                catch(_:android.content.ActivityNotFoundException){startActivity(action)}
+                true
+            }
             "apkBytes" -> java.io.File(applicationInfo.sourceDir).length()
             "renderProfile" -> {val manager=getSystemService(android.app.ActivityManager::class.java);val info=android.app.ActivityManager.MemoryInfo();manager.getMemoryInfo(info);JSONObject().put("lowRam",manager.isLowRamDevice).put("cores",Runtime.getRuntime().availableProcessors()).put("memoryMb",info.totalMem/1048576).put("heapMb",manager.memoryClass).put("accelerated",window.decorView.isHardwareAccelerated)}
             "clockPreviewStop" -> { stopAlarmPreview(); true }

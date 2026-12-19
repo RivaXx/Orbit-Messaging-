@@ -47,6 +47,8 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     // Give the cached chat list its first frame before optional suites start.
     const launchOwner=currentUser.id;
     window.OrbitSleepGuide?.start(launchOwner);
+    window.OrbitStudio?.leave();
+    setTimeout(()=>window.OrbitStudio?.profile(launchOwner),1400);
     setTimeout(()=>{if(currentUser?.id===launchOwner)window.OrbitActivity?.start(launchOwner);},0);
     setTimeout(()=>{
         if(currentUser?.id!==launchOwner)return;
@@ -60,8 +62,9 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
 
     window.OrbitResume?.start(launchOwner,introduction||repeatIntro);
     // Parse the directory after the cached inbox has had a chance to paint.
-    requestAnimationFrame(()=>setTimeout(()=>{
-    if(currentUser?.id!==launchOwner)return;
+    requestAnimationFrame(()=>{
+    const warmDirectory=()=>{
+    if(currentUser?.id!==launchOwner || globalUsersArray?.length)return;
     // Synchronously pre-warm global users from disk cache so clicking Global tab is instant
     const cachedGlobal = localStorage.getItem('orbit_global_cache_v26');
     if (cachedGlobal) {
@@ -72,7 +75,9 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
         } catch(e) {}
     }
 
-    },0));
+    };
+    if(window.requestIdleCallback)window.requestIdleCallback(warmDirectory,{timeout:750});else setTimeout(warmDirectory,100);
+    });
     // Synchronously render cached chats at 0ms so user immediately sees chat list upon login
     if (typeof loadMainChats === 'function') {
         loadMainChats(true);
@@ -106,7 +111,7 @@ async function launchApp({introduction=false,forceIntroduction=false}={}) {
     requestAnimationFrame(()=>setTimeout(()=>{
     if(currentUser?.id!==launchOwner)return;
     if (navigator.onLine) Promise.allSettled([
-        fetchUserProfile().then(() => { if (currentUser?.id === launchOwner) return updatePresenceStatus(true); }),
+        fetchUserProfile().then(() => { window.OrbitStudio?.profile(launchOwner); if (currentUser?.id === launchOwner) return updatePresenceStatus(true); }),
         initPresenceRealtime(),
         (typeof loadMainChats === 'function' ? loadMainChats() : Promise.resolve()),
         loadFriendRequestsCount(),
@@ -590,6 +595,7 @@ function switchTab(tabKey) {
     document.querySelectorAll('.contact-feed').forEach(f => f.classList.add('hide'));
     document.getElementById(`tab-${tabKey}`)?.classList.remove('hide');
 
+    if(tabKey!=='calendar')window.OrbitStudio?.leave();
     if (tabKey === 'main-chats') loadMainChats();
     else if (tabKey === 'friends') loadFriends();
     else if (tabKey === 'groups') loadGroups();

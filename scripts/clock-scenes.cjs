@@ -7,6 +7,12 @@ const sky=(a,b,c)=>`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-colo
 const stars=Array.from({length:68},(_,i)=>`<circle opacity="${.32+i%5/7}" fill="#fff8d1" cx="${(i*117+i*i*13)%399}" cy="${(i*83+i*i)%148}" r="${.5+i%4*.25}"/>`).join('');
 const trees=Array.from({length:46},(_,i)=>`<path fill="#162446" transform="translate(${i*9} ${214-36*Math.cos(i/9)}) scale(${.4+i%4*.17})" d="M0 0l-7 22h4l-9 14h5l-8 19h30l-8-19h5L3 22h4Z"/>`).join('');
 const scenes={
+  aurora:[sky('#081738','#185178','#6bdfc0')+stars+'<path fill="#427aa1" d="M0 190L78 116 160 180 225 134 300 168 344 125 400 158V240H0Z"/><path fill="#a3e0ec" d="M40 151L78 116 119 148 82 136 73 150 70 132Z M187 161L225 134 260 150 233 146 220 154 222 145Z"/><path fill="#122d52" d="M0 150Q170 243 400 147V240H0Z"/><path fill="#315878" d="M205 188Q91 204 210 210T133 240H310Q335 218 228 208T205 188Z"/>',
+'<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#9776ff" stop-opacity="0"/><stop offset="1" stop-color="#64ffd7"/></linearGradient></defs><path fill="url(#a)" opacity=".76" d="M-40 -30H442V65C260 8 147 193 -40 71Z"/><path fill="url(#a)" opacity=".54" d="M21 -25H404C230 22 231 164 21 80Z"/>'],
+  dunes:[sky('#973866','#ff8669','#ffd991')+'<circle cx="206" cy="125" r="46" fill="#fff4b0"/><path fill="#de6941" d="M0 151Q87 104 177 155T400 119V240H0Z"/><path fill="#ffac56" d="M0 171Q114 204 258 145Q310 124 400 173V240H0Z"/><path fill="#b43b37" d="M258 145Q180 192 302 240H400V173Q310 124 258 145"/><path fill="#55213f" d="M0 163Q125 165 173 198T400 203V240H0Z"/>',
+'<g stroke="#562542" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M132 66q9 -2 14 6q3 -10 13 -11M161 81q6 -1 10 4q2 -8 9 -9M186 56q6 -1 9 4q1 -7 8 -8"/></g>'],
+  voyage:[sky('#344986','#e9948e','#ffe4af')+'<path fill="#746995" d="M0 135L78 89 164 168 322 95 400 130V240H0Z"/><path fill="#414775" d="M0 146Q228 243 400 129V240H0Z"/><path fill="#252b51" d="M0 200Q128 154 215 212L400 166V240H0Z"/>',
+'<g transform="translate(200,82)"><path stroke="#fff1cf" stroke-width="2" d="M-14 29L-6 52H6L14 29" fill="none"/><rect x="-8" y="48" width="16" height="12" rx="3" fill="#763850"/><path fill="#ff6558" d="M-12 39C-78 -34 -23 -47 0 -47S78 -34 12 39Z"/><path fill="#ffde9d" d="M-6 39C-42 -32 -15 -47 0 -47S42 -32 6 39Z"/><path fill="#fb844a" d="M-2 39Q-13 -28 0 -47Q13 -28 2 39Z"/></g>'],
   dawn:[sky('#5268b3','#ffae79','#ffdc92')+`
     <circle cx="119" cy="120" r="108" fill="url(#glow)"/><circle cx="119" cy="120" r="39" fill="#fff1bb"/>
     <path fill="#ffe5c8" opacity=".65" d="M0 74h123Q105 60 81 64Q61 37 30 54Q13 51 0 57ZM280 105H400V77Q358 62 339 91Q305 85 280 105"/>
@@ -53,7 +59,7 @@ const scenes={
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
  try{
   const p=await browser.newPage({viewport:{width:400,height:240},deviceScaleFactor:2});
-  for(const [scene,layers] of Object.entries(scenes))for(const [i,layer] of layers.entries()){
+  for(const [scene,layers] of Object.entries(scenes).filter(([key])=>!process.env.NEW_ONLY||['voyage','aurora','dunes'].includes(key)))for(const [i,layer] of layers.entries()){
    await p.setContent('<style>body{margin:0}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240">'+layer+'</svg>');
    await p.screenshot({path:'assets/clock/'+scene+(i?'-motion':'')+'.png',omitBackground:true});
   }

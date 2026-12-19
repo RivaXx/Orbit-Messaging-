@@ -239,7 +239,7 @@ function orbitRingAlarm(alarm) {
         '<time></time><h2 id="orbit-ringing-title"></h2><p class="ring-caption"></p><div class="orbit-ring-actions">' +
         '<button type="button" data-stop autofocus></button><button type="button" data-snooze>Snooze 5 min</button></div></div>';
     const timer = alarm.label === 'Timer finished' && !alarm.id;
-    const scene = timer ? 'nova' : ['dawn','tide','nova'].includes(alarm.scene) ? alarm.scene : 'dawn';
+    const scene = timer ? 'nova' : ['dawn','tide','nova','aurora','dunes','voyage'].includes(alarm.scene) ? alarm.scene : 'dawn';
     panel.dataset.scene=scene;
     panel.querySelector('.ring-scene img').src='assets/clock/'+scene+'.png';
     panel.querySelector('.scene-motion').src='assets/clock/'+scene+'-motion.png';

@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.14</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.15</div>
                 </div>
             </div>
 
@@ -451,7 +451,7 @@
                 </div>
             </div>
 
-            <div id="main-chats-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <aside id="studio-profile" hidden></aside><div id="main-chats-list" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
         <!-- Tab 2: FRIENDS & ROOMS -->
@@ -892,7 +892,6 @@
             </div>
 
             <!-- Month Grid View -->
-            <p class="orbit-calendar-handoff">Export an event or note reminder as an .ics file to import into your Google Calendar.</p>
             <div id="cal-month-view">
                 <div class="cal-grid-weekdays" id="cal-grid-weekdays-row">
                     <div id="cal-week-hdr" class="hide" style="color:var(--accent); font-size:9.5px; font-weight:800;">W#</div>
@@ -901,6 +900,8 @@
                 <div class="cal-grid-days" id="cal-days-grid"></div>
             </div>
 
+            <section id="studio-google" aria-label="Google Calendar"></section>
+            <details class="orbit-calendar-handoff"><summary>Transfer an Orbit event</summary>Export the event or note reminder as an .ics file, then import it in Google Calendar. Copies stay separate.</details>
             <!-- Selected Date Header & Events List -->
             <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center; padding-right:2px; padding-left:2px;">
                 <span id="cal-selected-date-label" style="font-size:11px; font-weight:800; color:var(--text-muted); letter-spacing:1.2px; text-transform:uppercase;">EVENTS</span>
@@ -1388,6 +1389,14 @@
             <div id="wallpaper-settings-block" style="font-size:11.5px; font-weight:800; color:var(--text-secondary); letter-spacing:0.6px; margin-bottom:8px; scroll-margin-top:12px;">CHAT WALLPAPER & THEMES</div>
             <div id="wallpaper-grid">
                 <button class="wallpaper-card" data-preset="lunar" style="background-image:url(assets/wallpapers/lunar.svg)" onclick="previewChatWallpaper('lunar')">Lunar</button>
+                <strong style="grid-column:1/-1">Live scenes</strong>
+                <button class="wallpaper-card" data-preset="dawn" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/dawn.png)" onclick="previewChatWallpaper('dawn')">Daybreak</button>
+                <button class="wallpaper-card" data-preset="tide" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/tide.png)" onclick="previewChatWallpaper('tide')">Harbour</button>
+                <button class="wallpaper-card" data-preset="nova" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/nova.png)" onclick="previewChatWallpaper('nova')">Orbit</button>
+                <button class="wallpaper-card" data-preset="aurora" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/aurora.png)" onclick="previewChatWallpaper('aurora')">Northern lights</button>
+                <button class="wallpaper-card" data-preset="dunes" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/dunes.png)" onclick="previewChatWallpaper('dunes')">Saffron</button>
+                <button class="wallpaper-card" data-preset="voyage" style="background-image:linear-gradient(transparent,#040c22aa),url(assets/clock/voyage.png)" onclick="previewChatWallpaper('voyage')">Balloon ride</button>
+                <strong style="grid-column:1/-1">Patterns and colours</strong>
                 <button class="wallpaper-card" data-preset="grove" style="background-image:url(assets/wallpapers/grove.svg)" onclick="previewChatWallpaper('grove')">Fern</button>
                 <button class="wallpaper-card" data-preset="sorbet" style="background-image:url(assets/wallpapers/sorbet.svg)" onclick="previewChatWallpaper('sorbet')">Café</button>
                 <button id="wp-doodle" class="wallpaper-card" data-preset="doodle" style="background-image:url(assets/wallpapers/doodle.svg)" onclick="previewChatWallpaper('doodle')">Doodle</button>
@@ -1958,9 +1967,12 @@
                 <label for="alarm-caption">Caption <small>Optional · visible on the lock screen</small></label>
                 <textarea id="alarm-caption" class="glass-input" rows="2" maxlength="240" placeholder="Bring your water bottle and running shoes"></textarea>
                 <fieldset id="alarm-scenes"><legend>Wake-up scene</legend>
-                    <label><input type="radio" name="alarm-scene" value="dawn"><span><img src="assets/clock/dawn.png" alt=""><img class="scene-motion" src="assets/clock/dawn-motion.png" alt="">Daybreak</span></label>
-                    <label><input type="radio" name="alarm-scene" value="tide"><span><img src="assets/clock/tide.png" alt=""><img class="scene-motion" src="assets/clock/tide-motion.png" alt="">Harbour</span></label>
-                    <label><input type="radio" name="alarm-scene" value="nova"><span><img src="assets/clock/nova.png" alt=""><img class="scene-motion" src="assets/clock/nova-motion.png" alt="">Orbit</span></label>
+                    <label><input type="radio" name="alarm-scene" value="dawn"><span><img loading="lazy" decoding="async" src="assets/clock/dawn.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/dawn-motion.png" alt="">Daybreak</span></label>
+                    <label><input type="radio" name="alarm-scene" value="tide"><span><img loading="lazy" decoding="async" src="assets/clock/tide.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/tide-motion.png" alt="">Harbour</span></label>
+                    <label><input type="radio" name="alarm-scene" value="nova"><span><img loading="lazy" decoding="async" src="assets/clock/nova.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/nova-motion.png" alt="">Orbit</span></label>
+                    <label><input type="radio" name="alarm-scene" value="aurora"><span><img loading="lazy" decoding="async" src="assets/clock/aurora.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/aurora-motion.png" alt="">Northern lights</span></label>
+                    <label><input type="radio" name="alarm-scene" value="dunes"><span><img loading="lazy" decoding="async" src="assets/clock/dunes.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/dunes-motion.png" alt="">Saffron</span></label>
+                    <label><input type="radio" name="alarm-scene" value="voyage"><span><img loading="lazy" decoding="async" src="assets/clock/voyage.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/voyage-motion.png" alt="">Balloon ride</span></label>
                 </fieldset>
                 <div id="alarm-sound-slot"></div>
             </div>
@@ -2669,7 +2681,7 @@
 <script defer type="module" src="js/chat-animations.mjs?v=orbit-1.6.0"></script>
 <link rel="stylesheet" href="orbit-mobile.css?v=orbit-1.6.0">
 <script defer src="js/chat-viewport.js?v=orbit-1.6.0"></script>
-<script defer src="js/orbit-device.js?v=firebase-240"></script>
+<script defer src="js/orbit-device.js?v=281"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=chat-273"></script>
 <script defer src="js/orbit-encryption.js?v=countdown-266"></script>
@@ -2694,12 +2706,12 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=280"></script>
+    <script defer src="js/tools.js?v=281"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
-    <script defer src="js/ui/ui-navigation.js?v=279"></script>
-    <script defer src="js/ui/ui-modals.js?v=280"></script>
+    <script defer src="js/ui/ui-navigation.js?v=281"></script>
+    <script defer src="js/ui/ui-modals.js?v=281"></script>
     <script defer src="js/ui/ui-notifications.js?v=power-259"></script>
 <script defer src="js/ui.js?v=orbit-1.6.0"></script>
 
@@ -2785,7 +2797,7 @@
     <script defer src="js/weather-companion.js?v=orbit-1.11.0"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
-    <script defer src="js/messaging-experience.js?v=280"></script>
+    <script defer src="js/messaging-experience.js?v=281"></script>
     <script defer src="js/clock-reliable.js?v=269"></script>
     <script defer src="js/notification-actions.js?v=activity-230"></script>
 <script defer src="js/call-experience.js?v=workspace-258"></script>
@@ -2868,7 +2880,9 @@
     <button class="sg-later" type="button">Maybe later</button>
   </div>
 </template>
-<script defer src="js/orbit-guide.js?v=278"></script>
+<link rel="stylesheet" href="studio.css?v=281">
+<script defer src="js/orbit-studio.js?v=281"></script>
+<script defer src="js/orbit-guide.js?v=281"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

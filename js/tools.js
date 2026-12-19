@@ -257,7 +257,7 @@ function openAddAlarmModal(id = null) {
     document.getElementById('alarm-time-inp').value = alarm?.time || '07:00';
     document.getElementById('alarm-label-inp').value = alarm?.label || '';
     document.getElementById('alarm-caption').value = alarm?.caption || '';
-    const scene = ['dawn','tide','nova'].includes(alarm?.scene) ? alarm.scene : 'dawn';
+    const scene = ['dawn','tide','nova','aurora','dunes','voyage'].includes(alarm?.scene) ? alarm.scene : 'dawn';
     document.querySelectorAll('#alarm-scenes input').forEach(radio=>radio.checked=radio.value===scene);
     const tone = document.getElementById('orbit-alarm-tone');
     const music = document.getElementById('orbit-alarm-music');
@@ -563,7 +563,8 @@ function updateTimerDisplay() {
 // ══════════════════════════════════════════════════════════════════════════
 let calCurrentYear = new Date().getFullYear();
 let calCurrentMonth = new Date().getMonth(); // 0-indexed
-let calSelectedDateStr = new Date().toISOString().split('T')[0];
+function studioDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+let calSelectedDateStr = studioDate(new Date());
 let calViewMode = 'month';
 
 let userCalendarEvents = (() => {
@@ -571,10 +572,7 @@ let userCalendarEvents = (() => {
         const stored = localStorage.getItem('orbit_cal_events');
         if (stored) return JSON.parse(stored);
     } catch(e) {}
-    return [
-        { id: 'ev_1', title: 'Orbit V28 Release', date: new Date().toISOString().split('T')[0], time: '11:00', color: '#0A84FF', desc: 'Deploy Liquid Glass UI & Utility Suite' },
-        { id: 'ev_2', title: 'Team Sync Call', date: new Date().toISOString().split('T')[0], time: '16:00', color: '#30D158', desc: 'Architecture review & live QA' }
-    ];
+    return [];
 })();
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -729,6 +727,7 @@ function initCalendar() {
 
 function switchCalendarView(view, btn) {
     calViewMode = view;
+    window.OrbitStudio?.calendar();
     document.querySelectorAll('.cal-view-btn').forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
 
@@ -754,6 +753,7 @@ function navigateCalendarMonth(dir) {
         calCurrentMonth = 11;
         calCurrentYear--;
     }
+    calSelectedDateStr=studioDate(new Date(calCurrentYear,calCurrentMonth,1));
     renderCalendarMonth();
     if (calViewMode === 'agenda') {
         renderCalendarAgendaView();
@@ -766,7 +766,7 @@ function jumpCalendarToToday() {
     const today = new Date();
     calCurrentYear = today.getFullYear();
     calCurrentMonth = today.getMonth();
-    calSelectedDateStr = today.toISOString().split('T')[0];
+    calSelectedDateStr = studioDate(today);
     renderCalendarMonth();
     if (calViewMode === 'agenda') {
         renderCalendarAgendaView();
@@ -793,7 +793,7 @@ function renderCalendarMonth() {
     const firstDayIndex = new Date(calCurrentYear, calCurrentMonth, 1).getDay();
     const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
     const daysInPrevMonth = new Date(calCurrentYear, calCurrentMonth, 0).getDate();
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = studioDate(new Date());
 
     // Build array of cell items for 7-day columns
     const cells = [];
@@ -874,7 +874,7 @@ function renderCalendarMonth() {
         }
 
         html += `
-            <div class="cal-day ${c.isOtherMonth ? 'other-month' : ''} ${c.isToday ? 'today' : ''} ${c.isSelected ? 'selected' : ''} ${c.holiday ? 'has-holiday' : ''} touch-fix" onclick="selectCalendarDate('${c.dateStr}')" title="${c.holiday ? (escapeHtml(c.holiday.title) + ' · ' + c.dateStr) : c.dateStr}">
+            <div data-day="${c.dateStr}" class="cal-day ${c.isOtherMonth ? 'other-month' : ''} ${c.isToday ? 'today' : ''} ${c.isSelected ? 'selected' : ''} ${c.holiday ? 'has-holiday' : ''} touch-fix" onclick="selectCalendarDate('${c.dateStr}')" title="${c.holiday ? (escapeHtml(c.holiday.title) + ' · ' + c.dateStr) : c.dateStr}">
                 <span>${c.dayNum}</span>
                 ${dotHtml}
             </div>
@@ -882,6 +882,7 @@ function renderCalendarMonth() {
     }
 
     grid.innerHTML = html;
+    window.OrbitStudio?.calendar();
 }
 
 function renderCalendarEvents(dateStr) {

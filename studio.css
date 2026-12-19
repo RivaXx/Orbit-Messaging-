@@ -1,0 +1,43 @@
+.orbit-live{isolation:isolate;overflow:hidden}
+#wallpaper-preview-stage.orbit-live{position:relative}
+.orbit-live::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:none,var(--scene-art);background-position:inherit;background-size:inherit;background-repeat:no-repeat;opacity:var(--scene-opacity)}
+@media(prefers-reduced-motion:no-preference){
+  #screen-chat.active.orbit-live::before,#wallpaper-preview-stage.orbit-live::before{animation:studio-drift 8s ease-in-out infinite alternate}
+  @keyframes studio-drift{from{transform:translate3d(-1%,1%,0) scale(1.04)}to{transform:translate3d(1%,-2%,0) scale(1.06)}}
+  #studio-profile span{animation:studio-sign 1.9s ease-in-out 2}
+  #studio-profile small{animation:studio-write 1s .2s both}
+  @keyframes studio-sign{45%{transform:rotate(-15deg) scale(1.12);box-shadow:0 0 0 6px #8073ff21}}
+  @keyframes studio-write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+#studio-profile:not([hidden]),#studio-google:not(:empty),#tab-calendar #cal-month-view{
+  padding:14px;margin:0 0 14px;border-radius:22px;border:1px solid var(--glass-border);
+  background:radial-gradient(ellipse at top left,#818cf826,transparent 74%),#8697c40b;color:var(--text-primary)
+}
+#studio-profile:not([hidden]),#studio-google>div,#tab-calendar .cal-header-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tab-calendar .cal-header-bar{flex-wrap:wrap;margin-bottom:14px}
+#tab-calendar .cal-month-title{font-size:clamp(21px,6vw,30px);font-weight:750;letter-spacing:-.04em}
+#tab-calendar .cal-header-bar button,#tab-calendar .cal-view-btn{min-height:40px;min-width:40px}
+#tab-calendar .cal-header-bar>div:last-child{flex-wrap:wrap}
+#tab-calendar #cal-month-view{padding:12px 5px}
+#tab-calendar .cal-day.selected{background:#bfcaff!important;color:#14214e!important;border-radius:14px;box-shadow:0 3px 12px #5269ff29}
+#tab-calendar .studio-mark{position:relative}
+.studio-mark:after{content:"";position:absolute;width:5px;height:5px;background:#499bff;right:4px;top:4px;border-radius:100%}
+#studio-google button,#studio-google a,#studio-google select,#studio-profile button{
+  border:none;background:#8798de22;color:inherit;font:inherit;font-size:14px;font-weight:600;
+  border-radius:14px;padding:10px 12px;min-height:44px;cursor:pointer;max-width:100%;overflow-wrap:anywhere
+}
+#studio-google select{width:100%;margin:8px 0}
+#studio-google option{background:var(--bg-color,#172039);color:var(--text-primary)}
+#studio-google section{max-height:175px;overflow:auto}
+#studio-google section button{display:block;width:100%;border-left:3px solid #73b7ff;text-align:left;margin-bottom:6px}
+#studio-google small,#studio-profile small{display:block;line-height:1.45;font-weight:450;opacity:.8;margin-top:5px}
+#studio-profile button:first-child{background:none;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-align:left;padding:0}
+#studio-profile button:last-child{min-width:44px;font-size:20px}
+#studio-profile span{grid-row:span 2;display:grid;place-items:center;width:44px;height:44px;border-radius:16px;background:linear-gradient(135deg,#566cfa,#8535cd);color:white;font-size:24px}
+#studio-profile[hidden]{display:none!important}
+
+#tab-calendar .cal-header-bar>div:last-child{flex:1;justify-content:space-between}
+#tab-calendar .cal-month-title{width:100%}
+#tab-calendar .cal-view-switch{flex:1;display:flex}
+#tab-calendar .cal-view-btn{flex:1}
+#tab-calendar .orbit-calendar-handoff{margin:10px 0 18px;line-height:1.5}
