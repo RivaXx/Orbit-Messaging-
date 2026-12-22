@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.21",
-  "versionCode": 287,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.21/Orbit-Messenger-v1.24.21.apk",
-  "summary": "Improved voice commands, widget icons and flashlight",
+  "versionName": "1.24.22",
+  "versionCode": 288,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.22/Orbit-Messenger-v1.24.22.apk",
+  "summary": "Flashlight brightness controls",
   "changes": [
-    "Offline command recognition and microphone feedback",
-    "New two-tone widget icons, repaired backgrounds and spacing",
-    "Animated flashlight panel with brightness on supported devices"
+    "Level 1 keeps the light on. Use the power button to turn it off.",
+    "Adjust with the slider, plus and minus, or volume keys.",
+    "Orbit checks the brightness level reported by Android and retries a failed change."
   ],
-  "sha256": "67f597793ef00ceaedab867f60b6c6aca3e4dbc957ac2b7d7c32e84f96fee316",
-  "bytes": 111129370,
+  "sha256": "d063c2a6aa473dc22ac7949d86105b7d36dc343a25a75fa2cc0c705fa6f1e00e",
+  "bytes": 111129422,
   "delta": {
-    "baseCode": 286,
-    "baseSha256": "3391daf7ee817980d817b942cac91242b2bc163f8abb8bcd83d127e1e0caae6d",
-    "sha256": "cea9504d6cbc75893de2481a62e03f6319ea8151a415d52ab89689f413c8980a",
-    "bytes": 4249481,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.21/Orbit-v1.24.21-from-286.odp"
+    "baseCode": 287,
+    "baseSha256": "67f597793ef00ceaedab867f60b6c6aca3e4dbc957ac2b7d7c32e84f96fee316",
+    "sha256": "84dac953c8555517889eb6320aa4d4d56d7d0c289293461b80dc8825e46fabca",
+    "bytes": 3655062,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.22/Orbit-v1.24.22-from-287.odp"
   }
 }

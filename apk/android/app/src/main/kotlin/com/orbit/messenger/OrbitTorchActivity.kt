@@ -22,13 +22,15 @@ class OrbitTorchActivity:ComponentActivity(){
     private var cameraId=""
     private var registered=false
     private var first=true
-    private var maxLevel=1
-    private var level=0
-    private var lastOn=1
+    private var levels:TorchLevels?=null
+    private val updates=Handler(Looper.getMainLooper())
     private lateinit var beam:BeamView
     private lateinit var status:TextView
     private lateinit var power:Button
     private lateinit var slider:SeekBar
+    private lateinit var controls:LinearLayout
+    private lateinit var lower:Button
+    private lateinit var higher:Button
     private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()){
         if(it)connect() else unavailable("Allow camera access to use the flashlight")
     }
@@ -41,63 +43,90 @@ class OrbitTorchActivity:ComponentActivity(){
             if(!registered||cameraId!=id)return
             val auto=first
             first=false
-            val current=if(!enabled)0 else if(Build.VERSION.SDK_INT>=33&&maxLevel>1)
-                runCatching{cameras.getTorchStrengthLevel(id)}.getOrDefault(lastOn) else 1
-            if(auto&&!enabled)applyLevel(lastOn) else render(current)
+            levels?.mode(enabled,auto)
         }
         override fun onTorchStrengthLevelChanged(id:String,strength:Int){
-            if(registered&&cameraId==id&&!slider.isPressed)render(strength)
+            if(registered&&cameraId==id)levels?.changed()
         }
     }
     private fun connect(){
         if(registered||isFinishing)return
         runCatching{
-            val rear=cameras.cameraIdList.map{it to cameras.getCameraCharacteristics(it)}
-                .filter{(_,c)->c[Lens.FLASH_INFO_AVAILABLE]==true&&c[Lens.LENS_FACING]==Lens.LENS_FACING_BACK}
+            val rear=cameras.cameraIdList.mapNotNull{id->
+                runCatching{id to cameras.getCameraCharacteristics(id)}.getOrNull()
+            }.filter{(_,c)->c[Lens.FLASH_INFO_AVAILABLE]==true&&c[Lens.LENS_FACING]==Lens.LENS_FACING_BACK}
             fun maximum(c:Lens)=if(Build.VERSION.SDK_INT>=33)c[Lens.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL]?:1 else 1
             val (id,lens)=rear.maxByOrNull{maximum(it.second)}?:return unavailable("No rear flashlight found")
             cameraId=id
-            maxLevel=maximum(lens).coerceAtLeast(1)
+            val maxLevel=maximum(lens).coerceAtLeast(1)
             val default=if(Build.VERSION.SDK_INT>=33)lens[Lens.FLASH_INFO_STRENGTH_DEFAULT_LEVEL]?:1 else 1
-            lastOn=getSharedPreferences("torch",0).getInt("strength",default).coerceIn(1,maxLevel)
-            slider.max=maxLevel
+            val prefs=getSharedPreferences("torch",0)
+            slider.max=maxLevel-1
+            levels=TorchLevels(maxLevel,prefs.getInt("strength",default),
+                write={n->
+                    require(n in 0..maxLevel)
+                    if(n==0)cameras.setTorchMode(id,false)
+                    else if(maxLevel>1&&Build.VERSION.SDK_INT>=33)cameras.turnOnTorchWithStrengthLevel(id,n)
+                    else cameras.setTorchMode(id,true)
+                },
+                read={if(maxLevel>1&&Build.VERSION.SDK_INT>=33)cameras.getTorchStrengthLevel(id) else 1},
+                remember={prefs.edit().putInt("strength",it).apply()},
+                show=::render,
+                schedule={ms,run->updates.postDelayed({run()},ms)},
+                cancel={updates.removeCallbacksAndMessages(null)}
+            )
             cameras.registerTorchCallback(listener,Handler(Looper.getMainLooper()))
             registered=true
         }.onFailure{unavailable("Flashlight unavailable")}
     }
     private fun unavailable(message:String){
+        levels?.detach()
         beam.animateLight(0f)
         status.text=message
         power.isEnabled=false
         power.text="Unavailable"
-        slider.visibility=View.GONE
+        controls.visibility=View.GONE
     }
-    private fun render(value:Int){
-        level=value.coerceIn(0,maxLevel)
-        if(level>0)lastOn=level
+    private fun render(value:Int,notice:String?){
+        val state=levels?:return
+        val maxLevel=state.maximum
+        val level=value.coerceIn(0,maxLevel)
         power.isEnabled=true
         power.text=if(level==0)"Turn on" else "Turn off"
-        slider.visibility=if(maxLevel>1)View.VISIBLE else View.GONE
-        if(!slider.isPressed)slider.progress=level
-        status.text=when{
-            maxLevel==1->if(level==0)"Off  ·  Single brightness" else "On  ·  Single brightness"
-            level==0->"Off  ·  Slide to brighten"
-            else->"Brightness  ·  "+(level*100f/maxLevel).roundToInt()+"%"
+        controls.visibility=if(maxLevel>1)View.VISIBLE else View.GONE
+        if(!slider.isPressed)slider.progress=state.selected-1
+        if(Build.VERSION.SDK_INT>=30)slider.stateDescription="Level ${state.selected} of $maxLevel"
+        lower.isEnabled=state.selected>1
+        higher.isEnabled=state.selected<maxLevel
+        lower.alpha=if(lower.isEnabled)1f else .38f
+        higher.alpha=if(higher.isEnabled)1f else .38f
+        status.text=notice?:when{
+            maxLevel==1->"Phone reports one brightness level"
+            level==0->"Off  ·  Last level ${state.selected} of $maxLevel"
+            else->"Level $level of $maxLevel"
         }
+        beam.position=state.position()
+        beam.adjustable=maxLevel>1
         beam.animateLight(level.toFloat()/maxLevel)
     }
-    private fun applyLevel(requested:Int){
-        if(!registered)return
-        val n=requested.coerceIn(0,maxLevel)
-        try{
-            if(n>0&&maxLevel>1&&Build.VERSION.SDK_INT>=33)cameras.turnOnTorchWithStrengthLevel(cameraId,n)
-            else cameras.setTorchMode(cameraId,n>0)
-            if(n>0)getSharedPreferences("torch",0).edit().putInt("strength",n).apply()
-            render(n)
-        }catch(_:Exception){
-            if(n>0&&maxLevel>1){maxLevel=1;applyLevel(1)}
-            else unavailable("Flashlight busy · try again")
+    private fun stepButton(change:Int):Button=Button(this).apply{
+        text=if(change>0)"+" else "−"
+        contentDescription=if(change>0)"Brighter" else "Dimmer"
+        setTextColor(Color.WHITE);textSize=23f
+        setPadding(0,0,0,0)
+        background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0x24c2cbff)}
+        setOnClickListener{levels?.step(change);levels?.flush()}
+    }
+    override fun onKeyDown(keyCode:Int,event:KeyEvent):Boolean{
+        if(power.isEnabled&&controls.visibility==View.VISIBLE){
+            val delta=when(keyCode){
+                KeyEvent.KEYCODE_VOLUME_DOWN->-1
+                KeyEvent.KEYCODE_VOLUME_UP->1
+                else->0
+            }
+            if(delta!=0){levels?.step(delta);return true}
         }
+        return super.onKeyDown(keyCode,event)
     }
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
@@ -126,30 +155,38 @@ class OrbitTorchActivity:ComponentActivity(){
         },dp(46),dp(46))
         panel.addView(header,-1,dp(48))
         beam=BeamView(this)
-        beam.toggle={if(power.isEnabled)power.performClick()}
-        beam.adjust={if(maxLevel>1&&power.isEnabled)applyLevel((it*maxLevel).roundToInt())}
+        beam.adjust={if(power.isEnabled)levels?.drag(it)}
+        beam.finishDrag={levels?.flush()}
         panel.addView(beam,LinearLayout.LayoutParams(-1,0,1f))
         status=TextView(this).apply{textSize=14f;setTextColor(0xffced2e6.toInt());text="Connecting…";gravity=Gravity.CENTER}
         panel.addView(status,-1,dp(40))
         slider=SeekBar(this).apply{
-            visibility=View.GONE;contentDescription="Flashlight brightness"
+            contentDescription="Flashlight brightness"
             progressTintList=android.content.res.ColorStateList.valueOf(0xffbfccff.toInt())
             thumbTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
                 override fun onStartTrackingTouch(bar:SeekBar){}
-                override fun onStopTrackingTouch(bar:SeekBar){bar.progress=level}
-                override fun onProgressChanged(bar:SeekBar,n:Int,user:Boolean){if(user&&n!=level)applyLevel(n)}
+                override fun onStopTrackingTouch(bar:SeekBar){levels?.flush();bar.progress=(levels?.selected?:1)-1}
+                override fun onProgressChanged(bar:SeekBar,n:Int,user:Boolean){if(user)levels?.choose(n+1)}
             })
         }
-        panel.addView(slider,-1,dp(48))
+        lower=stepButton(-1);higher=stepButton(1)
+        controls=LinearLayout(this).apply{
+            gravity=Gravity.CENTER_VERTICAL
+            visibility=View.GONE
+            addView(lower,dp(48),dp(48))
+            addView(slider,LinearLayout.LayoutParams(0,dp(48),1f))
+            addView(higher,dp(48),dp(48))
+        }
+        panel.addView(controls,-1,dp(68))
         power=Button(this).apply{
             text="Turn on";isAllCaps=false;textSize=17f;setTextColor(0xff14172a.toInt());isEnabled=false
             background=GradientDrawable().apply{cornerRadius=dp(28).toFloat();setColor(0xffe4e8ff.toInt())}
-            setOnClickListener{applyLevel(if(level>0)0 else lastOn)}
+            setOnClickListener{levels?.power()}
         }
         panel.addView(power,-1,dp(54))
         val metrics=resources.displayMetrics
-        outer.addView(panel,FrameLayout.LayoutParams(min(dp(350),metrics.widthPixels-dp(24)),min(dp(510),metrics.heightPixels-dp(72)),Gravity.CENTER))
+        outer.addView(panel,FrameLayout.LayoutParams(min(dp(350),metrics.widthPixels-dp(24)),min(dp(530),metrics.heightPixels-dp(72)),Gravity.CENTER))
         setContentView(outer)
         panel.alpha=0f;panel.translationY=dp(22).toFloat()
         panel.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(DecelerateInterpolator()).start()
@@ -160,7 +197,7 @@ class OrbitTorchActivity:ComponentActivity(){
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)connect()
     }
     override fun onStop(){
-        if(registered){registered=false;cameras.unregisterTorchCallback(listener)}
+        if(registered){levels?.flush();levels?.detach();registered=false;cameras.unregisterTorchCallback(listener)}
         super.onStop()
     }
 }
@@ -174,7 +211,12 @@ private class BeamView(c:Context):View(c){
     }
     private var fraction=0f
     private var animation:ValueAnimator?=null
-    var toggle:()->Unit={}
+    var finishDrag:()->Unit={}
+    var position=0f
+    var adjustable=false
+    private var startX=0f
+    private var horizontal=false
+    private val slop=ViewConfiguration.get(c).scaledTouchSlop
     var adjust:(Float)->Unit={}
     private var startY=0f
     private var startValue=0f
@@ -187,26 +229,45 @@ private class BeamView(c:Context):View(c){
     init{isClickable=true;importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
     fun animateLight(f:Float){
         animation?.cancel()
+        if(sliding){fraction=f;invalidate();return}
         animation=ValueAnimator.ofFloat(fraction,f).apply{
-            duration=if(sliding)75 else 260
+            duration=145
             interpolator=DecelerateInterpolator()
             addUpdateListener{fraction=it.animatedValue as Float;invalidate()}
             start()
         }
     }
     override fun onDetachedFromWindow(){animation?.cancel();super.onDetachedFromWindow()}
-    override fun performClick():Boolean{super.performClick();toggle();return true}
     private fun scale()=min(width/300f,height/270f).coerceAtLeast(.01f)
     override fun onTouchEvent(event:MotionEvent):Boolean{
+        if(!adjustable)return false
+        val s=scale()
+        val dx=event.x-startX
+        val dy=startY-event.y
         when(event.actionMasked){
-            MotionEvent.ACTION_DOWN->{startY=event.y;startValue=fraction;arc=event.y<height*.32f;sliding=false}
-            MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP->{
-                if(abs(startY-event.y)>8*resources.displayMetrics.density||arc)sliding=true
-                if(sliding)adjust((if(arc).5f+(event.x-width/2)/(scale()*214f) else startValue+(startY-event.y)/(height*.7f)).coerceIn(0f,1f))
-                else if(event.actionMasked==MotionEvent.ACTION_UP)performClick()
-                if(event.actionMasked==MotionEvent.ACTION_UP)sliding=false
+            MotionEvent.ACTION_DOWN->{
+                startX=event.x;startY=event.y;startValue=position
+                arc=event.y<height*.34f
+                sliding=false
+                horizontal=false
+                parent?.requestDisallowInterceptTouchEvent(true)
             }
-            MotionEvent.ACTION_CANCEL->sliding=false
+            MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP->{
+                if(!sliding&&(arc||max(abs(dx),abs(dy))>slop)){
+                    sliding=true
+                    horizontal=abs(dx)>abs(dy)
+                }
+                if(sliding){
+                    val value=when{
+                        arc->.5f+(event.x-width/2)/(s*214f)
+                        horizontal->startValue+dx/(s*214f)
+                        else->startValue+dy/(s*160f)
+                    }
+                    adjust(value.coerceIn(0f,1f))
+                }
+                if(event.actionMasked==MotionEvent.ACTION_UP){sliding=false;finishDrag()}
+            }
+            MotionEvent.ACTION_CANCEL->{sliding=false;finishDrag()}
         }
         return true
     }
@@ -225,10 +286,11 @@ private class BeamView(c:Context):View(c){
         paint.shader=null
         paint.color=Color.rgb((135+120*f).toInt(),(146+109*f).toInt(),(170+85*f).toInt())
         canvas.drawRoundRect(134f,179f,166f,187f,4f,4f,paint);canvas.drawPath(body,paint)
+        if(!adjustable)return
         paint.style=Paint.Style.STROKE;paint.strokeWidth=3f;paint.color=0x50ffffff
         canvas.drawArc(11f,26f,289f,304f,220f,100f,false,paint)
-        paint.color=0xffe4e8ff.toInt();canvas.drawArc(11f,26f,289f,304f,220f,100f*f,false,paint)
-        val a=Math.toRadians(220.0+100*f)
+        paint.color=0xffe4e8ff.toInt();canvas.drawArc(11f,26f,289f,304f,220f,100f*position,false,paint)
+        val a=Math.toRadians(220.0+100*position)
         paint.style=Paint.Style.FILL
         canvas.drawCircle(150f+139f*cos(a).toFloat(),165f+139f*sin(a).toFloat(),6f,paint)
         paint.style=Paint.Style.STROKE;paint.strokeWidth=1.7f
