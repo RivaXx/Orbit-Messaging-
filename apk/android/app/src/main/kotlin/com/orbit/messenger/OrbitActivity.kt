@@ -117,14 +117,58 @@ class OrbitActivity : FlutterFragmentActivity() {
         voicePermission = null
         done?.invoke(allowed)
     }
+    private var minimizedVoice=false
+    private var resumedVoice=false
+    private var widgetRequest:String?=null
+    private var pendingVoice:String?=null
+    private var voiceDisabled=false
+    private val micHandler=android.os.Handler(android.os.Looper.getMainLooper())
+    private val forgetCommand=Runnable{pendingVoice=null;OrbitMicService.pending(false)}
+    private fun stopAssistant(release:Boolean=true){
+        if(minimizedVoice)OrbitMicService.end(this)
+        minimizedVoice=false
+        pendingVoice=null
+        micHandler.removeCallbacks(forgetCommand)
+        handsFree.stop(release)
+    }
+    private fun disableAssistant(){
+        stopAssistant()
+        voiceDisabled=true
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-stop-mic'))",null)
+    }
+    private fun captureWidget(i:Intent){
+        if(i.action=="orbit.widget"){
+            widgetRequest=OrbitWidgets.routes[i.getStringExtra("widget")]?.let{"orbit open $it"}
+            i.removeExtra("widget")
+        }
+        if(i.action=="orbit.review") {
+            widgetRequest=pendingVoice
+            micHandler.removeCallbacks(forgetCommand)
+            forgetCommand.run()
+        }
+        if(widgetRequest!=null&&unlocked)page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-widget'))",null)
+    }
+    private fun backgroundSpeech(text:String){
+        val phrase=text.lowercase().trim()
+        if(!phrase.startsWith("orbit "))return
+        if(phrase=="orbit stop listening"){disableAssistant();return}
+        if(phrase=="orbit cancel"){forgetCommand.run();return}
+        if(phrase=="orbit send message")return
+        pendingVoice=text
+        micHandler.removeCallbacks(forgetCommand)
+        micHandler.postDelayed(forgetCommand,60000)
+        OrbitMicService.pending(true)
+    }
     override fun onPause() {
         voice.stop()
-        handsFree.stop()
+        resumedVoice=false
+        if(!minimizedVoice)handsFree.stop()
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-paused'))",null)
         super.onPause()
     }
     override fun onResume() {
         super.onResume()
+        resumedVoice=true
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-resumed'))",null)
     }
     private val requestPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -151,6 +195,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         if (page == null) page = createWebView().apply { visibility = View.INVISIBLE }
         if (vault.hasPin && !vault.pinRequired) unlock()
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
+        captureWidget(intent)
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
         notifications.capture(intent)
         handleCallIntent(intent)
@@ -165,6 +210,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             page?.evaluateJavascript("window.OrbitRelease?.check(true)", null)
         }
         setIntent(intent)
+        captureWidget(intent)
         captureShare(intent)
         handleCallIntent(intent)
         notifications.capture(intent)
@@ -182,9 +228,8 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onStop() {
-        handsFree.stop(true)
+        if(!minimizedVoice)handsFree.stop(true)
         voice.stop()
-        handsFree.stop()
         voicePermission?.invoke(false)
         voicePermission=null
         stopAlarmPreview();
@@ -195,6 +240,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        stopAssistant()
         handsFree.destroy()
         unregisterReceiver(callEndReceiver)
         OrbitPush.foreground = false
@@ -297,7 +343,7 @@ class OrbitActivity : FlutterFragmentActivity() {
 
     private fun lock(notify: Boolean = true) {
         voice.stop()
-        handsFree.stop()
+        stopAssistant()
         notifications.clearPrivateAvatars()
         unlocked = false
         stickerShare.cancel()
@@ -317,6 +363,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             else view.evaluateJavascript("window.OrbitCrypto?.restoreTrusted(); window.dispatchEvent(new Event('orbit-android-share'));window.dispatchEvent(new Event('orbit-notification-action'))", null)
         }
         openPendingNote()
+        page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-resumed'))",null)
         if (answerOnUnlock) incoming?.let { handleCallAction(it.id, "answer") }
     }
 
@@ -588,8 +635,21 @@ class OrbitActivity : FlutterFragmentActivity() {
                             }
                             if(request.optJSONObject("args")?.optBoolean("handsFree")==true){
                                 val key=request.getJSONObject("args").getInt("session")
+                                if(voiceDisabled&&!request.getJSONObject("args").optBoolean("prompt")){
+                                    reply.postMessage(answer.put("error","Voice is off.").toString());return
+                                }
+                                voiceDisabled=false
+                                val keep=request.getJSONObject("args").optBoolean("background")
+                                if(!keep&&minimizedVoice)stopAssistant(false)
+                                if(keep){
+                                    try{OrbitMicService.begin(this@OrbitActivity){disableAssistant()}}
+                                    catch(e:Exception){stopAssistant();reply.postMessage(answer.put("error",e.message?:"Allow microphone and notifications.").toString());return}
+                                }
+                                minimizedVoice=keep
                                 handsFree.start { kind,value ->
-                                    if(unlocked && !changingPin && OrbitPush.foreground){
+                                    if(kind=="error"&&minimizedVoice&&!resumedVoice)disableAssistant()
+                                    else if(unlocked&&!changingPin&&minimizedVoice&&!resumedVoice&&kind=="speech")backgroundSpeech(value)
+                                    else if(unlocked && !changingPin && OrbitPush.foreground&&resumedVoice){
                                         val info=JSONObject().put("session",key).put("kind",kind).put("value",value)
                                         page?.evaluateJavascript("window.OrbitVoice?.receive($info)",null)
                                     }
@@ -642,7 +702,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                     if(method in setOf("clockSync","clockState","clockTimer","clockStopwatch")) {
                         val args=request.optJSONObject("args")?:JSONObject()
                         clockWork.execute {
-                            runCatching{when(method){"clockSync"->OrbitClock.sync(this@OrbitActivity,args.getJSONArray("alarms"));"clockTimer"->OrbitClock.timerAction(this@OrbitActivity,args);"clockStopwatch"->OrbitClock.stopwatch(this@OrbitActivity,args.getString("action"));else->OrbitClock.state(this@OrbitActivity)}}
+                            runCatching{when(method){"clockSync"->OrbitClock.sync(this@OrbitActivity,args.getJSONArray("alarms"));"clockTimer"->OrbitClock.timerAction(this@OrbitActivity,args);"clockStopwatch"->OrbitClock.stopwatch(this@OrbitActivity,args.getString("action"));else->OrbitClock.state(this@OrbitActivity)}.also{if(method!="clockState")OrbitWidgets.refreshClock(this@OrbitActivity)}}
                                 .onSuccess{value->runOnUiThread{reply.postMessage(answer.put("value",value).toString())}}
                                 .onFailure{failure->runOnUiThread{reply.postMessage(answer.put("error",failure.message).toString())}}
                         }
@@ -793,7 +853,9 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
             "playMusic" -> OrbitMusic.launch(this,args.optString("url"))
-            "voiceStop" -> { voice.stop(); handsFree.stop(args.optBoolean("release")); true }
+            "voiceStop" -> { voice.stop(); stopAssistant(args.optBoolean("release")); true }
+            "takeWidget" -> if(voiceDisabled){voiceDisabled=false;"disabled"}else widgetRequest.also{widgetRequest=null}
+            "widgetWeather" -> {OrbitWidgets.weather(this,args);true}
             "calendarOpen" -> {
                 val time=args.getLong("start")
                 val id=args.optLong("event",-1)

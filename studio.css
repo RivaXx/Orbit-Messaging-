@@ -147,7 +147,8 @@ body.light-mode .orbit-map-node button:last-child,.light-mode .task-options [dat
 .search-glass-inner:has(#orbit-voice){gap:7px}
 .search-glass-inner #search-input{min-width:0;flex:1}
 #orbit-voice,#voice-options header span,#voice-close{display:grid;place-items:center;width:42px;height:42px;flex:none;background:#8798cf21;border-radius:50%;border:0;color:var(--text-primary);font-size:18px}
-#orbit-voice.is-listening{color:white;background:#c03051}
+#orbit-voice.is-listening{color:#89ffcf;background:linear-gradient(#123633,#123633) padding-box,conic-gradient(#6eeec1 var(--pack,100%),#70827f47 0) border-box;border:2px solid transparent;box-shadow:0 0 0 3px #59e1c215}
+body.light-mode #orbit-voice.is-listening{color:#066146;background:#dcfff1;border-color:#24ae79}
 #voice-options{width:min(92vw,380px);box-sizing:border-box;max-height:88dvh;overflow:auto;margin:auto;padding:22px;border-radius:26px;border:1px solid #90a3d14d;background:#131d30;color:#f4f7ff;box-shadow:0 18px 70px #030c235c;line-height:1.5}
 body.light-mode #voice-options{background:white;color:#152343}
 #voice-options::backdrop{background:#060d1c99}

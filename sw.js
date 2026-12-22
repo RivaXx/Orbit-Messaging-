@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-285';
+const CACHE_NAME = 'orbit-runtime-286';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
     "./assets/wallpapers/tide.svg",
     "./assets/wallpapers/voyage-motion.svg",
     "./assets/wallpapers/voyage.svg",
-    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=285", "./studio.css?v=284", "./js/orbit-studio.js?v=285",
+    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=286", "./studio.css?v=286", "./js/orbit-studio.js?v=285",
     "./assets/clock/aurora.png", "./assets/clock/aurora-motion.png",
     "./assets/clock/dunes.png", "./assets/clock/dunes-motion.png",
     "./assets/clock/voyage.png", "./assets/clock/voyage-motion.png",
@@ -218,7 +218,7 @@ const PRECACHE_URLS = [
     "./js/orbit-note-map.js?v=272", "./js/orbit-notes.js?v=275",
     "./",
     "./index.html",
-    "./sleep-guide.css?v=283", "./js/sleep-guide.js?v=279", "./guide.css?v=278", "./js/orbit-guide.js?v=285", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
+    "./sleep-guide.css?v=283", "./js/sleep-guide.js?v=279", "./guide.css?v=278", "./js/orbit-guide.js?v=286", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
     "./power-update.css?v=debt-260",
     "./js/orbit-profile.js?v=power-259",
     "./js/orbit-debts.js?v=notes-finance-263",
@@ -270,7 +270,7 @@ const PRECACHE_URLS = [
     "./js/orbit-chat-services.js?v=282",
     "./js/orbit-media-editor.js?v=chat-265",
     "./js/orbit-private-photos.js?v=chat-265",
-    "./js/orbit-banner-weather.js?v=orbit-1.6.0",
+    "./js/orbit-banner-weather.js?v=286",
     "./js/liquid-glass.js?v=orbit-1.11.0",
     "./js/messaging-experience.js?v=284",
     "./js/clock-reliable.js?v=284",

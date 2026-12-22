@@ -18,12 +18,14 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <application
         android:label="Orbit"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <service android:name=".OrbitMicService" android:exported="false" android:stopWithTask="true" android:foregroundServiceType="microphone" />
         <service android:name=".OrbitMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
@@ -93,6 +95,241 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <activity android:name=".OrbitTileActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- widget start -->
+        <receiver android:name=".OrbitAnalogWidget" android:exported="false" android:label="Dial">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_analog"/>
+        </receiver>
+        <receiver android:name=".OrbitDigitalWidget" android:exported="false" android:label="Local time">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_digital"/>
+        </receiver>
+        <receiver android:name=".OrbitWorldWidget" android:exported="false" android:label="World clock · UTC">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_world"/>
+        </receiver>
+        <receiver android:name=".OrbitDateWidget" android:exported="false" android:label="Today">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_date"/>
+        </receiver>
+        <receiver android:name=".OrbitWeekWidget" android:exported="false" android:label="Week strip">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_week"/>
+        </receiver>
+        <receiver android:name=".OrbitAlarmWidget" android:exported="false" android:label="Next alarm">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_alarm"/>
+        </receiver>
+        <receiver android:name=".OrbitTimerWidget" android:exported="false" android:label="Countdown">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_timer"/>
+        </receiver>
+        <receiver android:name=".OrbitWatchWidget" android:exported="false" android:label="Stopwatch">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_watch"/>
+        </receiver>
+        <receiver android:name=".OrbitWeatherWidget" android:exported="false" android:label="Forecast">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_weather"/>
+        </receiver>
+        <receiver android:name=".OrbitRangeWidget" android:exported="false" android:label="High and low">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_range"/>
+        </receiver>
+        <receiver android:name=".OrbitBatteryWidget" android:exported="false" android:label="Battery">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_battery"/>
+        </receiver>
+        <receiver android:name=".OrbitStorageWidget" android:exported="false" android:label="Phone storage">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_storage"/>
+        </receiver>
+        <receiver android:name=".OrbitPhotoWidget" android:exported="false" android:label="Photo frame">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_photo"/>
+        </receiver>
+        <receiver android:name=".OrbitMusicWidget" android:exported="false" android:label="Music">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_music"/>
+        </receiver>
+        <receiver android:name=".OrbitStepsWidget" android:exported="false" android:label="Activity">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_steps"/>
+        </receiver>
+        <receiver android:name=".OrbitScreenWidget" android:exported="false" android:label="Screen time">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_screen"/>
+        </receiver>
+        <receiver android:name=".OrbitRecordWidget" android:exported="false" android:label="Recorder">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_record"/>
+        </receiver>
+        <receiver android:name=".OrbitCameraWidget" android:exported="false" android:label="Camera">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_camera"/>
+        </receiver>
+        <receiver android:name=".OrbitVideoWidget" android:exported="false" android:label="Video">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_video"/>
+        </receiver>
+        <receiver android:name=".OrbitTorchWidget" android:exported="false" android:label="Flashlight">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_torch"/>
+        </receiver>
+        <receiver android:name=".OrbitBluetoothWidget" android:exported="false" android:label="Bluetooth">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_bluetooth"/>
+        </receiver>
+        <receiver android:name=".OrbitPairWidget" android:exported="false" android:label="Pair a device">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_pair"/>
+        </receiver>
+        <receiver android:name=".OrbitWifiWidget" android:exported="false" android:label="Wi-Fi">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_wifi"/>
+        </receiver>
+        <receiver android:name=".OrbitDataWidget" android:exported="false" android:label="Mobile data">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_data"/>
+        </receiver>
+        <receiver android:name=".OrbitHotspotWidget" android:exported="false" android:label="Hotspot">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_hotspot"/>
+        </receiver>
+        <receiver android:name=".OrbitFlightWidget" android:exported="false" android:label="Airplane mode">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_flight"/>
+        </receiver>
+        <receiver android:name=".OrbitRotateWidget" android:exported="false" android:label="Auto-rotate">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_rotate"/>
+        </receiver>
+        <receiver android:name=".OrbitDisplayWidget" android:exported="false" android:label="Light and dark">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_display"/>
+        </receiver>
+        <receiver android:name=".OrbitBrightWidget" android:exported="false" android:label="Brightness">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_bright"/>
+        </receiver>
+        <receiver android:name=".OrbitSaverWidget" android:exported="false" android:label="Battery saver">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_saver"/>
+        </receiver>
+        <receiver android:name=".OrbitLocationWidget" android:exported="false" android:label="Location">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_location"/>
+        </receiver>
+        <receiver android:name=".OrbitNfcWidget" android:exported="false" android:label="NFC">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_nfc"/>
+        </receiver>
+        <receiver android:name=".OrbitCastWidget" android:exported="false" android:label="Cast">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_cast"/>
+        </receiver>
+        <receiver android:name=".OrbitSoundWidget" android:exported="false" android:label="Sound">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_sound"/>
+        </receiver>
+        <receiver android:name=".OrbitQuietWidget" android:exported="false" android:label="Do not disturb">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_quiet"/>
+        </receiver>
+        <receiver android:name=".OrbitMicWidget" android:exported="false" android:label="Mic privacy">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_mic"/>
+        </receiver>
+        <receiver android:name=".OrbitSharingWidget" android:exported="false" android:label="Nearby share">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_sharing"/>
+        </receiver>
+        <receiver android:name=".OrbitControlsWidget" android:exported="false" android:label="Home controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_controls"/>
+        </receiver>
+        <receiver android:name=".OrbitScanWidget" android:exported="false" android:label="Scan QR">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_scan"/>
+        </receiver>
+        <receiver android:name=".OrbitRemoteWidget" android:exported="false" android:label="TV remote">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_remote"/>
+        </receiver>
+        <receiver android:name=".OrbitCalculatorWidget" android:exported="false" android:label="Calculator">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_calculator"/>
+        </receiver>
+        <receiver android:name=".OrbitNotesWidget" android:exported="false" android:label="Notes">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_notes"/>
+        </receiver>
+        <receiver android:name=".OrbitChatsWidget" android:exported="false" android:label="Messages">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_chats"/>
+        </receiver>
+        <receiver android:name=".OrbitExpensesWidget" android:exported="false" android:label="Expenses">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_expenses"/>
+        </receiver>
+        <receiver android:name=".OrbitVoiceWidget" android:exported="false" android:label="Voice settings">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_voice"/>
+        </receiver>
+        <receiver android:name=".OrbitCompassWidget" android:exported="false" android:label="Compass">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_compass"/>
+        </receiver>
+        <receiver android:name=".OrbitToolsWidget" android:exported="false" android:label="Orbit shortcuts">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_tools"/>
+        </receiver>
+        <receiver android:name=".OrbitSettingsWidget" android:exported="false" android:label="Settings">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_settings"/>
+        </receiver>
+        <receiver android:name=".OrbitOutlookWidget" android:exported="false" android:label="Five day forecast">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_outlook"/>
+        </receiver>
+        <receiver android:name=".OrbitPlaybackWidget" android:exported="false" android:label="Media controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_playback"/>
+        </receiver>
+        <receiver android:name=".OrbitDataSaverWidget" android:exported="false" android:label="Data saver">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_datasaver"/>
+        </receiver>
+        <receiver android:name=".OrbitPowerShareWidget" android:exported="false" android:label="Battery share">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_powershare"/>
+        </receiver>
+        <receiver android:name=".OrbitBedtimeWidget" android:exported="false" android:label="Bedtime">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_bedtime"/>
+        </receiver>
+        <receiver android:name=".OrbitGlyphWidget" android:exported="false" android:label="Flash alerts">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_glyph"/>
+        </receiver>
+        <receiver android:name=".OrbitHeadsetWidget" android:exported="false" android:label="Earbuds">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_headset"/>
+        </receiver>
+        <receiver android:name=".OrbitNetworkWidget" android:exported="false" android:label="Connection">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_network"/>
+        </receiver>
+        <receiver android:name=".OrbitTemperatureWidget" android:exported="false" android:label="Battery temp">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_temperature"/>
+        </receiver>
+        <receiver android:name=".OrbitCaptureWidget" android:exported="false" android:label="Screen recorder">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ow_capture"/>
+        </receiver>
+        <!-- widget end -->
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

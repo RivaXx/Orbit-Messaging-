@@ -191,7 +191,7 @@ async function refreshOrbitWeather(explicit=false){
         let weather,place,air;
         try{
             const results=await Promise.allSettled([
-                orbitWeatherFetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,surface_pressure&hourly=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timeformat=unixtime&timezone=auto&forecast_days=2`,controller.signal),
+                orbitWeatherFetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation,surface_pressure&hourly=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,uv_index_max,sunrise,sunset&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timeformat=unixtime&timezone=auto&forecast_days=5`,controller.signal),
                 orbitWeatherFetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,controller.signal),
                 orbitWeatherFetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${latitude}&longitude=${longitude}&current=us_aqi,pm2_5,pm10&timeformat=unixtime&timezone=auto&forecast_days=1`,controller.signal)
             ]);
@@ -212,6 +212,12 @@ async function refreshOrbitWeather(explicit=false){
         document.getElementById('orbit-weather-place').textContent=location;
         document.getElementById('orbit-weather-temperature').textContent=`${Math.round(current.temperature_2m)}°`;
         document.getElementById('orbit-weather-condition').textContent=condition.label;
+        if(window.OrbitDevice)OrbitDevice('widgetWeather',{outlook:(weather.daily?.time||[]).slice(0,5).map((time,i)=>[
+            new Date(time*1000).toLocaleDateString('en',{weekday:'short'}),
+            orbitWeatherCode(weather.daily.weather_code?.[i],true).icon,
+            Math.round(weather.daily.temperature_2m_max[i])+'°',
+            Math.round(weather.daily.temperature_2m_min[i])+'°'
+        ].join('\n')),temperature:Math.round(current.temperature_2m),label:condition.label,high:Math.round(weather.daily?.temperature_2m_max?.[0]),low:Math.round(weather.daily?.temperature_2m_min?.[0])}).catch(()=>{});
         pill.dataset.weather=condition.kind;document.getElementById('orbit-weather-icon').textContent=condition.icon;
         orbitWeatherLabel(`${Math.round(current.temperature_2m)}° · ${condition.label}`);
         const metres=Math.round(accuracy),range=metres<1000?`${metres} m`:`${(metres/1000).toFixed(1)} km`;

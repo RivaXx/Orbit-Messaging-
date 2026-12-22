@@ -1,0 +1,3 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/ow_root" android:background="@drawable/ow_card" android:contentDescription="Photo frame" android:orientation="vertical" android:padding="0dp" android:gravity="center">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/ow_image" android:contentDescription="Choose a photo" android:id="@+id/ow_photo" android:scaleType="centerInside"/>
+</LinearLayout>

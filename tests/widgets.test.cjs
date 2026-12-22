@@ -1,0 +1,81 @@
+// Static launcher contract. Device placement, touch dispatch and rendering still need a launcher.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const main = path.join(__dirname, '../apk/android/app/src/main');
+const read = file => fs.readFileSync(path.join(main, file), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const files = dir => fs.readdirSync(path.join(main, dir));
+const attr = (xml, name) => xml.match(new RegExp('android:' + name + '\\s*=\\s*["\']([^"\']+)'))?.[1];
+const receivers = [...read('AndroidManifest.xml').matchAll(/<receiver\b([^>]*?)(?:\/>|>([\s\S]*?)<\/receiver>)/g)]
+    .filter(([, , content]) => content?.includes('android.appwidget.provider'))
+    .map(([, tag, content]) => ({
+        name: attr(tag, 'name')?.split('.').pop(),
+        label: attr(tag, 'label'),
+        content,
+        xml: attr(content.match(/<meta-data\b[^>]*android\.appwidget\.provider[^>]*>/)?.[0] || '', 'resource')
+    }));
+const kotlin = 'kotlin/com/orbit/messenger/';
+const source = files(kotlin).filter(f => /Widget.*\.kt$/.test(f)).map(f => read(kotlin + f)).join('\n');
+
+function resource(ref, types) {
+    const [, type, name] = /^@(\w+)\/(\w+)$/.exec(ref) || [];
+    assert.ok(types.includes(type), 'Expected ' + types.join('/') + ' resource, got ' + ref);
+    const file = files('res/' + type).find(f => f.split('.')[0] === name);
+    assert.ok(file, 'Missing ' + ref);
+    return file.endsWith('.xml') ? read('res/' + type + '/' + file) : '';
+}
+
+test('launcher discovers distinct widget options with real receiver implementations', () => {
+    assert.ok(receivers.length >= 10, 'Expected at least ten widget options');
+    for (const key of ['name','label']) {
+        const values = receivers.map(w => w[key]);
+        assert.ok(values.every(Boolean), 'Each provider needs a ' + key);
+        assert.equal(new Set(values).size, values.length, 'Duplicate provider ' + key);
+    }
+    for (const w of receivers) {
+        assert.match(w.content, /android\.appwidget\.action\.APPWIDGET_UPDATE/);
+        assert.match(source, new RegExp('\\bclass\\s+' + w.name + '\\b'));
+    }
+});
+
+test('widget definitions have usable dimensions, a preview and RemoteViews-compatible initial content', () => {
+    const allowed = new Set(('FrameLayout LinearLayout RelativeLayout GridLayout AnalogClock TextClock Chronometer ' +
+        'TextView ImageView ImageButton Button ProgressBar ListView GridView StackView ViewFlipper AdapterViewFlipper ' +
+        'ViewStub include').split(' '));
+    for (const w of receivers) {
+        const spec = resource(w.xml, ['xml']);
+        assert.match(spec, /<appwidget-provider\b/);
+        for (const key of ['minWidth', 'minHeight']) {
+            assert.match(attr(spec, key) || '', /^(?:[1-9]\d*(?:\.\d+)?dp|@dimen\/\w+)$/, w.name + ' ' + key);
+        }
+        const period = Number(attr(spec, 'updatePeriodMillis') || 0);
+        assert.ok(period === 0 || period >= 1800000, w.name + ' update period below 30 minutes');
+        const preview = attr(spec, 'previewImage') || attr(spec, 'previewLayout');
+        resource(preview, ['drawable','layout','mipmap']);
+        const layout = resource(attr(spec, 'initialLayout'), ['layout']);
+        for (const [, tag] of layout.matchAll(/<([\w.]+)\b/g)) {
+            assert.ok(allowed.has(tag.replace(/^android\.widget\./, '')), w.name + ' unsupported widget view ' + tag);
+        }
+        assert.doesNotMatch(layout, /android:onClick\s*=/, 'Use PendingIntent for launcher clicks');
+    }
+});
+
+test('widget code updates RemoteViews and attaches explicit tap handlers', () => {
+    assert.match(source, /\bAppWidgetProvider\b/);
+    assert.match(source, /\bRemoteViews\s*\(/);
+    assert.match(source, /\.updateAppWidget\s*\(/);
+    assert.match(source, /\.setOnClickPendingIntent\s*\(/);
+    assert.match(source, /\bFLAG_IMMUTABLE\b/);
+});
+
+test('widgets have a day/night rendering path', () => {
+    const layouts = receivers.map(w => resource(attr(resource(w.xml, ['xml']), 'initialLayout'), ['layout'])).join('\n');
+    const variants = files('res').filter(dir => /^(values|drawable|layout)-night/.test(dir))
+        .flatMap(dir => files('res/' + dir).filter(f => f.endsWith('.xml')).map(f => f + '\n' + read('res/' + dir + '/' + f)));
+    const night = variants.join('\n');
+    const colors = [...night.matchAll(/<color\s+name="(\w+)"/g)].map(m => m[1]);
+    const themed = colors.some(name => (layouts + source).includes('color/' + name) || source.includes('color.' + name));
+    assert.ok(themed || /widget/i.test(night) || /UI_MODE_NIGHT|isNightModeActive|setColorStateList/.test(source),
+        'No night resources or runtime theme switch for widgets');
+});

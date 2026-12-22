@@ -26,3 +26,18 @@ test('voice resolves whole names and requires a choice for duplicate first names
     assert.equal(match('alexhere saying See you at 4',people).text,'See you at 4');
     assert.equal(match('Alexandra',people),null);
 });
+test('spoken calculations accept exact arithmetic only',()=>{
+ const {spokenMath}=context.window.OrbitVoice;
+ assert.equal(spokenMath('calculate twelve times seven'),'12*7');
+ assert.equal(spokenMath('what is twenty five plus nine'),'25+9');
+ assert.equal(spokenMath('calculate 500 divided by 4 minus 1'),'500/4-1');
+ for(const s of ['calculate 1+','calculate 1 + 2 then send','calculate alert(1)','Orbit','calculate one hundred'])assert.equal(spokenMath(s),'');
+});
+test('alarm drafts distinguish noon, midnight, missing meridiem and invalid minutes',()=>{
+ const {alarmTime}=context.window.OrbitVoice;
+ assert.equal(alarmTime('set an alarm for seven thirty AM'),'07:30');
+ assert.equal(alarmTime('alarm at twelve pm'),'12:00');
+ assert.equal(alarmTime('alarm at 12:05 am'),'00:05');
+ assert.equal(alarmTime('alarm at 7:70 pm'),'');
+ assert.equal(alarmTime('alarm at 7'),'');
+});

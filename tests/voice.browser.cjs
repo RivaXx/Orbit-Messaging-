@@ -11,8 +11,7 @@ await p.evaluate(()=>{
  window.say=value=>OrbitVoice.receive({session:ticket,kind:'speech',value});
 });
 await p.click('#orbit-voice');
-await p.check('#voice-auto');
-await p.click('#voice-start');
+assert.equal(await p.locator('#voice-options[open]').count(),0);
 await p.evaluate(()=>say('Orbit open calculator'));
 await p.waitForSelector('#tab-calculator:not(.hide)',{state:'attached',timeout:3000});
 await p.evaluate(()=>say('Orbit open notes'));

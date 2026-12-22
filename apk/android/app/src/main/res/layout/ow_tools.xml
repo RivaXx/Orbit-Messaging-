@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/ow_root" android:background="@drawable/ow_pill" android:contentDescription="Orbit shortcuts" android:orientation="horizontal" android:padding="6dp" android:gravity="center">
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ow_calc" android:contentDescription="Calculator" android:padding="6dp" android:layout_weight="1" android:id="@+id/ow_tool0"/>
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ow_note" android:contentDescription="Notes" android:padding="6dp" android:layout_weight="1" android:id="@+id/ow_tool1"/>
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ow_chat" android:contentDescription="Messages" android:padding="6dp" android:layout_weight="1" android:id="@+id/ow_tool2"/>
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ow_clock" android:contentDescription="Clock" android:padding="6dp" android:layout_weight="1" android:id="@+id/ow_tool3"/>
+</LinearLayout>

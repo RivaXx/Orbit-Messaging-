@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/ow_root" android:background="@drawable/ow_pill" android:contentDescription="Battery share" android:orientation="horizontal" android:padding="6dp" android:gravity="center">
+    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ow_bolt" android:contentDescription="Battery share" android:layout_marginEnd="7dp" />
+    <TextView android:id="@+id/ow_main" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery share" android:textSize="12sp" android:textColor="@color/ow_ink" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" />
+</LinearLayout>

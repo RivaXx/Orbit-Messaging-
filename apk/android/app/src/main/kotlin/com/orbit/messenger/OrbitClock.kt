@@ -111,7 +111,7 @@ internal object OrbitClock {
     fun ringing(c:Context,id:String)=prefs(c).getString("ring",null)==id
     fun label(c:Context)=prefs(c).getString("ringLabel","Orbit alarm")!!
 }
-class OrbitClockReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){runCatching{OrbitClock.receive(context,intent)}}}
+class OrbitClockReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){runCatching{OrbitClock.receive(context,intent);OrbitWidgets.refreshClock(context)}}}
 class OrbitClockRingService:Service(){
     companion object {
         private var active:OrbitClockRingService?=null

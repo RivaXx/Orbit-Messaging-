@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.19",
-  "versionCode": 285,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.19/Orbit-Messenger-v1.24.19.apk",
-  "summary": "Hands-free, Calendar and alarm music",
+  "versionName": "1.24.20",
+  "versionCode": 286,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.20/Orbit-Messenger-v1.24.20.apk",
+  "summary": "Android home widgets and hands-free navigation",
   "changes": [
-    "Optional offline Android voice pack and message review",
-    "Full-screen Calendar with four views",
-    "Optional visible YouTube alarm playback with local fallback"
+    "58 widgets and shortcuts with day and night themes",
+    "One-tap hands-free voice and optional minimized listening",
+    "Dictate notes, calculate and prepare alarms by voice"
   ],
-  "sha256": "07766ff27083f61ec4900bfca55378adc5c770d1b7ed8a6d4a540b3dc8781cea",
-  "bytes": 110974897,
+  "sha256": "3391daf7ee817980d817b942cac91242b2bc163f8abb8bcd83d127e1e0caae6d",
+  "bytes": 111092580,
   "delta": {
-    "baseCode": 284,
-    "baseSha256": "44e923d9d7d927bfb6cb2079093608bfc298fee76b9100607b314d33be84aa52",
-    "sha256": "10c7ce9cc8688895afedd2167055d75675ab6e856a36ba08d6501522552bdd9c",
-    "bytes": 31805152,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.19/Orbit-v1.24.19-from-284.odp"
+    "baseCode": 285,
+    "baseSha256": "07766ff27083f61ec4900bfca55378adc5c770d1b7ed8a6d4a540b3dc8781cea",
+    "sha256": "8ff58251c0965e678354fe0a050e2b54730f13f4462a973b28f52a0970603f29",
+    "bytes": 4680992,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.20/Orbit-v1.24.20-from-285.odp"
   }
 }

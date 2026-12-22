@@ -9,7 +9,8 @@ assert.equal(await p.evaluate(()=>userCalendarEvents.filter(r=>r.title==='Team r
 await p.screenshot({path:process.env.TEMP+'/plan285.png'});
 for(const m of ['week','day','agenda','month'])await p.click('#orbit-planner [data-mode='+m+']');
 await p.click('#orbit-planner [data-min]');
-assert.ok(await p.locator('#cal-events-list').innerText().then(s=>s.includes('Team review')));
+// The dialog close event updates the compact calendar on the following task.
+await p.locator('#cal-events-list').filter({hasText:'Team review'}).waitFor({state:'attached'});
 await p.click('#planner-expand');
 await p.click('#orbit-planner .pl-card:has-text("Team review")');
 await p.fill('#orbit-planner [name=title]','Revised');

@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.19</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.20</div>
                 </div>
             </div>
 
@@ -375,7 +375,7 @@
             <div class="search-glass-inner">
                 <i class="fa-solid fa-magnifying-glass" style="color:var(--text-muted);"></i>
                 <input type="text" id="search-input" placeholder="Search chats, contacts, or news..." oninput="handleSearch(this.value)">
-                <button type="button" id="orbit-voice" class="btn-reset" aria-label="Voice commands" aria-pressed="false"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
+                <button type="button" id="orbit-voice" class="btn-reset" aria-label="Toggle hands-free voice • 38 MB on first use" aria-pressed="false"><i class="fa-solid fa-microphone" aria-hidden="true"></i></button>
                 <button class="btn-reset" onclick="showNewGroupModal()" title="New Group" style="color:var(--accent); font-size:16px;">
                     <i class="fa-solid fa-plus-circle"></i>
                 </button>
@@ -1388,9 +1388,10 @@
               <summary><i class="fa-solid fa-microphone"></i><span>Voice assistant<small>Hands-free commands and messages</small></span><i class="fa-solid fa-chevron-down"></i></summary>
               <section class="settings-section-block" id="settings-voice">
                 <label><input id="voice-persistent" type="checkbox" role="switch"> Listen while Orbit is open</label>
+                <label><input id="voice-background" type="checkbox" role="switch"> Keep listening when minimized</label>
                 <p id="voice-state">Off</p>
-                <p>Downloads a 38 MB English voice pack once. Recognition runs on this phone. Stops in the background and pauses for calls. May use extra battery.</p>
-                <p>Say “Orbit open calendar” or “Orbit message Alex saying I am on my way”. Review, then say “Orbit send message” or “Orbit cancel”.</p>
+                <p>Downloads a 38 MB English voice pack once. Recognition runs on this phone. Pauses for calls. Background mode keeps the mic active with a Stop notification. Tap the notification to open a requested tool or review a message. May use extra battery.</p>
+                <p>Try “Orbit calculate twelve times seven”, “Orbit open full calendar”, “Orbit take a note buy milk”, “Orbit set an alarm for seven thirty AM” or “Orbit message Alex saying I am on my way”. Review, then say “Orbit send message” or “Orbit cancel”. Say “Orbit stop listening” to switch off.</p>
                 <small>Speech pack by Vosk · Apache 2.0</small>
               </section>
             </details>
@@ -2806,7 +2807,7 @@
  </div>
 </div>
 <script defer src="js/orbit-private-photos.js?v=chat-265"></script>
-<script defer src="js/orbit-banner-weather.js?v=orbit-1.6.0"></script>
+<script defer src="js/orbit-banner-weather.js?v=286"></script>
     <script defer src="js/weather-companion.js?v=orbit-1.11.0"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
@@ -2924,10 +2925,10 @@
 </dialog>
 <link rel="stylesheet" href="planner.css?v=285">
 <script defer src="js/orbit-planner.js?v=285"></script>
-<script defer src="js/orbit-voice.js?v=285"></script>
-<link rel="stylesheet" href="studio.css?v=284">
+<script defer src="js/orbit-voice.js?v=286"></script>
+<link rel="stylesheet" href="studio.css?v=286">
 <script defer src="js/orbit-studio.js?v=285"></script>
-<script defer src="js/orbit-guide.js?v=285"></script>
+<script defer src="js/orbit-guide.js?v=286"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>
 </body>
 </html>

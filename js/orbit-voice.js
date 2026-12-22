@@ -1,6 +1,7 @@
 // Speech input is limited to known commands. Never pass transcripts to an evaluator.
 (() => {
     const routes = {
+        voiceprefs:['voice settings'],planner:['full calendar','full screen calendar','planner'],weather:['weather','forecast'],newalarm:['new alarm','add alarm','set alarm'],newnote:['new note','create note','take a note'],history:['calculator history'],
         calculator:['calculator','calculate','calc','कैलकुलेटर'],
         notes:['notes','note','my notes','notepad','नोट्स'],
         expenses:['expense','expenses','my expenses','expense tracker','expense calculator','spending','खर्चे'],
@@ -43,7 +44,36 @@
         }
         return {friends,text:phrase.slice(end).replace(/^[,.:!? ]*(?:(?:saying|that says|say|message)\s+)?/i,'')};
     }
-    window.OrbitVoice={parse,match};
+    // Validate the entire utterance before touching the calculator.
+    function spokenMath(raw){
+        const m=raw.toLowerCase().match(/^(?:calculate|what is|what's)\s+(.+?)\??$/);
+        if(!m)return '';
+        const words='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+        const tens='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+        const number=s=>{
+            if(/^\d{1,12}(?:\.\d{1,8})?$/.test(s))return s;
+            if(words.includes(s))return String(words.indexOf(s));
+            const [a,b,c]=s.split(' '),n=tens.indexOf(a);
+            if(n<0||c||b&&!(words.indexOf(b)>0&&words.indexOf(b)<10))return '';
+            return String((n+2)*10+(b?words.indexOf(b):0));
+        };
+        const parts=m[1].replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(?:times|multiplied by)\b/g,'*').replace(/\b(?:over|divided by)\b/g,'/').split(/([+*/-])/);
+        if(parts.length<3||parts.length>15)return '';
+        const mapped=parts.map((s,i)=>i%2?s:number(s.trim()));
+        return mapped.every(Boolean)?mapped.join(''):'';
+    }
+    function alarmTime(text){
+        const m=text.toLowerCase().match(/^(?:set |add |create )?(?:an? )?alarm (?:at |for )?(.+?)\s*([ap])\.?\s*m\.?$/);
+        if(!m)return '';
+        const words='zero one two three four five six seven eight nine ten eleven twelve'.split(' ');
+        const a=m[1].split(/[: ]/);
+        const hours=Number(a[0])||words.indexOf(a[0]);
+        const min=a.slice(1).join(' ');
+        const mins=({fifteen:'15',thirty:'30','forty five':'45'})[min]||min||'00';
+        if(hours<1||hours>12||!/^[0-5]?\d$/.test(mins))return '';
+        return String(hours%12+(m[2]==='p'?12:0)).padStart(2,'0')+':'+mins.padStart(2,'0');
+    }
+    window.OrbitVoice={parse,match,spokenMath,alarmTime};
     if(typeof document==='undefined')return;
     const el=id=>document.getElementById(id);
     const mic=el('orbit-voice'),sheet=el('voice-options'),auto=el('voice-auto'),status=el('voice-hint');
@@ -51,6 +81,8 @@
     const review=el('voice-message'),settings=el('voice-persistent'),body=el('voice-body'),send=el('voice-send');
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     const key=()=> 'orbit.handsFree.v1.'+currentUser?.id;
+    const background=el('voice-background');
+    const bgKey=()=>key()+'.minimized';
     const enabled=()=>Boolean(window.OrbitDevice&&currentUser?.id&&localStorage.getItem(key())==='yes');
     let running=false,serial=0,web=null,owner='',paused=false,pending=0,failed=false,working=false,recipient=null;
     let suspendedUntil=0;
@@ -60,10 +92,11 @@
         !(typeof voiceMediaRecorder!=='undefined'&&voiceMediaRecorder?.state==='recording')&&
         !window.OrbitIntroduction?.isActive();
     function show(text){
-        status.hidden=!text;
+        status.hidden=!text||enabled();
+        mic.title=text?text+' · Tap to stop':'Hands-free · 38 MB on first use';
         status.querySelector('span').textContent=text;
-        mic.classList.toggle('is-listening',!!text);
-        mic.setAttribute('aria-pressed',String(!!text));
+        mic.classList.toggle('is-listening',!!text||enabled());
+        mic.setAttribute('aria-pressed',String(!!text||enabled()));
         el('voice-state').textContent=text|| (enabled()?'Paused':'Off');
     }
     function stop(release=false){
@@ -77,11 +110,12 @@
         localStorage.setItem(key(),value?'yes':'no');
         settings.checked=auto.checked=value;
         failed=false;
+        if(!value&&review.open)review.close();
         if(value){stop();start(true,true)}else stop(true);
     }
     function sync(){
         clearTimeout(pending);
-        if(!available()){if(running)stop();return}
+        if(!available()){if(running&&!(background.checked&&(document.hidden||paused)))stop();return}
         if(enabled()&&!running&&!failed)pending=setTimeout(()=>start(true,false),500);
     }
     function error(message){
@@ -95,7 +129,7 @@
         show(always?'Preparing offline voice…':'Listening…');
         try{
             if(always){
-                await OrbitDevice('voiceListen',{handsFree:true,session,prompt});
+                await OrbitDevice('voiceListen',{handsFree:true,session,prompt,background:background.checked});
                 return;
             }
             const text=await(window.OrbitDevice?OrbitDevice('voiceListen',{prompt:true}):recognize());
@@ -106,9 +140,9 @@
     }
     function receive({session,kind,value}){
         if(session!==serial||!running||!enabled()||!available())return;
-        if(kind==='progress')show('Voice pack '+value+'%');
+        if(kind==='progress'){mic.style.setProperty('--pack',Number(value)+'%');show('Voice pack '+value+'%')}
         if(kind==='loading')show('Loading voice pack…');
-        if(kind==='ready')show('Listening · “Orbit”');
+        if(kind==='ready'){mic.style.setProperty('--pack','100%');show('Listening · “Orbit”')}
         if(kind==='error')error(value);
         if(kind==='speech')void command(value,true);
     }
@@ -148,11 +182,17 @@
         send.disabled=!body.value.trim();
         el('voice-advice').textContent=body.value?'Review, then say “Orbit send message” or tap Send.':'Say “Orbit write” followed by your message, or type it here.';
     }
-    async function compose(query,uid){
+    async function compose(query,uid,chatOnly=false){
+        const generation=serial;
         const people=await directory(uid);
-        if(!available()||uid!==owner)return;
+        if(!available()||uid!==owner||generation!==serial)return;
         const result=match(query,people);
         if(!result)return showToast('No matching friend. Try their full name or username.','info');
+        if(chatOnly){
+            if(result.friends.length!==1||result.text)return showToast('Say the full name or username.','info');
+            const p=result.friends[0];
+            return openDirectChat(p.id,p.name,p.dp);
+        }
         recipient=null;
         body.value=result.text;
         send.disabled=true;
@@ -170,18 +210,18 @@
     }
     async function deliver(){
         if(!recipient||send.disabled||!review.open||!available())return;
-        const p=recipient,uid=owner,text=body.value.trim();
+        const generation=serial,p=recipient,uid=owner,text=body.value.trim();
         if(!text)return;
         send.disabled=true;
         try{
             const friends=await directory(uid);
-            if(!available()||owner!==uid||!review.open||recipient!==p||body.value.trim()!==text)return;
+            if(generation!==serial||!available()||owner!==uid||!review.open||recipient!==p||body.value.trim()!==text)return;
             if(!friends.some(f=>f.id===p.id))throw Error('This friend is no longer available.');
             review.close();
             if(!home())throw Error('Finish your current action first.');
             await openDirectChat(p.id,p.name,p.dp);
             const input=el('msg-input');
-            if(!available()||currentUser.id!==uid||activeChatPeerId!==p.id||!el('screen-chat').classList.contains('active')||
+            if(generation!==serial||!available()||currentUser.id!==uid||activeChatPeerId!==p.id||!el('screen-chat').classList.contains('active')||
                !currentRoom||input.value.trim()||pendingAttachments.length||replyTargetMessage||
                (typeof orbitEditingMessage!=='undefined'&&orbitEditingMessage)){
                 throw Error('Chat changed or has a draft. Nothing sent.');
@@ -194,8 +234,11 @@
         }finally{if(review.open)send.disabled=!body.value.trim()}
     }
     async function command(raw,automatic){
-        if(!available()||working||!raw||(automatic&&!wake.test(raw)))return;
+        if(!available()||!raw||(automatic&&!wake.test(raw)))return;
         const phrase=raw.replace(wake,'').trim();
+        if(/^(?:stop listening|turn off voice|microphone off)[.!]?$/i.test(phrase))return toggle(false);
+        if(working)return;
+        const generation=serial;
         working=true;
         try{
             if(review.open){
@@ -208,15 +251,48 @@
                 return;
             }
             const to=phrase.match(/^(?:please )?(?:message|text|send (?:a )?message to) (.+)$/i);
+            const chat=phrase.match(/^(?:open )?chat (?:with )?(.+)$/i);
+            const search=phrase.match(/^(?:search|find) notes? (?:for )?(.+)$/i);
+            const note=phrase.match(/^(?:take a note|create (?:a )?note|new note) (?:saying )?(.+)$/i);
+            const alarm=alarmTime(phrase);
+            const math=spokenMath(phrase);
             const target=parse(phrase);
-            if(!target&&!to){if(!automatic)showToast('Try “Orbit, open calculator”.','info');return}
+            if(!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){if(!automatic)showToast('Try “Orbit, open calculator”.','info');return}
+            if(el('modal-note')?.classList.contains('active')){
+                if(!await OrbitNotes.close())return showToast('Save this note before switching.','info');
+                document.activeElement?.blur();
+            }
+            if(generation!==serial||!available())return;
+            if(el('modal-settings')?.classList.contains('active'))closeSettingsModal();
             if(!home())return showToast('Close the editor or finish your draft first.','info');
-            if(to)await compose(to[1],owner);
+            if(chat||to)await compose((chat||to)[1],owner,!!chat);
+            else if(alarm){
+                await go('newalarm');
+                const field=el('alarm-time-inp');field.value=alarm;field.dispatchEvent(new Event('input',{bubbles:true}));
+            }else if(note){
+                await go('newnote');
+                const field=el('note-body-inp');
+                if(generation===serial&&field&&!field.value&&el('modal-note')?.classList.contains('active')){
+                    field.value=note[1];field.dispatchEvent(new Event('input',{bubbles:true}));
+                }
+            }else if(search){
+                switchTab('notes');await loadPersonalNotes();
+                const input=el('notes-search');
+                if(input&&generation===serial){input.value=search[1];input.dispatchEvent(new Event('input'))}
+            }else if(math){
+                switchTab('calculator');calcInput('AC');for(const digit of math)calcInput(digit);calcInput('=');
+            }
             else await go(target);
         }catch{showToast('Could not open that tool or verify your friend. Try again.','error')}
         finally{working=false}
     }
     async function go(target){
+        if(target==='weather')return openOrbitWeatherConsent();
+        if(target==='planner'){switchTab('calendar');return el('planner-expand')?.click()}
+        if(target==='newalarm'){switchTab('clock');switchClockView('alarm');return openAddAlarmModal()}
+        if(target==='newnote'){switchTab('notes');await loadPersonalNotes();return OrbitNotes.create()}
+        if(target==='history'){switchTab('calculator');return toggleCalcHistory()}
+        if(target==='voiceprefs'){openSettingsModal();el('settings-voice').closest('details').open=true;return}
         if(target==='settings')return openSettingsModal();
         if(target==='profile')return openProfileScreen();
         if(target==='expenses'||target==='debts'){
@@ -244,15 +320,36 @@
     function onOpen(id){
         if(!id)return;
         if(owner!==id){if(owner)stop(true);owner=id;failed=false}
+        background.checked=localStorage.getItem(bgKey())==='yes';
         settings.checked=auto.checked=enabled();
+        if(window.OrbitDevice)setTimeout(takeRequest,350);
         settings.closest('details').hidden=auto.parentElement.hidden=!window.OrbitDevice;
         sync();
     }
+    async function takeRequest(){
+        if(!window.OrbitDevice||!currentUser?.id||document.hidden||paused||!available())return;
+        const action=await OrbitDevice('takeWidget').catch(()=>null);
+        if(action==='disabled')return toggle(false);
+        if(typeof action==='string'&&action)await command(action,true);
+    }
+    window.addEventListener('orbit-widget',takeRequest);
+    window.addEventListener('orbit-stop-mic',()=>toggle(false));
+    background.onchange=async()=>{
+        if(background.checked&&!await OrbitDevice('requestNotifications').catch(()=>false)){
+            background.checked=false;showToast('Allow notifications to use the background microphone.','info');
+        }
+        localStorage.setItem(bgKey(),background.checked?'yes':'no');
+        if(enabled()||background.checked)toggle(true);
+    };
     Object.assign(window.OrbitVoice,{onOpen,receive});
     settings.onchange=()=>toggle(settings.checked);
     auto.onchange=()=>toggle(auto.checked);
     mic.onclick=()=>{
         if(owner!==currentUser?.id)onOpen(currentUser?.id);
+        if(window.OrbitDevice){
+            if(!enabled()&&!localStorage.getItem(key()))showToast('Hands-free on · English pack 38 MB on first use. Tap again to stop.','info');
+            toggle(!enabled());return;
+        }
         auto.checked=enabled();
         auto.parentElement.hidden=!window.OrbitDevice;
         el('voice-start').disabled=!window.OrbitDevice&&!Speech;
@@ -268,11 +365,13 @@
     body.oninput=()=>send.disabled=!recipient||!body.value.trim();
     el('voice-cancel').onclick=()=>review.close();
     review.onclose=()=>{recipient=null;body.value='';el('voice-peer').textContent='';el('voice-friends').replaceChildren()};
-    const pause=()=>{paused=true;stop(true);if(review.open)review.close()};
-    const resume=()=>{paused=false;sync()};
+    const pause=()=>{paused=true;
+        if(enabled()&&background.checked){clearTimeout(pending);serial++;running=false;show('')}
+        else stop(true);if(review.open)review.close()};
+    const resume=()=>{paused=false;sync();if(window.OrbitDevice)setTimeout(takeRequest,200)};
     window.addEventListener('orbit-android-resume',resume);
     window.addEventListener('orbit-android-pause',pause);
-    window.addEventListener('orbit-voice-paused',()=>{paused=true;stop()});
+    window.addEventListener('orbit-voice-paused',pause);
     window.addEventListener('orbit-voice-resumed',resume);
     document.addEventListener('visibilitychange',()=>document.hidden?pause():resume());
     const guard=new MutationObserver(sync);

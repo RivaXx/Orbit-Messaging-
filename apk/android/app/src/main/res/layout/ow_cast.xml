@@ -1,0 +1,3 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:id="@+id/ow_root" android:background="@drawable/ow_disc" android:contentDescription="Cast" android:orientation="vertical" android:padding="6dp" android:gravity="center">
+    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ow_cast" android:contentDescription="Cast" />
+</LinearLayout>
