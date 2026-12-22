@@ -3,11 +3,9 @@ package com.orbit.messenger
 import android.app.*
 import android.appwidget.AppWidgetManager
 import android.content.*
-import android.content.pm.PackageManager
 import android.graphics.*
 import android.media.AudioManager
 import android.view.KeyEvent
-import android.hardware.camera2.*
 import android.os.*
 import android.provider.*
 import android.widget.Toast
@@ -54,37 +52,11 @@ class OrbitTileActivity:ComponentActivity(){
         Toast.makeText(this,"This device has no available handler for that tile.",Toast.LENGTH_SHORT).show()
         finish()
     }
-    private val permission=registerForActivityResult(ActivityResultContracts.RequestPermission()){if(it)torch()else finish()}
-    private var callback:CameraManager.TorchCallback?=null
-    private val timeout=Handler(Looper.getMainLooper())
-    private fun torch(){
-        if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
-            permission.launch(android.Manifest.permission.CAMERA);return
-        }
-        runCatching{
-            val camera=getSystemService(CameraManager::class.java)
-            val id=camera.cameraIdList.first{camera.getCameraCharacteristics(it)[CameraCharacteristics.FLASH_INFO_AVAILABLE]==true}
-            val cb=object:CameraManager.TorchCallback(){
-                override fun onTorchModeChanged(cameraId:String,enabled:Boolean){
-                    if(id!=cameraId||callback!==this)return
-                    camera.unregisterTorchCallback(this);callback=null
-                    runCatching{camera.setTorchMode(id,!enabled)}.onFailure{unavailable()}
-                    finish()
-                }
-            }
-            callback=cb;camera.registerTorchCallback(cb,timeout);timeout.postDelayed({unavailable()},2000)
-        }.onFailure{unavailable()}
-    }
-    override fun onDestroy(){
-        timeout.removeCallbacksAndMessages(null)
-        callback?.let{getSystemService(CameraManager::class.java).unregisterTorchCallback(it)}
-        super.onDestroy()
-    }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         val key=intent.getStringExtra("widget")?:return finish()
         if(key=="Photo"){if(savedInstanceState==null)choose.launch("image/*");return}
-        if(key=="Torch"){if(savedInstanceState==null)torch();return}
+        if(key=="Torch"){startActivity(Intent(this,OrbitTorchActivity::class.java));finish();return}
         fun launch(vararg intents:Intent){
             for(i in intents)if(runCatching{startActivity(i)}.isSuccess){finish();return}
             unavailable()

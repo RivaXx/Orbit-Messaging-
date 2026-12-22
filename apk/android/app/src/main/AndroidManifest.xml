@@ -95,6 +95,7 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <activity android:name=".OrbitTorchActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name=".OrbitTileActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- widget start -->
         <receiver android:name=".OrbitAnalogWidget" android:exported="false" android:label="Dial">

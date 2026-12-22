@@ -83,7 +83,7 @@ class OrbitHandsFree(private val host: Activity) {
         }
     }
     fun destroy(){stop(true);worker.shutdown()}
-    fun start(emit:(String,String)->Unit){
+    fun start(names:List<String>,emit:(String,String)->Unit){
         stop()
         val ticket=generation
         fun send(kind:String,value:String){
@@ -94,9 +94,14 @@ class OrbitHandsFree(private val host: Activity) {
                 val folder=install{send("progress",it.toString())}
                 if(ticket!=generation)return@execute
                 send("loading","")
+                // Do not write personal vocabulary to the native recognizer log.
+                org.vosk.LibVosk.vosk_set_log_level(-2)
                 val ready=model?:Model(folder.absolutePath).also{model=it}
                 if(ticket!=generation)return@execute
-                val rec=Recognizer(ready,16000f)
+                val phrases=host.resources.openRawResource(R.raw.orbit_commands).bufferedReader().use{it.readLines().filter(String::isNotBlank)}
+                val contacts=names.filter{it.matches(Regex("[a-z]{2,24}( [a-z]{2,24})?"))}.distinct().take(100)
+                    .flatMap{listOf("orbit message $it saying","orbit open chat with $it")}
+                val rec=OrbitCommandRecognizer(ready,phrases+contacts){signal->send(if(signal)"signal" else "silent","")}
                 val speech=try{SpeechService(rec,16000f)}catch(e:Exception){rec.close();throw e}
                 main.post{
                     if(ticket!=generation||host.isDestroyed){
@@ -112,13 +117,15 @@ class OrbitHandsFree(private val host: Activity) {
                         override fun onError(error:Exception){send("error","Microphone unavailable.")}
                         override fun onResult(value:String){
                             val text=runCatching{JSONObject(value).optString("text").trim()}.getOrDefault("")
-                            if(text.isNotBlank())send("speech",text.take(4096))
+                            if(text=="orbit")send("wake","") else if(text.isNotBlank())send("speech",text.take(4096))
                         }
                     }
                     if(runCatching{speech.startListening(listener)}.getOrDefault(false))send("ready","")
                     else send("error","Microphone busy. Try again.")
                 }
-            }catch(e:Exception){send("error","Check the voice pack connection, storage and microphone permission, then retry.")}
+            }catch(e:LinkageError){send("error","This phone cannot load the offline speech engine.")}
+            catch(e:SecurityException){send("error","Allow microphone access for Orbit in Android Settings.")}
+            catch(e:Exception){send("error",if(File(host.noBackupFilesDir,name).isDirectory)"Speech could not start. Close other microphone apps and retry." else "Voice pack unavailable. Check internet access and free space, then retry.")}
         }
     }
 }

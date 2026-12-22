@@ -38,7 +38,7 @@ abstract class OrbitWidgets(private val kind:String,private val layout:Int):AppW
     }
 
     private fun tap(c:Context,type:String,id:Int):PendingIntent {
-        val target=if(type in routes)OrbitActivity::class.java else OrbitTileActivity::class.java
+        val target=when(type){ "Torch"->OrbitTorchActivity::class.java; in routes->OrbitActivity::class.java;else->OrbitTileActivity::class.java }
         val i=Intent(c,target).setAction("orbit.widget").putExtra("widget",type).putExtra("tileId",id)
         return PendingIntent.getActivity(c,31*id+type.hashCode(),i,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }

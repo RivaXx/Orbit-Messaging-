@@ -646,7 +646,9 @@ class OrbitActivity : FlutterFragmentActivity() {
                                     catch(e:Exception){stopAssistant();reply.postMessage(answer.put("error",e.message?:"Allow microphone and notifications.").toString());return}
                                 }
                                 minimizedVoice=keep
-                                handsFree.start { kind,value ->
+                                val hints=request.getJSONObject("args").optJSONArray("names")
+                                val names=List(minOf(100,hints?.length()?:0)){hints!!.optString(it)}
+                                handsFree.start(names) { kind,value ->
                                     if(kind=="error"&&minimizedVoice&&!resumedVoice)disableAssistant()
                                     else if(unlocked&&!changingPin&&minimizedVoice&&!resumedVoice&&kind=="speech")backgroundSpeech(value)
                                     else if(unlocked && !changingPin && OrbitPush.foreground&&resumedVoice){
@@ -667,7 +669,13 @@ class OrbitActivity : FlutterFragmentActivity() {
                         }
                         if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)begin(true)
                         else if(request.optJSONObject("args")?.optBoolean("prompt")==true){
-                            voicePermission=::begin
+                            // The permission sheet pauses the activity and invalidates the web session.
+                            // Let resume start the new hands-free session exactly once.
+                            voicePermission=if(request.optJSONObject("args")?.optBoolean("handsFree")==true) { granted ->
+                                if(granted)reply.postMessage(answer.put("value",true).toString())
+                                else reply.postMessage(answer.put("error","Microphone permission denied.").toString())
+                                page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-mic-permission'))",null)
+                            } else ::begin
                             try{ askVoice.launch(Manifest.permission.RECORD_AUDIO) }catch(e:Exception){voicePermission=null;throw e}
                         }else begin(false)
                         return@addWebMessageListener
@@ -854,6 +862,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionName" -> installedPackage.versionName
             "playMusic" -> OrbitMusic.launch(this,args.optString("url"))
             "voiceStop" -> { voice.stop(); stopAssistant(args.optBoolean("release")); true }
+            "openTorch" -> { check(resumedVoice&&unlocked);startActivity(Intent(this,OrbitTorchActivity::class.java));true }
             "takeWidget" -> if(voiceDisabled){voiceDisabled=false;"disabled"}else widgetRequest.also{widgetRequest=null}
             "widgetWeather" -> {OrbitWidgets.weather(this,args);true}
             "calendarOpen" -> {

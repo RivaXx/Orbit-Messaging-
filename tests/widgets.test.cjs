@@ -79,3 +79,24 @@ test('widgets have a day/night rendering path', () => {
     assert.ok(themed || /widget/i.test(night) || /UI_MODE_NIGHT|isNightModeActive|setColorStateList/.test(source),
         'No night resources or runtime theme switch for widgets');
 });
+test('panel drawables never collide with glyphs, and all widget sources exist',()=>{
+    const shapes=new Set(),symbols=new Set();
+    for(const w of receivers){
+        const layout=resource(attr(resource(w.xml,['xml']),'initialLayout'),['layout']);
+        for(const [,name] of layout.matchAll(/android:background="(@drawable\/\w+)"/g)){
+            shapes.add(name);
+            assert.match(resource(name,['drawable']),/<shape /,name);
+        }
+        for(const [,name] of layout.matchAll(/android:src="(@drawable\/\w+)"/g)){
+            symbols.add(name);
+            assert.match(resource(name,['drawable']),/<vector /,name);
+        }
+    }
+    assert.ok(symbols.size>35);
+    for(const name of symbols)assert.ok(!shapes.has(name),name);
+});
+test('torch panel is internal, selects rear flash, checks hardware levels and has an on/off fallback',()=>{
+    const file=read(kotlin+'OrbitTorchActivity.kt');
+    assert.match(read('AndroidManifest.xml'),/OrbitTorchActivity" android:exported="false"/);
+    for(const check of ['LENS_FACING_BACK','FLASH_INFO_STRENGTH_MAXIMUM_LEVEL','Build.VERSION.SDK_INT>=33','turnOnTorchWithStrengthLevel','setTorchMode','unregisterTorchCallback','coerceIn(0,maxLevel)'])assert.ok(file.includes(check),check);
+});

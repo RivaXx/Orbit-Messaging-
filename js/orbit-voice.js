@@ -1,7 +1,7 @@
 // Speech input is limited to known commands. Never pass transcripts to an evaluator.
 (() => {
     const routes = {
-        voiceprefs:['voice settings'],planner:['full calendar','full screen calendar','planner'],weather:['weather','forecast'],newalarm:['new alarm','add alarm','set alarm'],newnote:['new note','create note','take a note'],history:['calculator history'],
+        torch:['torch','flashlight','torch light'],voiceprefs:['voice settings'],planner:['full calendar','full screen calendar','planner'],weather:['weather','forecast'],newalarm:['new alarm','add alarm','set alarm'],newnote:['new note','create note','take a note'],history:['calculator history'],
         calculator:['calculator','calculate','calc','कैलकुलेटर'],
         notes:['notes','note','my notes','notepad','नोट्स'],
         expenses:['expense','expenses','my expenses','expense tracker','expense calculator','spending','खर्चे'],
@@ -57,7 +57,7 @@
             if(n<0||c||b&&!(words.indexOf(b)>0&&words.indexOf(b)<10))return '';
             return String((n+2)*10+(b?words.indexOf(b):0));
         };
-        const parts=m[1].replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(?:times|multiplied by)\b/g,'*').replace(/\b(?:over|divided by)\b/g,'/').split(/([+*/-])/);
+        const parts=m[1].replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-').replace(/\b(?:times?|multiplied by)\b/g,'*').replace(/\b(?:over|divided by)\b/g,'/').split(/([+*/-])/);
         if(parts.length<3||parts.length>15)return '';
         const mapped=parts.map((s,i)=>i%2?s:number(s.trim()));
         return mapped.every(Boolean)?mapped.join(''):'';
@@ -91,16 +91,19 @@
         !document.querySelector('#screen-auth.active,#modal-voice-call.active,#orbit-call-mini:not(.hide),#voice-rec-panel:not(.hide),#modal-live-camera.active,#orbit-ringing-alarm[open]')&&
         !(typeof voiceMediaRecorder!=='undefined'&&voiceMediaRecorder?.state==='recording')&&
         !window.OrbitIntroduction?.isActive();
+    let quietTimer,signalTimer;
     function show(text){
         status.hidden=!text||enabled();
         mic.title=text?text+' · Tap to stop':'Hands-free · 38 MB on first use';
         status.querySelector('span').textContent=text;
-        mic.classList.toggle('is-listening',!!text||enabled());
+        mic.classList.toggle('is-listening',running&&!failed);
+        mic.classList.toggle('voice-error',failed);
+        mic.setAttribute('aria-label',failed?'Retry voice recognition':mic.title);
         mic.setAttribute('aria-pressed',String(!!text||enabled()));
         el('voice-state').textContent=text|| (enabled()?'Paused':'Off');
     }
     function stop(release=false){
-        clearTimeout(pending);serial++;
+        clearTimeout(quietTimer);clearTimeout(pending);serial++;
         if(web){web.abort();web=null}
         if(window.OrbitDevice&&(running||release))OrbitDevice('voiceStop',{release}).catch(()=>{});
         running=false;show('');
@@ -120,7 +123,7 @@
     }
     function error(message){
         failed=true;stop(true);showToast(message,'error');
-        el('voice-state').textContent='Unavailable · switch off and on to retry';
+        el('voice-state').textContent=message+' Tap the Home mic to retry.';
     }
     async function start(always,prompt){
         if(running||!available())return;
@@ -129,7 +132,13 @@
         show(always?'Preparing offline voice…':'Listening…');
         try{
             if(always){
-                await OrbitDevice('voiceListen',{handsFree:true,session,prompt,background:background.checked});
+                let names=[];
+                try{
+                    const rows=JSON.parse(localStorage.getItem('orbit_friends_cache_'+owner)||'[]');
+                    const full=rows.filter(p=>!isUserBlocked(p.user_id)).map(p=>norm(p.display_name)).filter(Boolean);
+                    names=[...new Set([...full.map(n=>n.split(' ')[0]),...full])].slice(0,100);
+                }catch{}
+                await OrbitDevice('voiceListen',{handsFree:true,session,prompt,background:background.checked,names});
                 return;
             }
             const text=await(window.OrbitDevice?OrbitDevice('voiceListen',{prompt:true}):recognize());
@@ -143,6 +152,19 @@
         if(kind==='progress'){mic.style.setProperty('--pack',Number(value)+'%');show('Voice pack '+value+'%')}
         if(kind==='loading')show('Loading voice pack…');
         if(kind==='ready'){mic.style.setProperty('--pack','100%');show('Listening · “Orbit”')}
+        if(kind==='signal'){
+            mic.classList.add('hearing');clearTimeout(signalTimer);
+            signalTimer=setTimeout(()=>mic.classList.remove('hearing'),480);
+            if(el('voice-state').textContent.startsWith('No sound'))show('Listening · “Orbit”');
+        }
+        if(kind==='silent'){
+            show('No sound · check Android microphone privacy and close other audio apps');
+            showToast('No mic audio. Check Android microphone privacy.','info');
+        }
+        if(kind==='wake'){
+            show('Ready for a command');showToast('Listening for your command…','info');
+            clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(session===serial&&running)show('Listening · “Orbit”')},5500);
+        }
         if(kind==='error')error(value);
         if(kind==='speech')void command(value,true);
     }
@@ -257,7 +279,7 @@
             const alarm=alarmTime(phrase);
             const math=spokenMath(phrase);
             const target=parse(phrase);
-            if(!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){if(!automatic)showToast('Try “Orbit, open calculator”.','info');return}
+            if(!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){showToast('Command unclear. Try “Orbit, open calculator”.','info');return}
             if(el('modal-note')?.classList.contains('active')){
                 if(!await OrbitNotes.close())return showToast('Save this note before switching.','info');
                 document.activeElement?.blur();
@@ -287,6 +309,10 @@
         finally{working=false}
     }
     async function go(target){
+        if(target==='torch'){
+            if(window.OrbitDevice)return OrbitDevice('openTorch');
+            return showToast('The flashlight requires Orbit for Android.','info');
+        }
         if(target==='weather')return openOrbitWeatherConsent();
         if(target==='planner'){switchTab('calendar');return el('planner-expand')?.click()}
         if(target==='newalarm'){switchTab('clock');switchClockView('alarm');return openAddAlarmModal()}
@@ -332,6 +358,7 @@
         if(action==='disabled')return toggle(false);
         if(typeof action==='string'&&action)await command(action,true);
     }
+    window.addEventListener('orbit-mic-permission',()=>{if(enabled()){stop();sync()}});
     window.addEventListener('orbit-widget',takeRequest);
     window.addEventListener('orbit-stop-mic',()=>toggle(false));
     background.onchange=async()=>{
@@ -348,7 +375,7 @@
         if(owner!==currentUser?.id)onOpen(currentUser?.id);
         if(window.OrbitDevice){
             if(!enabled()&&!localStorage.getItem(key()))showToast('Hands-free on · English pack 38 MB on first use. Tap again to stop.','info');
-            toggle(!enabled());return;
+            toggle(failed||!enabled());return;
         }
         auto.checked=enabled();
         auto.parentElement.hidden=!window.OrbitDevice;

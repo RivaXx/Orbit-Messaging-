@@ -167,3 +167,6 @@ body.light-mode #voice-options{background:white;color:#152343}
 #voice-hint i{color:#8de8ce}
 @media(prefers-reduced-motion:no-preference){#voice-hint i{animation:voice-wave .65s ease-in-out infinite alternate}}
 @keyframes voice-wave{to{transform:scaleY(1.55)}}
+#orbit-voice.is-listening.hearing{box-shadow:0 0 0 4px #43e7b04a;color:#fff;background:#0a856f}
+#orbit-voice.voice-error{color:#ef9f36;box-shadow:inset 0 0 0 1px currentColor}
+#orbit-voice{transition:box-shadow .16s ease-out,background-color .16s}

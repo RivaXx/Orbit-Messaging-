@@ -11,7 +11,7 @@ await p.evaluate(()=>{
             logVoice.push(method);
             window.ticket=args.session;
         }
-        if(method==='voiceStop')logVoice.push(method);
+        if(method==='voiceStop'||method==='openTorch')logVoice.push(method);
         return true;
     };
     OrbitVoice.onOpen(currentUser.id);
@@ -24,6 +24,15 @@ await tap();
 await p.waitForFunction(()=>window.ticket!=null);
 await p.evaluate(()=>OrbitVoice.receive({session:ticket,kind:'ready',value:''}));
 assert.equal(await p.locator('dialog[open]').count(),0,'mic toggle should not open a dialog');
+const first=await p.evaluate(()=>ticket);
+await p.evaluate(()=>{dispatchEvent(new Event('orbit-voice-paused'));dispatchEvent(new Event('orbit-mic-permission'));dispatchEvent(new Event('orbit-voice-resumed'))});
+await p.waitForFunction(t=>ticket!==t,first);
+await p.evaluate(()=>{OrbitVoice.receive({session:ticket,kind:'silent',value:''})});
+assert.match(await p.locator('#voice-state').textContent(),/No sound/);
+await p.evaluate(()=>OrbitVoice.receive({session:ticket,kind:'signal',value:''}));
+assert.match(await p.locator('#voice-state').textContent(),/Listening/);
+await speak('Orbit open torch');
+assert.equal(await p.evaluate(()=>logVoice.at(-1)),'openTorch');
 await speak('Orbit open notes');
 await active('notes');
 await speak('Orbit open calculator');

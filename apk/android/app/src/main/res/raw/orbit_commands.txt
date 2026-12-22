@@ -1,0 +1,44 @@
+orbit
+hey orbit
+orbit stop listening
+orbit cancel
+orbit send message
+orbit open chat with
+orbit message
+orbit write
+orbit append
+orbit take a note
+orbit search notes for
+orbit set an alarm for
+orbit calculate
+orbit open calculator
+orbit open notes
+orbit open expenses
+orbit open debts
+orbit open calendar
+orbit open full calendar
+orbit open weather
+orbit open the torch
+orbit open torch
+orbit open settings
+orbit open voice settings
+orbit open friends
+orbit open groups
+orbit open global
+orbit open chats
+orbit open messages
+orbit open news
+orbit open trending
+orbit open compass
+orbit open profile
+orbit open alarms
+orbit open alarm
+orbit open clock
+orbit open timer
+orbit open stopwatch
+orbit open new note
+orbit open new alarm
+orbit open calculator history
+orbit open my notes
+orbit open expense app
+[unk]

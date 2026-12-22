@@ -1,1 +1,10 @@
-<resources><color name="ow_surface">#181B1B</color><color name="ow_ink">#F7F8FA</color><color name="ow_sub">#B4BDBC</color><color name="ow_red">#FF5052</color></resources>
+<resources>
+    <color name="ow_surface">#232631</color>
+    <color name="ow_base">#12141B</color>
+    <color name="ow_line">#393D49</color>
+    <color name="ow_ink">#F4F6FF</color>
+    <color name="ow_sub">#C3C9DB</color>
+    <color name="ow_red">#FF6076</color>
+    <color name="ow_accent">#A7B4FF</color>
+    <color name="ow_pad">#353D5C</color>
+</resources>
