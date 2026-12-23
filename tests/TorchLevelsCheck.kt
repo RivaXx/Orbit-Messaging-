@@ -28,6 +28,18 @@ private class Phone(max:Int=5,saved:Int=3){
     fun open(){torch.mode(false,true);settle()}
 }
 fun main(){
+    for(start in listOf(20f,70f,139f,215f,260f)){
+        val phone=Phone()
+        phone.torch.mode(false,true)
+        for(y in listOf(0f,278f,start)){
+            phone.torch.drag(swipeLevel(.5f,start,y,278f,104f))
+            phone.torch.flush()
+            phone.settle()
+            check(phone.actual==when(y){0f->5;278f->1;else->3})
+        }
+        check(0 !in phone.requests)
+    }
+
     for(max in listOf(2,3,5,10,100,255)){
         val phone=Phone(max,max)
         phone.open()

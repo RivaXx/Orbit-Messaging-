@@ -27,7 +27,6 @@ class OrbitTorchActivity:ComponentActivity(){
     private lateinit var beam:BeamView
     private lateinit var status:TextView
     private lateinit var power:Button
-    private lateinit var slider:SeekBar
     private lateinit var controls:LinearLayout
     private lateinit var lower:Button
     private lateinit var higher:Button
@@ -61,7 +60,6 @@ class OrbitTorchActivity:ComponentActivity(){
             val maxLevel=maximum(lens).coerceAtLeast(1)
             val default=if(Build.VERSION.SDK_INT>=33)lens[Lens.FLASH_INFO_STRENGTH_DEFAULT_LEVEL]?:1 else 1
             val prefs=getSharedPreferences("torch",0)
-            slider.max=maxLevel-1
             levels=TorchLevels(maxLevel,prefs.getInt("strength",default),
                 write={n->
                     require(n in 0..maxLevel)
@@ -84,7 +82,7 @@ class OrbitTorchActivity:ComponentActivity(){
         beam.animateLight(0f)
         status.text=message
         power.isEnabled=false
-        power.text="Unavailable"
+        power.text="Unavailable";beam.adjustable=false
         controls.visibility=View.GONE
     }
     private fun render(value:Int,notice:String?){
@@ -94,8 +92,6 @@ class OrbitTorchActivity:ComponentActivity(){
         power.isEnabled=true
         power.text=if(level==0)"Turn on" else "Turn off"
         controls.visibility=if(maxLevel>1)View.VISIBLE else View.GONE
-        if(!slider.isPressed)slider.progress=state.selected-1
-        if(Build.VERSION.SDK_INT>=30)slider.stateDescription="Level ${state.selected} of $maxLevel"
         lower.isEnabled=state.selected>1
         higher.isEnabled=state.selected<maxLevel
         lower.alpha=if(lower.isEnabled)1f else .38f
@@ -103,7 +99,7 @@ class OrbitTorchActivity:ComponentActivity(){
         status.text=notice?:when{
             maxLevel==1->"Phone reports one brightness level"
             level==0->"Off  ·  Last level ${state.selected} of $maxLevel"
-            else->"Level $level of $maxLevel"
+            else->"↑ Swipe ↓   ·   $level / $maxLevel"
         }
         beam.position=state.position()
         beam.adjustable=maxLevel>1
@@ -132,64 +128,86 @@ class OrbitTorchActivity:ComponentActivity(){
         super.onCreate(state)
         first=state==null
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        window.setDimAmount(.47f)
+        window.setDimAmount(.13f)
         val outer=FrameLayout(this).apply{setOnClickListener{finish()}}
-        val panel=LinearLayout(this).apply{
+        val panel=object:LinearLayout(this){
+            private val slop=ViewConfiguration.get(context).scaledTouchSlop
+            private var origin=0f
+            private var initial=0f
+            override fun dispatchTouchEvent(e:MotionEvent):Boolean{
+                when(e.actionMasked){
+                    MotionEvent.ACTION_DOWN->{
+                        origin=e.y
+                        initial=levels?.position()?:0f
+                        beam.sliding=false
+                    }
+                    MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL->{
+                        if(!beam.sliding&&e.actionMasked!=MotionEvent.ACTION_CANCEL&&
+                            power.isEnabled&&beam.adjustable&&abs(e.y-origin)>slop){
+                            beam.sliding=true
+                            // Cancel a pending button tap when a swipe starts on a control.
+                            val cancel=MotionEvent.obtain(e)
+                            cancel.action=MotionEvent.ACTION_CANCEL
+                            super.dispatchTouchEvent(cancel)
+                            cancel.recycle()
+                        }
+                        if(beam.sliding){
+                            if(e.actionMasked!=MotionEvent.ACTION_CANCEL)
+                                levels?.drag(swipeLevel(initial,origin,e.y,height.toFloat(),dp(104).toFloat()))
+                            if(e.actionMasked!=MotionEvent.ACTION_MOVE){
+                                levels?.flush()
+                                beam.sliding=false
+                            }
+                            return true
+                        }
+                    }
+                }
+                return super.dispatchTouchEvent(e)
+            }
+        }.apply{
             orientation=LinearLayout.VERTICAL
             gravity=Gravity.CENTER_HORIZONTAL
-            isClickable=true
-            setPadding(dp(20),dp(14),dp(20),dp(20))
+            isClickable=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setPadding(dp(12),dp(10),dp(12),dp(12))
             background=GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(0xff181924.toInt(),0xff08090f.toInt())).apply{
-                cornerRadius=dp(42).toFloat();setStroke(dp(1),0x42ffffff)
+                cornerRadius=dp(34).toFloat();setStroke(dp(1),0x42ffffff)
             }
         }
-        val header=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
-        header.addView(TextView(this).apply{
-            gravity=Gravity.CENTER_VERTICAL;text="Flashlight";textSize=20f;setTextColor(Color.WHITE);typeface=Typeface.DEFAULT_BOLD
-        },LinearLayout.LayoutParams(0,dp(48),1f))
-        header.addView(Button(this).apply{
-            text="×";textSize=24f;setTextColor(Color.WHITE);contentDescription="Close flashlight controls"
-            setPadding(0,0,0,0)
-            background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0x19ffffff)}
-            setOnClickListener{finish()}
-        },dp(46),dp(46))
-        panel.addView(header,-1,dp(48))
         beam=BeamView(this)
-        beam.adjust={if(power.isEnabled)levels?.drag(it)}
-        beam.finishDrag={levels?.flush()}
         panel.addView(beam,LinearLayout.LayoutParams(-1,0,1f))
-        status=TextView(this).apply{textSize=14f;setTextColor(0xffced2e6.toInt());text="Connecting…";gravity=Gravity.CENTER}
-        panel.addView(status,-1,dp(40))
-        slider=SeekBar(this).apply{
-            contentDescription="Flashlight brightness"
-            progressTintList=android.content.res.ColorStateList.valueOf(0xffbfccff.toInt())
-            thumbTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
-            setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-                override fun onStartTrackingTouch(bar:SeekBar){}
-                override fun onStopTrackingTouch(bar:SeekBar){levels?.flush();bar.progress=(levels?.selected?:1)-1}
-                override fun onProgressChanged(bar:SeekBar,n:Int,user:Boolean){if(user)levels?.choose(n+1)}
-            })
-        }
+        status=TextView(this).apply{textSize=13f;setTextColor(0xffced2e6.toInt());text="Connecting…";gravity=Gravity.CENTER}
+        status.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+        panel.addView(status,-1,-2)
         lower=stepButton(-1);higher=stepButton(1)
         controls=LinearLayout(this).apply{
-            gravity=Gravity.CENTER_VERTICAL
             visibility=View.GONE
-            addView(lower,dp(48),dp(48))
-            addView(slider,LinearLayout.LayoutParams(0,dp(48),1f))
-            addView(higher,dp(48),dp(48))
+            addView(lower,dp(44),dp(44))
+            addView(higher,dp(44),dp(44))
         }
-        panel.addView(controls,-1,dp(68))
         power=Button(this).apply{
-            text="Turn on";isAllCaps=false;textSize=17f;setTextColor(0xff14172a.toInt());isEnabled=false
-            background=GradientDrawable().apply{cornerRadius=dp(28).toFloat();setColor(0xffe4e8ff.toInt())}
+            text="Turn on";isAllCaps=false;textSize=14f;setTextColor(0xff14172a.toInt());isEnabled=false
+            setPadding(0,0,0,0)
+            background=GradientDrawable().apply{cornerRadius=dp(24).toFloat();setColor(0xffe4e8ff.toInt())}
             setOnClickListener{levels?.power()}
         }
-        panel.addView(power,-1,dp(54))
+        panel.addView(LinearLayout(this).apply{
+            gravity=Gravity.CENTER_VERTICAL
+            addView(controls)
+            addView(power,LinearLayout.LayoutParams(0,dp(44),1f).apply{leftMargin=dp(6)})
+        },-1,dp(56))
         val metrics=resources.displayMetrics
-        outer.addView(panel,FrameLayout.LayoutParams(min(dp(350),metrics.widthPixels-dp(24)),min(dp(530),metrics.heightPixels-dp(72)),Gravity.CENTER))
+        outer.addView(panel,FrameLayout.LayoutParams(min(dp(204),metrics.widthPixels-dp(24)),min(dp(278),metrics.heightPixels-dp(72)),Gravity.CENTER))
         setContentView(outer)
-        panel.alpha=0f;panel.translationY=dp(22).toFloat()
-        panel.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(DecelerateInterpolator()).start()
+        panel.alpha=0f;panel.scaleX=.78f;panel.scaleY=.78f
+        panel.post{
+            intent.sourceBounds?.let{bounds->
+                val offset=IntArray(2)
+                outer.getLocationOnScreen(offset)
+                panel.x=(bounds.centerX()-offset[0]-panel.width/2f).coerceIn(0f,(outer.width-panel.width).coerceAtLeast(0).toFloat())
+                panel.y=(bounds.centerY()-offset[1]-panel.height/2f).coerceIn(0f,(outer.height-panel.height).coerceAtLeast(0).toFloat())
+            }
+            panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(185).setInterpolator(DecelerateInterpolator()).start()
+        }
         if(state==null&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED)permission.launch(Manifest.permission.CAMERA)
     }
     override fun onStart(){
@@ -211,17 +229,9 @@ private class BeamView(c:Context):View(c){
     }
     private var fraction=0f
     private var animation:ValueAnimator?=null
-    var finishDrag:()->Unit={}
+    var sliding=false
     var position=0f
     var adjustable=false
-    private var startX=0f
-    private var horizontal=false
-    private val slop=ViewConfiguration.get(c).scaledTouchSlop
-    var adjust:(Float)->Unit={}
-    private var startY=0f
-    private var startValue=0f
-    private var sliding=false
-    private var arc=false
     private val aura=RadialGradient(150f,167f,154f,intArrayOf(Color.WHITE,0xcdb0bafa.toInt(),0x6040588a,0x00192039),floatArrayOf(0f,.12f,.52f,1f),Shader.TileMode.CLAMP)
     private val rays=SweepGradient(150f,174f,intArrayOf(0,0,0x309beaff,0xccd2dcff.toInt(),Color.WHITE,0xccd2dcff.toInt(),0x30ffbd95,0,0),floatArrayOf(0f,.60f,.637f,.69f,.75f,.81f,.863f,.90f,1f))
     private val mask=LinearGradient(0f,28f,0f,174f,0,Color.WHITE,Shader.TileMode.CLAMP)
@@ -239,38 +249,6 @@ private class BeamView(c:Context):View(c){
     }
     override fun onDetachedFromWindow(){animation?.cancel();super.onDetachedFromWindow()}
     private fun scale()=min(width/300f,height/270f).coerceAtLeast(.01f)
-    override fun onTouchEvent(event:MotionEvent):Boolean{
-        if(!adjustable)return false
-        val s=scale()
-        val dx=event.x-startX
-        val dy=startY-event.y
-        when(event.actionMasked){
-            MotionEvent.ACTION_DOWN->{
-                startX=event.x;startY=event.y;startValue=position
-                arc=event.y<height*.34f
-                sliding=false
-                horizontal=false
-                parent?.requestDisallowInterceptTouchEvent(true)
-            }
-            MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP->{
-                if(!sliding&&(arc||max(abs(dx),abs(dy))>slop)){
-                    sliding=true
-                    horizontal=abs(dx)>abs(dy)
-                }
-                if(sliding){
-                    val value=when{
-                        arc->.5f+(event.x-width/2)/(s*214f)
-                        horizontal->startValue+dx/(s*214f)
-                        else->startValue+dy/(s*160f)
-                    }
-                    adjust(value.coerceIn(0f,1f))
-                }
-                if(event.actionMasked==MotionEvent.ACTION_UP){sliding=false;finishDrag()}
-            }
-            MotionEvent.ACTION_CANCEL->{sliding=false;finishDrag()}
-        }
-        return true
-    }
     override fun onDraw(canvas:Canvas){
         val f=fraction
         val scale=scale()

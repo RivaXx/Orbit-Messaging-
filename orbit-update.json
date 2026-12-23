@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.22",
-  "versionCode": 288,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.22/Orbit-Messenger-v1.24.22.apk",
-  "summary": "Flashlight brightness controls",
+  "versionName": "1.24.23",
+  "versionCode": 289,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.23/Orbit-Messenger-v1.24.23.apk",
+  "summary": "Floating flashlight controls",
   "changes": [
-    "Level 1 keeps the light on. Use the power button to turn it off.",
-    "Adjust with the slider, plus and minus, or volume keys.",
-    "Orbit checks the brightness level reported by Android and retries a failed change."
+    "Tap the widget to expand a compact card over Home.",
+    "Swipe anywhere on the card to brighten or dim on supported phones.",
+    "Tap outside to dismiss without turning off the light."
   ],
-  "sha256": "d063c2a6aa473dc22ac7949d86105b7d36dc343a25a75fa2cc0c705fa6f1e00e",
-  "bytes": 111129422,
+  "sha256": "ef0e7e583edd36e8ccd9891bfc9b02335b70b4b48c1994199207292903a1456d",
+  "bytes": 111129450,
   "delta": {
-    "baseCode": 287,
-    "baseSha256": "67f597793ef00ceaedab867f60b6c6aca3e4dbc957ac2b7d7c32e84f96fee316",
-    "sha256": "84dac953c8555517889eb6320aa4d4d56d7d0c289293461b80dc8825e46fabca",
-    "bytes": 3655062,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.22/Orbit-v1.24.22-from-287.odp"
+    "baseCode": 288,
+    "baseSha256": "d063c2a6aa473dc22ac7949d86105b7d36dc343a25a75fa2cc0c705fa6f1e00e",
+    "sha256": "a51943164878f268c947b88cc83eae3831d403798c00672345d61ef78f02b0b7",
+    "bytes": 3655090,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.23/Orbit-v1.24.23-from-288.odp"
   }
 }

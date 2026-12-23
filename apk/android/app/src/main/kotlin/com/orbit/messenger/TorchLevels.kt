@@ -120,3 +120,10 @@ internal class TorchLevels(
     }
     fun detach(){invalidate()}
 }
+
+/** A swipe spans the available travel, even when it starts near a card edge. */
+internal fun swipeLevel(initial:Float,start:Float,y:Float,height:Float,travel:Float):Float{
+    val dy=start-y
+    val room=if(dy>0)start else height-start
+    return (initial+dy/minOf(room,travel).coerceAtLeast(1f)).coerceIn(0f,1f)
+}

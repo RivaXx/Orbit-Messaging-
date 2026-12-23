@@ -97,6 +97,9 @@ test('panel drawables never collide with glyphs, and all widget sources exist',(
 });
 test('torch panel is internal, selects rear flash, checks hardware levels and has an on/off fallback',()=>{
     const file=read(kotlin+'OrbitTorchActivity.kt');
+    assert.match(read('AndroidManifest.xml'),/OrbitTorchActivity"[^>]*taskAffinity="com.orbit.messenger.torch"[^>]*launchMode="singleTask"/);
+    assert.match(read(kotlin+'OrbitWidgets.kt'),/if\(type=="Torch"\)i.addFlags\(Intent.FLAG_ACTIVITY_NEW_TASK/);
+    assert.ok(file.includes('levels?.drag(swipeLevel(') && file.includes('cancel.action=MotionEvent.ACTION_CANCEL'));
     assert.match(read('AndroidManifest.xml'),/OrbitTorchActivity" android:exported="false"/);
     for(const check of ['LENS_FACING_BACK','FLASH_INFO_STRENGTH_MAXIMUM_LEVEL','Build.VERSION.SDK_INT>=33','turnOnTorchWithStrengthLevel','setTorchMode','unregisterTorchCallback','coerceIn(0,maxLevel)'])assert.ok(file.includes(check),check);
 });
