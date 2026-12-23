@@ -20,12 +20,19 @@ import kotlin.math.*
 class OrbitTorchActivity:ComponentActivity(){
     private val cameras by lazy{getSystemService(CameraManager::class.java)}
     private var cameraId=""
+    private var dimmer:CameraDimmer?=null
+    private lateinit var alternative:Button
+    private lateinit var screenButton:Button
+    private var screenDialog:android.app.Dialog?=null
+    private var capability=""
+    private var cameraMode=false
     private var registered=false
     private var first=true
     private var levels:TorchLevels?=null
     private val updates=Handler(Looper.getMainLooper())
     private lateinit var beam:BeamView
     private lateinit var status:TextView
+    private lateinit var rail:LevelRail
     private lateinit var power:Button
     private lateinit var controls:LinearLayout
     private lateinit var lower:Button
@@ -49,7 +56,7 @@ class OrbitTorchActivity:ComponentActivity(){
         }
     }
     private fun connect(){
-        if(registered||isFinishing)return
+        if(registered||isFinishing||cameraMode)return
         runCatching{
             val rear=cameras.cameraIdList.mapNotNull{id->
                 runCatching{id to cameras.getCameraCharacteristics(id)}.getOrNull()
@@ -59,6 +66,27 @@ class OrbitTorchActivity:ComponentActivity(){
             cameraId=id
             val maxLevel=maximum(lens).coerceAtLeast(1)
             val default=if(Build.VERSION.SDK_INT>=33)lens[Lens.FLASH_INFO_STRENGTH_DEFAULT_LEVEL]?:1 else 1
+            val other=if(Build.VERSION.SDK_INT>=35)CameraDimmer.find(rear) else null
+            capability=when{
+                Build.VERSION.SDK_INT<33->"Dimming needs Android 13+ and a compatible LED."
+                other!=null->"Try camera mode for dimming."
+                else->"This phone exposes only on/off to Orbit."
+            }
+            alternative.visibility=if(maxLevel==1)View.VISIBLE else View.GONE
+            alternative.text=if(other==null)"Check support" else "Camera dimmer"
+            alternative.setOnClickListener{
+                val summary="${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}\n\n"+
+                    if(Build.VERSION.SDK_INT<33)capability
+                    else "Rear flashlight levels · $maxLevel\n"+(if(other!=null&&Build.VERSION.SDK_INT>=35)
+                        "Camera mode levels · ${other.maximum}\n\nThis opens the rear camera while the panel is visible. No photos or video are saved. Closing the panel turns the light off."
+                    else "No adjustable camera mode available. Orbit can only switch the LED on or off.")
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Flashlight support").setMessage(summary)
+                    .setNegativeButton("Close",null).apply{
+                        if(other!=null&&Build.VERSION.SDK_INT>=35)
+                            setPositiveButton("Use camera"){_,_->startDimmer(other)}
+                    }.show()
+            }
             val prefs=getSharedPreferences("torch",0)
             levels=TorchLevels(maxLevel,prefs.getInt("strength",default),
                 write={n->
@@ -77,13 +105,44 @@ class OrbitTorchActivity:ComponentActivity(){
             registered=true
         }.onFailure{unavailable("Flashlight unavailable")}
     }
+    @androidx.annotation.RequiresApi(35)
+    private fun startDimmer(other:CameraDimmer){
+        if(!registered||cameraMode||isFinishing)return
+        if(levels?.on==true)levels?.power()
+        levels?.detach()
+        registered=false
+        cameras.unregisterTorchCallback(listener)
+        cameraMode=true
+        dimmer=other
+        alternative.visibility=View.GONE
+        unavailable("Opening camera…")
+        other.open(cameras,ready={
+            val prefs=getSharedPreferences("torch",0)
+            levels=TorchLevels(other.maximum,prefs.getInt("cameraStrength",other.default),
+                write=other::write,read={other.reported},
+                remember={prefs.edit().putInt("cameraStrength",it).apply()},
+                show=::render,schedule={ms,run->updates.postDelayed({run()},ms)},
+                cancel={updates.removeCallbacksAndMessages(null)})
+            levels?.mode(false,true)
+        },failed={
+            levels?.detach()
+            dimmer=null
+            cameraMode=false
+            first=false
+            Toast.makeText(this,"Camera dimmer unavailable",Toast.LENGTH_SHORT).show()
+            connect()
+        })
+    }
     private fun unavailable(message:String){
         levels?.detach()
+        alternative.visibility=View.GONE
+        screenButton.visibility=View.GONE
         beam.animateLight(0f)
         status.text=message
         power.isEnabled=false
         power.text="Unavailable";beam.adjustable=false
         controls.visibility=View.GONE
+        rail.visibility=View.GONE
     }
     private fun render(value:Int,notice:String?){
         val state=levels?:return
@@ -92,18 +151,89 @@ class OrbitTorchActivity:ComponentActivity(){
         power.isEnabled=true
         power.text=if(level==0)"Turn on" else "Turn off"
         controls.visibility=if(maxLevel>1)View.VISIBLE else View.GONE
+        rail.visibility=controls.visibility
+        alternative.visibility=if(maxLevel==1)View.VISIBLE else View.GONE
+        screenButton.visibility=alternative.visibility
+        rail.fraction=state.position()
         lower.isEnabled=state.selected>1
         higher.isEnabled=state.selected<maxLevel
         lower.alpha=if(lower.isEnabled)1f else .38f
         higher.alpha=if(higher.isEnabled)1f else .38f
         status.text=notice?:when{
-            maxLevel==1->"Phone reports one brightness level"
+            maxLevel==1->capability
             level==0->"Off  ·  Last level ${state.selected} of $maxLevel"
-            else->"↑ Swipe ↓   ·   $level / $maxLevel"
+            state.confirmed!=level->"Setting $level / $maxLevel…"
+            cameraMode->"Camera · $level / $maxLevel"
+            else->"Android · $level / $maxLevel"
         }
         beam.position=state.position()
         beam.adjustable=maxLevel>1
         beam.animateLight(level.toFloat()/maxLevel)
+    }
+    // This window alone gets a brightness override. Dismissal restores system brightness.
+    private fun openScreenLight(){
+        if(screenDialog!=null)return
+        if(levels?.on==true)levels?.power()
+        if(levels?.on==true){
+            Toast.makeText(this,"Switch off the rear flashlight first",Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dialog=android.app.Dialog(this,android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        val prefs=getSharedPreferences("torch",0)
+        val display=checkNotNull(dialog.window)
+        val label=TextView(this).apply{
+            textSize=16f;gravity=Gravity.CENTER;setTextColor(0xff172039.toInt())
+            accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val card=LinearLayout(this).apply{
+            orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
+            setPadding(dp(12),dp(8),dp(12),dp(8))
+            background=GradientDrawable().apply{cornerRadius=dp(28).toFloat();setColor(0xffeef1fa.toInt())}
+        }
+        val surface=FrameLayout(this).apply{
+            setBackgroundColor(Color.WHITE)
+            addView(card,FrameLayout.LayoutParams(dp(270),-2,Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM).apply{bottomMargin=dp(36)})
+        }
+        var brightness=prefs.getInt("screenPercent",40).coerceIn(5,100)
+        fun applyBrightness(percent:Int){
+            brightness=percent.coerceIn(5,100)
+            display.attributes=display.attributes.apply{screenBrightness=brightness/100f}
+            label.text="Screen light · $brightness%\nSwipe up or down"
+        }
+        val actions=LinearLayout(this).apply{gravity=Gravity.CENTER}
+        fun action(title:String,description:String,run:()->Unit){
+            actions.addView(Button(this).apply{
+                text=title;isAllCaps=false;contentDescription=description
+                setPadding(0,0,0,0);setTextColor(0xff14203b.toInt())
+                background=null;setOnClickListener{run()}
+            },if(title=="Done")dp(96) else dp(64),dp(48))
+        }
+        action("−","Dim screen"){applyBrightness(brightness-5)}
+        action("Done","Close screen light"){dialog.dismiss()}
+        action("+","Brighten screen"){applyBrightness(brightness+5)}
+        card.addView(label,-1,-2);card.addView(actions)
+        var previous=0f
+        var value=brightness.toFloat()
+        surface.setOnTouchListener{view,e->
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN->{previous=e.y;value=brightness.toFloat()}
+                MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP->{
+                    value=screenPercent(value,previous-e.y,view.height)
+                    previous=e.y
+                    if(value.roundToInt()!=brightness)applyBrightness(value.roundToInt())
+                }
+            }
+            true
+        }
+        dialog.setContentView(surface)
+        dialog.setOnDismissListener{
+            prefs.edit().putInt("screenPercent",brightness).apply()
+            screenDialog=null
+        }
+        screenDialog=dialog
+        applyBrightness(brightness)
+        dialog.show()
+        display.setLayout(-1,-1)
     }
     private fun stepButton(change:Int):Button=Button(this).apply{
         text=if(change>0)"+" else "−"
@@ -133,13 +263,22 @@ class OrbitTorchActivity:ComponentActivity(){
         val panel=object:LinearLayout(this){
             private val slop=ViewConfiguration.get(context).scaledTouchSlop
             private var origin=0f
-            private var initial=0f
+            private var gesture:TorchSwipe?=null
+            private var railTouch=false
             override fun dispatchTouchEvent(e:MotionEvent):Boolean{
                 when(e.actionMasked){
                     MotionEvent.ACTION_DOWN->{
                         origin=e.y
-                        initial=levels?.position()?:0f
-                        beam.sliding=false
+                        val state=levels
+                        gesture=state?.let{TorchSwipe(it.maximum,it.selected,e.y,height.toFloat(),dp(104).toFloat())}
+                        val row=rail.parent as View
+                        railTouch=power.isEnabled&&beam.adjustable&&e.x>=row.left+rail.left&&
+                            e.y>=row.top&&e.y<=row.bottom
+                        beam.sliding=railTouch
+                        if(railTouch){
+                            levels?.drag(rail.valueAt(e.y-row.top))
+                            return true
+                        }
                     }
                     MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL->{
                         if(!beam.sliding&&e.actionMasked!=MotionEvent.ACTION_CANCEL&&
@@ -152,8 +291,10 @@ class OrbitTorchActivity:ComponentActivity(){
                             cancel.recycle()
                         }
                         if(beam.sliding){
-                            if(e.actionMasked!=MotionEvent.ACTION_CANCEL)
-                                levels?.drag(swipeLevel(initial,origin,e.y,height.toFloat(),dp(104).toFloat()))
+                            if(e.actionMasked!=MotionEvent.ACTION_CANCEL&&power.isEnabled&&beam.adjustable){
+                                if(railTouch)levels?.drag(rail.valueAt(e.y-(rail.parent as View).top))
+                                else gesture?.let{levels?.drag(it.move(e.y,e.actionMasked==MotionEvent.ACTION_UP))}
+                            }
                             if(e.actionMasked!=MotionEvent.ACTION_MOVE){
                                 levels?.flush()
                                 beam.sliding=false
@@ -174,10 +315,30 @@ class OrbitTorchActivity:ComponentActivity(){
             }
         }
         beam=BeamView(this)
-        panel.addView(beam,LinearLayout.LayoutParams(-1,0,1f))
+        rail=LevelRail(this).apply{visibility=View.GONE}
+        panel.addView(LinearLayout(this).apply{
+            addView(beam,LinearLayout.LayoutParams(0,-1,1f))
+            addView(rail,dp(44),-1)
+        },LinearLayout.LayoutParams(-1,0,1f))
         status=TextView(this).apply{textSize=13f;setTextColor(0xffced2e6.toInt());text="Connecting…";gravity=Gravity.CENTER}
+        status.minLines=2
         status.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE
         panel.addView(status,-1,-2)
+        alternative=Button(this).apply{
+            visibility=View.GONE
+            isAllCaps=false;textSize=14f;setTextColor(Color.WHITE)
+            setPadding(0,0,0,0)
+            background=GradientDrawable().apply{cornerRadius=dp(22).toFloat();setColor(0x25b5caff)}
+        }
+        panel.addView(alternative,-1,dp(44))
+        screenButton=Button(this).apply{
+            visibility=View.GONE
+            text="Screen light   ↕";isAllCaps=false;textSize=14f;setTextColor(0xffced8ff.toInt())
+            setPadding(0,0,0,0)
+            background=null
+            setOnClickListener{openScreenLight()}
+        }
+        panel.addView(screenButton,-1,dp(44))
         lower=stepButton(-1);higher=stepButton(1)
         controls=LinearLayout(this).apply{
             visibility=View.GONE
@@ -196,7 +357,7 @@ class OrbitTorchActivity:ComponentActivity(){
             addView(power,LinearLayout.LayoutParams(0,dp(44),1f).apply{leftMargin=dp(6)})
         },-1,dp(56))
         val metrics=resources.displayMetrics
-        outer.addView(panel,FrameLayout.LayoutParams(min(dp(204),metrics.widthPixels-dp(24)),min(dp(278),metrics.heightPixels-dp(72)),Gravity.CENTER))
+        outer.addView(panel,FrameLayout.LayoutParams(min(dp(222),metrics.widthPixels-dp(24)),min(dp(304),metrics.heightPixels-dp(72)),Gravity.CENTER))
         setContentView(outer)
         panel.alpha=0f;panel.scaleX=.78f;panel.scaleY=.78f
         panel.post{
@@ -215,8 +376,39 @@ class OrbitTorchActivity:ComponentActivity(){
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)connect()
     }
     override fun onStop(){
+        screenDialog?.dismiss()
         if(registered){levels?.flush();levels?.detach();registered=false;cameras.unregisterTorchCallback(listener)}
+        if(Build.VERSION.SDK_INT>=35&&cameraMode){
+            levels?.detach()
+            dimmer?.close()
+            dimmer=null
+            cameraMode=false
+            first=false
+        }
         super.onStop()
+    }
+}
+
+private class LevelRail(context:Context):View(context){
+    private val density=resources.displayMetrics.density
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{strokeCap=Paint.Cap.ROUND}
+    private val inset=16f*density
+    var fraction=0f
+        set(value){field=value;invalidate()}
+    fun valueAt(y:Float)=railLevel(y,height.toFloat(),inset)
+    override fun onDraw(canvas:Canvas){
+        val x=width*.5f
+        val bottom=height-inset
+        val y=bottom-fraction*(bottom-inset)
+        paint.strokeWidth=10f*density
+        paint.color=0x32ffffff
+        canvas.drawLine(x,inset,x,bottom,paint)
+        paint.color=0xffbacaff.toInt()
+        canvas.drawLine(x,y,x,bottom,paint)
+        paint.color=0x33c4cfff
+        canvas.drawCircle(x,y,15f*density,paint)
+        paint.color=Color.WHITE
+        canvas.drawCircle(x,y,9f*density,paint)
     }
 }
 

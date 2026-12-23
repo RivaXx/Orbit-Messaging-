@@ -29,17 +29,32 @@ private class Phone(max:Int=5,saved:Int=3){
 }
 fun main(){
     for(start in listOf(20f,70f,139f,215f,260f)){
-        val phone=Phone()
-        phone.torch.mode(false,true)
-        for(y in listOf(0f,278f,start)){
-            phone.torch.drag(swipeLevel(.5f,start,y,278f,104f))
+        for(end in listOf(0f,278f,start)){
+            val phone=Phone()
+            phone.open()
+            val gesture=TorchSwipe(5,3,start,278f,104f)
+            phone.torch.drag(gesture.move(end,true))
             phone.torch.flush()
             phone.settle()
-            check(phone.actual==when(y){0f->5;278f->1;else->3})
+            check(phone.actual==when(end){0f->5;278f->1;else->3})
+            check(phone.torch.confirmed==phone.actual)
+            check(0 !in phone.requests)
         }
-        check(0 !in phone.requests)
     }
-
+    val swipe=TorchSwipe(5,4,245f,304f,104f)
+    check(swipe.move(30f)==1f)
+    check(swipe.move(56f)==.75f)
+    check(swipe.move(260f)==0f)
+    check(swipe.move(234f)==.25f)
+    check(TorchSwipe(2,1,150f,304f,104f).move(130f,true)==1f)
+    check(TorchSwipe(2,2,150f,304f,104f).move(170f,true)==0f)
+    check(TorchSwipe(2,2,150f,304f,104f).move(153f,true)>.5f)
+    check(railLevel(0f,150f,16f)==1f)
+    check(railLevel(75f,150f,16f)==.5f)
+    check(railLevel(150f,150f,16f)==0f)
+    check(screenPercent(40f,600f,1000)==100f)
+    check(screenPercent(40f,-600f,1000)==5f)
+    check(screenPercent(40f,0f,1000)==40f)
     for(max in listOf(2,3,5,10,100,255)){
         val phone=Phone(max,max)
         phone.open()
@@ -51,8 +66,8 @@ fun main(){
                 check(actual==n&&displayed==n&&savedLevel==n)
             }
             torch.step(-1);settle()
-            check(actual==1&&0 !in requests)
-            torch.power();settle();check(actual==0)
+            check(actual==1&&0 !in requests&&torch.confirmed==1)
+            torch.power();settle();check(actual==0&&torch.confirmed==null)
             torch.power();settle();check(actual==1)
         }
     }
@@ -72,6 +87,7 @@ fun main(){
         torch.choose(4);settle();check(actual==4)
         stuck=true
         torch.choose(1);settle()
+        check(torch.confirmed==4)
         check(notice=="Requested 1 · phone reports 4 of 5"&&savedLevel==4)
         readError=true
         torch.choose(5);settle()

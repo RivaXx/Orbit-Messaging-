@@ -28,7 +28,7 @@ const groups = {
     ['search','Find a message','Use the magnifier in a chat to search the conversation.'],
     ['gallery','Media gallery','Open the chat menu → Media Gallery to revisit shared media.'],
     ['location','Share a location','Use the attachment menu to send a map location. Review it before sharing.'],
-    ['tools','Flashlight','Tap the widget, then swipe up anywhere on the floating card to brighten or down to dim on supported phones. Use the power button for on or off, or adjust with plus, minus or the volume keys. Tap outside to dismiss without switching off.'],
+    ['tools','Flashlight','Tap the widget and swipe on the beam or touch the vertical bar to adjust supported rear lights. Use Turn off to switch off. If Android only offers on/off, tap Check support for details or select Screen light and swipe on the white display to adjust it. On compatible Android 15+ phones, Camera dimmer opens the camera with your permission while the card is visible. It saves no images and turns off when closed.'],
     ['tools','Home screen widgets','On Android, hold an empty space on Home, choose Widgets, then Orbit. Add clocks, tools, live readings or shortcuts. Colours follow the phone theme. Tap a photo tile to choose a picture.'],
     ['voice','Voice commands','Tap the Home microphone to open tools by voice. Tap again or say “Orbit stop listening” to stop. In Settings → Voice assistant, enable minimized listening for a persistent Android notification. Say “Orbit message Alex saying Hello”, check the recipient, then say “Orbit send message”. Say “Orbit, open notes” or “Orbit, open expenses”.'],
     ['voice','Voice messages','Use the microphone beside the composer to record audio and play voice notes in chat.'],
