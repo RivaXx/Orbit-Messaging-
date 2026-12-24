@@ -108,3 +108,10 @@ test('torch panel is internal, selects rear flash, checks hardware levels and ha
     assert.match(read('AndroidManifest.xml'),/OrbitTorchActivity" android:exported="false"/);
     for(const check of ['LENS_FACING_BACK','FLASH_INFO_STRENGTH_MAXIMUM_LEVEL','Build.VERSION.SDK_INT>=33','turnOnTorchWithStrengthLevel','setTorchMode','unregisterTorchCallback','coerceIn(0,maxLevel)'])assert.ok(file.includes(check),check);
 });
+test('flashlight support stays reachable with multiple levels and tests both endpoints directly',()=>{
+    const file=read(kotlin+'OrbitTorchActivity.kt');
+    assert.ok(file.includes('alternative.visibility=if(cameraMode)View.GONE else View.VISIBLE'));
+    assert.ok(!file.includes('alternative.visibility=if(maxLevel==1)'));
+    const dialog=file.slice(file.indexOf('alternative.setOnClickListener'),file.indexOf('val prefs='));
+    for(const check of ['if(maxLevel>1&&Build.VERSION.SDK_INT>=33)', 'test(1)', 'test(maxLevel)', 'turnOnTorchWithStrengthLevel(id,n)', 'getTorchStrengthLevel(id)', 'ticket==revision']) assert.ok(dialog.includes(check),check);
+});

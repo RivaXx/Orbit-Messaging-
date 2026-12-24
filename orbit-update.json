@@ -1,21 +1,20 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.24",
-  "versionCode": 290,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.24/Orbit-Messenger-v1.24.24.apk",
-  "summary": "Flashlight support and brightness",
+  "versionName": "1.24.25",
+  "versionCode": 291,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.25/Orbit-Messenger-v1.24.25.apk",
+  "summary": "Flashlight level test",
   "changes": [
-    "Swipe or tap the vertical bar on adjustable phones.",
-    "Check support explains on/off-only rear lights. Screen light dims the display separately.",
-    "Optional camera dimmer on compatible Android 15+ devices."
+    "Check support now appears for adjustable rear lights too.",
+    "Test Low and High directly and see the level Android reports."
   ],
-  "sha256": "5d37d6241a4b070f506e922712618b22d2a11f42add99acbf959e679f8da03ae",
-  "bytes": 111129514,
+  "sha256": "97519e320d86e29c146925a7106b7f49c2e8cd491ba952a37849baef75937443",
+  "bytes": 111129546,
   "delta": {
-    "baseCode": 289,
-    "baseSha256": "ef0e7e583edd36e8ccd9891bfc9b02335b70b4b48c1994199207292903a1456d",
-    "sha256": "4225d10ac95b2a6287e45223e0c6e398c5d15c3af70fc49aa4fda41a2a76cd7f",
-    "bytes": 3655154,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.24/Orbit-v1.24.24-from-289.odp"
+    "baseCode": 290,
+    "baseSha256": "5d37d6241a4b070f506e922712618b22d2a11f42add99acbf959e679f8da03ae",
+    "sha256": "ea32d24f6136cb7d0ebaba71b719643feaadb2c533b9a9ea7e577e63b57fe48a",
+    "bytes": 3655186,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.25/Orbit-v1.24.25-from-290.odp"
   }
 }

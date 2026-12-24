@@ -72,20 +72,53 @@ class OrbitTorchActivity:ComponentActivity(){
                 other!=null->"Try camera mode for dimming."
                 else->"This phone exposes only on/off to Orbit."
             }
-            alternative.visibility=if(maxLevel==1)View.VISIBLE else View.GONE
-            alternative.text=if(other==null)"Check support" else "Camera dimmer"
+            alternative.visibility=View.VISIBLE
+            alternative.text="Check support"
             alternative.setOnClickListener{
-                val summary="${Build.MANUFACTURER} ${Build.MODEL} Â· Android ${Build.VERSION.RELEASE}\n\n"+
-                    if(Build.VERSION.SDK_INT<33)capability
-                    else "Rear flashlight levels Â· $maxLevel\n"+(if(other!=null&&Build.VERSION.SDK_INT>=35)
-                        "Camera mode levels Â· ${other.maximum}\n\nThis opens the rear camera while the panel is visible. No photos or video are saved. Closing the panel turns the light off."
-                    else "No adjustable camera mode available. Orbit can only switch the LED on or off.")
-                android.app.AlertDialog.Builder(this)
+                val summary="${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}\n\n"+
+                    "Rear flashlight levels · $maxLevel\n"+
+                    when{
+                        maxLevel>1->"Point the flashlight at a wall. Tap Low and High to compare the real beam. Android reports a level, not measured light output."
+                        other!=null&&Build.VERSION.SDK_INT>=35->
+                            "Camera mode levels · ${other.maximum}\n\nThis opens the rear camera while the panel is visible. No photos or video are saved. Closing the panel turns the light off."
+                        else->capability
+                    }
+                val builder=android.app.AlertDialog.Builder(this)
                     .setTitle("Flashlight support").setMessage(summary)
-                    .setNegativeButton("Close",null).apply{
-                        if(other!=null&&Build.VERSION.SDK_INT>=35)
-                            setPositiveButton("Use camera"){_,_->startDimmer(other)}
-                    }.show()
+                    .setNegativeButton("Close",null)
+                if(maxLevel>1&&Build.VERSION.SDK_INT>=33){
+                    val dialog=builder.setNeutralButton("Low",null).setPositiveButton("High",null).show()
+                    var revision=0
+                    fun test(n:Int){
+                        if(!registered||cameraId!=id||!power.isEnabled){
+                            dialog.setMessage("$summary\n\nFlashlight unavailable")
+                            return
+                        }
+                        val ticket=++revision
+                        levels?.detach()
+                        try{
+                            cameras.turnOnTorchWithStrengthLevel(id,n)
+                            levels?.mode(true)
+                            dialog.setMessage("$summary\n\nChecking level $n…")
+                            status.postDelayed({
+                                if(ticket==revision&&registered&&cameraId==id&&power.isEnabled){
+                                    val actual=runCatching{cameras.getTorchStrengthLevel(id)}.getOrNull()
+                                    levels?.changed()
+                                    if(dialog.isShowing)dialog.setMessage("$summary\n\nRequested $n · Android reports ${actual?:"unknown"}")
+                                }
+                            },350L)
+                        }catch(e:Exception){
+                            levels?.changed()
+                            dialog.setMessage("$summary\n\nCould not set level $n · ${e.javaClass.simpleName}")
+                        }
+                    }
+                    dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener{test(1)}
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener{test(maxLevel)}
+                }else{
+                    if(other!=null&&Build.VERSION.SDK_INT>=35)
+                        builder.setPositiveButton("Use camera"){_,_->startDimmer(other)}
+                    builder.show()
+                }
             }
             val prefs=getSharedPreferences("torch",0)
             levels=TorchLevels(maxLevel,prefs.getInt("strength",default),
@@ -152,8 +185,8 @@ class OrbitTorchActivity:ComponentActivity(){
         power.text=if(level==0)"Turn on" else "Turn off"
         controls.visibility=if(maxLevel>1)View.VISIBLE else View.GONE
         rail.visibility=controls.visibility
-        alternative.visibility=if(maxLevel==1)View.VISIBLE else View.GONE
-        screenButton.visibility=alternative.visibility
+        alternative.visibility=if(cameraMode)View.GONE else View.VISIBLE
+        screenButton.visibility=if(maxLevel==1)View.VISIBLE else View.GONE
         rail.fraction=state.position()
         lower.isEnabled=state.selected>1
         higher.isEnabled=state.selected<maxLevel
@@ -357,7 +390,7 @@ class OrbitTorchActivity:ComponentActivity(){
             addView(power,LinearLayout.LayoutParams(0,dp(44),1f).apply{leftMargin=dp(6)})
         },-1,dp(56))
         val metrics=resources.displayMetrics
-        outer.addView(panel,FrameLayout.LayoutParams(min(dp(222),metrics.widthPixels-dp(24)),min(dp(304),metrics.heightPixels-dp(72)),Gravity.CENTER))
+        outer.addView(panel,FrameLayout.LayoutParams(min(dp(222),metrics.widthPixels-dp(24)),min(dp(334),metrics.heightPixels-dp(72)),Gravity.CENTER))
         setContentView(outer)
         panel.alpha=0f;panel.scaleX=.78f;panel.scaleY=.78f
         panel.post{
