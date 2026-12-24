@@ -1,20 +1,20 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.25",
-  "versionCode": 291,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.25/Orbit-Messenger-v1.24.25.apk",
-  "summary": "Flashlight level test",
+  "versionName": "1.24.26",
+  "versionCode": 292,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.26/Orbit-Messenger-v1.24.26.apk",
+  "summary": "Notes code workspace",
   "changes": [
-    "Check support now appears for adjustable rear lights too.",
-    "Test Low and High directly and see the level Android reports."
+    "Preview HTML with embedded scripts, run Python and JavaScript console code, preview CSS and validate JSON.",
+    "Search, zoom, wrap lines and save a file with a suggested name and extension."
   ],
-  "sha256": "97519e320d86e29c146925a7106b7f49c2e8cd491ba952a37849baef75937443",
-  "bytes": 111129546,
+  "sha256": "9dc49f435fee9877d6464d328a585a7bfca19aefd9445ebae5890ebfe006c7a8",
+  "bytes": 111134714,
   "delta": {
-    "baseCode": 290,
-    "baseSha256": "5d37d6241a4b070f506e922712618b22d2a11f42add99acbf959e679f8da03ae",
-    "sha256": "ea32d24f6136cb7d0ebaba71b719643feaadb2c533b9a9ea7e577e63b57fe48a",
-    "bytes": 3655186,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.25/Orbit-v1.24.25-from-290.odp"
+    "baseCode": 291,
+    "baseSha256": "97519e320d86e29c146925a7106b7f49c2e8cd491ba952a37849baef75937443",
+    "sha256": "ee091cfca420e1ab172b416a654f6c472e6fc0bfff5325add79187b3ea1ca03f",
+    "bytes": 371988,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.26/Orbit-v1.24.26-from-291.odp"
   }
 }

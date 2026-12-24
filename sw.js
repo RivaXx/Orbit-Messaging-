@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-291';
+const CACHE_NAME = 'orbit-runtime-292';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -45,11 +45,11 @@ const PRECACHE_URLS = [
     "./js/debts-core.mjs?v=finance-261",
     "./assets/finance/expenses.py?v=finance-261",
     "./js/notification-preview.mjs?v=previews-257",
-    "./js/orbit-code-runner.js?v=finance-261",
+    "./js/orbit-code-runner.js?v=292",
     "./assets/vendor/htmlhint.min.js",
     "./assets/vendor/highlight.min.js",
     "./assets/vendor/highlight-vbscript.min.js",
-    "./js/orbit-note-code.js?v=273",
+    "./js/orbit-note-code.js?v=292",
     "./activity.css?v=activity-230",
     "./js/orbit-activity.js?v=firebase-240",
     "./js/orbit-note-sharing.js?v=notes-fullscreen-220",
@@ -203,7 +203,7 @@ const PRECACHE_URLS = [
     "./js/e2ee-worker.mjs?v=previews-257",
     "./assets/vendor/openpgp.min.mjs",
     "./js/storage-recovery.js?v=orbit-1.6.0",
-    "./notes.css?v=workspace-274",
+    "./notes.css?v=292",
     "./js/orbit-note-store.js?v=notes-171",
     "./js/orbit-note-lock.js?v=notes-171",
     "./js/orbit-note-media.js?v=notes-171",

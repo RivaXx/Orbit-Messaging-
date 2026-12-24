@@ -48,8 +48,19 @@ window.OrbitCodeRunner=(()=>{
  function open({source,language,onLine,standalone=false,outputOnly=false}){
   const originalSource=source;
   close();const dialog=document.createElement('dialog');dialog.className='orbit-code-runner';
-  dialog.innerHTML='<header><div><strong>Code workspace</strong><p>On this device · HTML / Python</p></div><button data-expand aria-label="Toggle full-screen code runner">⛶</button><button data-close aria-label="Close code runner">✕</button></header><div class="code-run-controls"><label>Language<select data-language><option value="html">HTML preview</option><option value="python">Python</option></select></label><button data-run>Run full screen</button><button data-stop disabled>Stop</button><button data-browser>Run in browser</button></div><details><summary>Python input (stdin)</summary><textarea data-stdin rows="3" maxlength="20000" aria-label="Python standard input" placeholder="One input per line"></textarea></details><p data-status role="status">Ready. Python standard library and common Tkinter widgets are available. Desktop extensions and Android APIs are unavailable.</p><button data-line hidden></button><pre data-output aria-label="Program output"></pre><div data-preview></div>';
-  document.body.append(dialog);dialog.showModal();const select=dialog.querySelector('[data-language]');select.value=language==='python'?'python':'html';
+  dialog.innerHTML='<header><div><strong>Code workspace</strong><p>On this device · HTML / Python / JavaScript / CSS / JSON</p></div><button data-expand aria-label="Toggle full-screen code runner">⛶</button><button data-close aria-label="Close code runner">✕</button></header><div class="code-run-controls"><label>Language<select data-language><option value="html">HTML preview</option><option value="python">Python</option><option value="javascript">JavaScript console</option><option value="css">CSS preview</option><option value="json">JSON check</option></select></label><button data-run>Run full screen</button><button data-stop disabled>Stop</button><button data-browser>Run in browser</button></div><details><summary>Python input (stdin)</summary><textarea data-stdin rows="3" maxlength="20000" aria-label="Python standard input" placeholder="One input per line"></textarea></details><p data-status role="status">Ready. Python standard library and common Tkinter widgets are available. Desktop extensions and Android APIs are unavailable.</p><button data-line hidden></button><pre data-output aria-label="Program output"></pre><div data-preview></div>';
+  document.body.append(dialog);dialog.showModal();const select=dialog.querySelector('[data-language]');select.value=['python','javascript','css','json'].includes(language)?language:'html';
+  function explain(){
+   dialog.querySelector('[data-stdin]').closest('details').hidden=select.value!=='python';
+   dialog.querySelector('[data-status]').textContent=({
+    html:'Self-contained HTML, CSS and scripts run here. Remote resources and local file links are blocked.',
+    python:'Bundled Python with standard library and common Tkinter widgets. Add input above if your program uses input().',
+    javascript:'JavaScript console · use console.log for output. For DOM or animations, embed the script in HTML.',
+    css:'Styles are applied to sample headings, a card, a list and controls.',
+    json:'Validate JSON without changing any values.'
+   })[select.value];
+  }
+  select.onchange=explain;explain();
   const sourcePanel=document.createElement('details');sourcePanel.className='code-run-draft';sourcePanel.innerHTML='<summary>Source · run draft</summary><div class="code-run-source"><pre data-numbers aria-hidden="true"></pre><textarea spellcheck="false" aria-label="Code source"></textarea></div>';
   dialog.querySelector('.code-run-controls').after(sourcePanel);const sourceEditor=sourcePanel.querySelector('textarea'),numbers=sourcePanel.querySelector('[data-numbers]');sourceEditor.value=source;
   function numberLines(){numbers.textContent=Array.from({length:Math.min(100000,sourceEditor.value.split('\n').length)},(_,i)=>i+1).join('\n');}numberLines();let numberTimer;sourceEditor.oninput=()=>{clearTimeout(numberTimer);numberTimer=setTimeout(numberLines,120);};sourceEditor.onscroll=()=>numbers.scrollTop=sourceEditor.scrollTop;
@@ -61,8 +72,14 @@ window.OrbitCodeRunner=(()=>{
   dialog.querySelector('[data-browser]').title='Run the result in your browser. Code stays in the URL fragment and is removed from browser history after loading.';
   dialog.querySelector('[data-browser]').onclick=async()=>{const button=dialog.querySelector('[data-browser]');button.disabled=true;try{await browserWorkspace(sourceEditor.value,select.value,dialog.querySelector('[data-stdin]').value);}catch(error){if(current?.dialog===dialog)current.status.textContent=error.message;}finally{button.disabled=false;}};
   dialog.querySelector('[data-run]').onclick=async()=>{
-   source=sourceEditor.value;
-   if(window.OrbitDevice&&!standalone&&select.value==='html'){const run=current,button=dialog.querySelector('[data-run]');if(button.disabled)return;button.disabled=true;run.status.textContent='Checking HTML…';try{if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',document.baseURI).href;script.onload=resolve;script.onerror=()=>reject(Error('HTML checker could not load'));document.head.append(script)});if(current!==run)return;const issues=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});if(issues.length){run.status.textContent='HTML validation found '+issues.length+' issue(s)';dialog.querySelector('[data-output]').textContent=issues.slice(0,30).map(e=>'Line '+e.line+': '+e.message).join('\n');const line=dialog.querySelector('[data-line]');line.hidden=false;line.textContent='Go to error · line '+issues[0].line;line.onclick=()=>{if(onLine){close();onLine(issues[0].line)}else{sourcePanel.open=true;sourceEditor.focus()}};return;}run.status.textContent='Opening full-screen result…';await OrbitDevice('runHtmlOutput',{html:htmlDocument(source)});if(current===run)close();}catch(error){if(current===run)run.status.textContent=error.message;}finally{if(current===run)button.disabled=false;}return;}
+   source=sourceEditor.value;dialog.querySelector('[data-continue]')?.remove();
+   if(window.OrbitDevice&&!standalone&&select.value==='html'){
+    const run=current,button=dialog.querySelector('[data-run]');if(button.disabled)return;
+    button.disabled=true;run.status.textContent='Opening isolated HTML preview…';
+    try{await OrbitDevice('runHtmlOutput',{html:htmlDocument(source)});if(current===run)close();return;}
+    catch(error){if(current!==run)return;run.status.textContent='Using in-app preview…';}
+    finally{button.disabled=false;}
+   }
    dialog.classList.remove('is-console-output');dialog.classList.add('is-expanded','is-output-only');exit.hidden=false;
    stop('');const run=current,token=crypto.randomUUID(),output=dialog.querySelector('[data-output]'),line=dialog.querySelector('[data-line]');output.textContent='';line.hidden=true;run.token=token;run.ready=false;run.stop.disabled=false;run.status.textContent=select.value==='python'?'Starting bundled Python…':'Running HTML preview…';
    const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');frame.title='Isolated code preview';run.frame=frame;dialog.querySelector('[data-preview]').replaceChildren(frame);
@@ -71,11 +88,36 @@ window.OrbitCodeRunner=(()=>{
     if(data.type==='ready'){if(run.ready)return;run.ready=true;clearTimeout(run.timer);run.status.textContent='Running Python…';run.timer=setTimeout(()=>stop('Stopped after 10 seconds. Check loops or reduce the input.'),10000);return;}
     if(data.type==='console'){output.textContent=(output.textContent+data.output+'\n').slice(0,20000);return;}
     if(data.error){dialog.classList.remove('is-output-only');exit.hidden=true;}
-    if(!data.gui&&!data.error&&select.value==='python')dialog.classList.add('is-console-output');
+    if(!data.gui&&!data.error&&['python','javascript','json'].includes(select.value))dialog.classList.add('is-console-output');
     clearTimeout(run.timer);output.textContent=String(data.output||'').slice(0,20000)+(data.error?'\n'+String(data.error).slice(0,4000):'');run.status.textContent=data.error?'Program reported an error':data.gui?'Python GUI running · Stop to close':'Finished';run.stop.disabled=!data.gui;
     const number=Number(data.line);if(Number.isInteger(number)&&number>0&&number<=source.split('\n').length){line.hidden=false;line.textContent='Go to error · line '+number;line.onclick=()=>{if(!standalone&&source===originalSource&&typeof onLine==='function'){close();onLine(number);return;}sourcePanel.open=true;const start=source.split('\n').slice(0,number-1).join('\n').length+(number>1?1:0);sourceEditor.focus();sourceEditor.setSelectionRange(start,source.indexOf('\n',start)<0?source.length:source.indexOf('\n',start));sourceEditor.scrollTop=(number-1)*22;};}
    }
    run.receive=result;
+   if(select.value==='json'){
+    frame.hidden=true;
+    try{JSON.parse(source);result({output:'Valid JSON\n\n'+source});}
+    catch(e){const pos=/position (\d+)/.exec(e.message);result({error:e.message,line:pos?source.slice(0,Number(pos[1])).split('\n').length:0});}
+    return;
+   }
+   if(select.value==='css'){
+    frame.srcdoc=htmlDocument('<style>'+source.replace(/<\/style/gi,'<\\/style')+'</style><main class="container"><h1>Heading</h1><section class="card"><h2>Card title</h2><p>Paragraph with a <a href="#">link</a>.</p><button class="btn">Button</button><input placeholder="Text field"><ul><li>List item</li></ul></section></main>');
+    result({output:'Preview using sample markup.'});return;
+   }
+   if(select.value==='javascript'){
+    frame.hidden=true;run.status.textContent='Running JavaScript…';
+    run.timer=setTimeout(()=>{stop('Stopped after 10 seconds. Check loops or reduce the input.');dialog.classList.remove('is-output-only');exit.hidden=true;},10000);
+    const program=JSON.stringify(source).replace(/</g,'\\u003c');
+    frame.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'unsafe-inline\' blob:;worker-src blob:;connect-src \'none\'"><script>('+
+    function(source,token){
+     const worker=new Worker(URL.createObjectURL(new Blob([
+      'const report=postMessage.bind(self);let out="";for(const k of ["log","warn","info","error","debug"])console[k]=(...args)=>{if(out.length<20000)out+=args.map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch{return String(x)}}).join(" ")+"\\n"};\n',
+      source,'\n;report({output:out||"Finished without console output."})'
+     ],{type:'text/javascript'})));
+     const finish=data=>{worker.terminate();parent.postMessage({channel:'orbit-code-result',token,type:'result',output:String(data.output||'').slice(0,20000),error:data.error,line:data.line},'*');};
+     worker.onmessage=e=>finish(e.data||{});worker.onerror=e=>finish({error:e.message,line:Math.max(1,e.lineno-1)});
+     window.addEventListener('pagehide',()=>worker.terminate());
+    }.toString()+')('+program+','+JSON.stringify(token)+')<\/script>';return;
+   }
    if(select.value==='python'){
     frame.hidden=true;run.abort=new AbortController();
     const bundled=!!window.OrbitDevice;
@@ -95,6 +137,12 @@ window.OrbitCodeRunner=(()=>{
      if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',window.OrbitCodeAssetBase||document.baseURI).href;script.onload=resolve;script.onerror=()=>reject(Error('HTML checker could not load'));document.head.append(script);});
      if(current!==run||run.token!==token)return;
      const errors=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});
+     const preview=document.createElement('button');preview.textContent='View preview despite warnings';preview.type='button';
+     dialog.querySelector('[data-continue]')?.remove();
+     if(errors.length){
+      preview.dataset.continue='';line.after(preview);
+      preview.onclick=()=>{preview.remove();dialog.classList.add('is-output-only');exit.hidden=false;};
+     }
      result({type:'result',output:errors.length?errors.slice(0,30).map(e=>'Line '+e.line+', column '+e.col+': '+e.message).join('\n'):'HTML running in an isolated preview. Network and Orbit access are unavailable.',error:errors.length?'HTML validation found '+errors.length+' issue(s)':'',line:errors[0]?.line||0});
     }catch(error){result({type:'result',error:error.message,line:0});}
 

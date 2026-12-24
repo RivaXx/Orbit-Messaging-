@@ -9,3 +9,12 @@ test('checklists containing markup and comparison signs stay interactive',()=>{
  const c=editor();
  assert.equal(c.OrbitNoteCode.detect('- [x] 1. 3D print\n- [x] > 5. LPA TO UPDATE\n- [ ] Inspect <div>\n- [ ] print(42)'),null);
 });
+
+test('HTML takes precedence over embedded functions and suggests a file name',()=>{
+ const code=editor().OrbitNoteCode;
+ for(const html of ['<!DOCTYPE html><title>Weather app</title><script>\nfunction start(){}</script>', '<section><script>\nfunction run(){}</script></section>', '<!-- Intro --><html><script>\nimport x from "y";</script></html>']) assert.equal(code.detect(html),'xml');
+ assert.equal(code.suggested('<title>Weather app</title>','xml'),'Weather-app.html');
+ assert.equal(code.suggested('','python','Report 2026'),'Report-2026.py');
+ assert.equal(code.suggested('','xml','../../My file.html'),'My-file.html');
+ for(const [source,lang] of [['function test() {}','javascript'],['console.log(1)','javascript'],['body { color: red; }','css'],['SELECT * FROM sales','sql'],['from os.path import join','python'],['<h1>Title</h1>','xml']]) assert.equal(code.detect(source),lang);
+});

@@ -475,3 +475,37 @@ body #screen-dash.active #tab-notes[data-paper=midnight]:not(.hide){background:r
 .task-options button[aria-pressed=true]{border-color:#f6c63b;background:#f6c63b19}
 .task-options button:disabled{opacity:.38}
 .task-options [data-remove-task]{color:#ff7286;background:#fa597012}
+
+/* Notes source workspace */
+#modal-note .note-code-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;max-width:100%;min-width:0;padding-bottom:6px}
+#modal-note .note-code-tools[hidden],.code-find[hidden]{display:none}
+.code-actions,.code-ribbon,.code-find{display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.note-code-tools :is(button,select){min-height:42px;white-space:nowrap;flex:none;padding:6px 10px;font:600 13px system-ui}
+.code-actions button{flex:1;padding:5px 7px}
+.note-code-tools [aria-pressed=true]{background:#294b86;color:white;border-color:#739ff3}
+.code-ribbon>*{flex:none}.code-find input,.code-save :is(input,select){min-width:0;flex:1;border:1px solid #71819a;border-radius:10px;padding:10px;background:transparent;color:inherit;font-size:16px}
+.code-save{background:#151e2f;color:#f1f6ff;width:min(90vw,380px);padding:22px;border:1px solid #60708a;border-radius:22px}
+.code-save::backdrop{background:#030612aa}.light-mode .code-save{background:white;color:#19243a}
+.code-save strong{font:700 20px system-ui}.code-save label,.code-save input,.code-save select{display:block;width:100%;margin:10px 0;box-sizing:border-box}
+.code-save option{background:#fff;color:#131b2b}.code-save button{border:0;border-radius:12px;padding:12px 18px;margin-right:10px;background:#dfe8f7;color:#14213b}.code-save button[type=submit]{background:#ffda28}
+#modal-note .note-code-wrap.is-code :is(textarea,.note-code-paint,.code-measure){font:var(--code-size,15px)/var(--code-height,24px) Consolas,'Cascadia Code',monospace!important;tab-size:4;font-variant-ligatures:none!important;letter-spacing:normal!important;white-space:pre!important;word-break:normal!important;overflow-wrap:normal!important;text-align:left!important}
+#modal-note .note-code-wrap.is-code textarea{-webkit-text-fill-color:transparent!important;caret-color:var(--notes-ink,#eef4ff);padding:0 0 0 56px!important;touch-action:pan-x pan-y}
+#modal-note .note-code-wrap.is-code textarea::selection{background:#6c99ff70}
+#modal-note .note-code-wrap.is-code.code-soft :is(textarea,.note-code-paint,.code-measure){white-space:pre-wrap!important;overflow-wrap:anywhere!important;min-width:0}
+#modal-note .note-code-gutter{line-height:var(--code-height,24px)}
+.code-measure{position:absolute;visibility:hidden;top:0;left:0;display:block;pointer-events:none}
+.hljs-tag,.hljs-attribute,.hljs-type,.hljs-params{color:#70d3df}.hljs-regexp,.hljs-meta,.hljs-property{color:#f6a77d}
+.light-mode .hljs :is(.hljs-title,.hljs-name,.hljs-function,.hljs-tag,.hljs-attribute,.hljs-type,.hljs-params){color:#095a97}
+.light-mode .hljs :is(.hljs-number,.hljs-attr,.hljs-symbol,.hljs-variable,.hljs-built_in,.hljs-property,.hljs-meta){color:#934314}
+
+#modal-note.note-code-expanded .note-editor-paper{grid-row:2}
+#modal-note .note-code-tools{flex-shrink:0}
+#modal-note .note-code-tools input{font:400 15px system-ui;padding:6px;width:70px}
+#modal-note .code-find input{width:0}
+#modal-note .note-code-wrap.is-code :is(.note-code-paint,.code-measure){box-sizing:content-box;max-width:none}
+#modal-note .note-code-wrap.is-code .code-measure{min-width:0}
+
+#modal-note .note-code-wrap.is-code :is(textarea,.note-code-paint,.code-measure){text-transform:none;word-spacing:normal;direction:ltr}
+#modal-note .code-ribbon,#modal-note .code-actions{overscroll-behavior-inline:contain}
+#modal-note .note-code-wrap.is-code.code-soft textarea{padding-left:10px!important}
+#modal-note .note-code-wrap.is-code.code-soft .note-code-paint{left:10px}
