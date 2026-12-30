@@ -1,4 +1,4 @@
-/* Nova is a bounded vector, animated only inside the open forecast. */
+/* Weather and floating clock */
 .nova-companion{position:absolute;z-index:2;right:1%;bottom:0;width:clamp(148px,43vw,220px);height:auto;aspect-ratio:240/260;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .nova-companion svg{display:block;width:100%;height:100%;overflow:visible}.nova-companion:focus-visible{outline:3px solid #ffe38c;outline-offset:-10px;border-radius:32%}.nova-character{transform-origin:120px 235px}.nova-eye{transform-origin:120px 118px}.nova-arm{transform-origin:87px 170px}.nova-sparkles{opacity:0}.nova-shades,.nova-scarf,.nova-umbrella,.nova-lantern,.nova-moon,.nova-snowball{display:none}
 [data-weather=sun] .nova-shades{display:block}:is([data-weather=rain],[data-weather=storm]) .nova-umbrella{display:block}:is([data-weather=rain],[data-weather=snow]) .nova-scarf{display:block}[data-weather=fog] .nova-lantern{display:block}[data-weather=snow] .nova-snowball{display:block}[data-phase=night] .nova-moon{display:block}[data-weather=storm] .nova-companion{border-radius:48% 48% 26% 26%;background:linear-gradient(#c7f8ff21,#b3e8f30d);border:1px solid #d4f8ff35}
@@ -9,7 +9,7 @@
 @keyframes nova-breathe{50%{transform:translateY(-3px) rotate(1deg)}}@keyframes nova-blink{0%,46%,49%,100%{transform:scaleY(1)}47%,48%{transform:scaleY(.12)}}@keyframes nova-hop{40%{transform:translateY(-14px) rotate(-4deg)}70%{transform:translateY(0) scaleY(.96)}}@keyframes nova-wave{50%{transform:rotate(22deg)}}@keyframes nova-dance{25%{transform:rotate(-7deg) translateY(-4px)}75%{transform:rotate(7deg) translateY(-4px)}}@keyframes nova-sparkle{20%,65%{opacity:1;transform:translateY(-6px)}100%{opacity:0;transform:translateY(-18px)}}
 body.orbit-device-low .nova-character,body.orbit-device-low .nova-eye{animation:none!important}body.orbit-device-low .orbit-weather-particle:nth-of-type(n+5){display:none!important}body.orbit-device-low .orbit-weather-cloud,body.orbit-device-low .orbit-weather-stars{animation:none!important}
 #modal-orbit-weather:not(.active) .nova-companion *,#modal-orbit-weather[data-motion=still] .nova-companion *,body.orbit-document-hidden #modal-orbit-weather .nova-companion *{animation:none!important}
-@media(prefers-reduced-motion:reduce){#modal-orbit-weather .nova-companion *{animation:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){#modal-orbit-weather .nova-companion *{animation:none!important}}
 @media(max-width:350px){.nova-speech{max-width:160px;font-size:11px!important;right:12px}.nova-companion{width:150px}.orbit-weather-reading{max-width:60%}}
 
 .nova-float{display:none;pointer-events:none;position:fixed;top:0;left:0;width:clamp(68px,10vw,94px);z-index:9999;opacity:.95;animation:none;contain:layout style;user-select:none}
@@ -19,7 +19,7 @@ body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note)
 .nova-float.awake{opacity:.85}.nova-float.awake svg{animation-duration:.65s}
 @keyframes nova-wink{0%,93%,97%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 @keyframes nova-sway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(6deg) translateY(-9px)}}
-@media(prefers-reduced-motion:reduce){.nova-float,.nova-float *{animation:none!important}.nova-float{transform:translate(3vw,21dvh)}}
+@media(prefers-reduced-motion:reduce){.nova-float,.nova-float *{animation:none!important}}
 
 .orbit-link-card{display:flex;align-items:center;gap:10px;width:100%;max-width:min(350px,68vw);min-width:0;box-sizing:border-box;padding:10px;margin:0 0 8px;border-radius:15px;border:1px solid #9bbaff35;border-left:3px solid #82baff;background:linear-gradient(110deg,#8eafff20,#0001);color:inherit!important;text-decoration:none!important;text-align:left;white-space:normal}
 .orbit-link-card>i{display:grid;place-items:center;flex:none;width:41px;height:41px;border-radius:12px;font-size:20px;color:white;background:linear-gradient(145deg,#408ce4,#4744b5)}
@@ -34,3 +34,27 @@ body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note)
 .nova-float.talking .nova-smile{transform-box:fill-box;transform-origin:center;animation:nova-say .23s alternate infinite}
 @keyframes nova-say{to{transform:scaleY(.18)}}
 @media(prefers-reduced-motion:reduce){.nova-float svg,.nova-float.talking .nova-smile{animation:none}}
+
+.nova-companion{aspect-ratio:320/360}
+.nova-character{transform-origin:158px 339px}
+.nova-eye{transform-box:fill-box;transform-origin:center}
+.nova-arm{transform-origin:21px 202px}
+.nova-leg-left{transform-origin:137px 259px}
+.nova-leg-right{transform-origin:171px 259px}
+.nova-glove-right{transform-origin:267px 230px}
+.nova-float{width:clamp(78px,11vw,108px);opacity:1}
+.nova-hello{position:absolute;top:50%;transform:translateY(-50%);right:98%;white-space:nowrap;background:#fff5df;color:#442412;padding:8px 12px;border-radius:16px 16px 3px 16px;font:600 13px/1.3 system-ui;box-shadow:0 4px 16px #131e3433;pointer-events:none}
+.nova-float.near-left .nova-hello{left:98%;right:auto;border-radius:16px 16px 16px 3px}
+.nova-hello:empty{display:none}
+.nova-float[data-action=wave] .nova-arm,.nova-companion:is([data-action=wave],[data-action=salute]) .nova-arm{animation:nova-greet 1.9s ease-in-out}
+.nova-float[data-action=wink] .nova-eye.left{animation:nova-blink 1.3s}
+.nova-float[data-action=dance] .nova-character{animation:nova-dance .85s ease-in-out 2}
+:is(.nova-float,.nova-companion)[data-action=dance] .nova-leg-right{animation:nova-step .6s ease-in-out 3}
+:is(.nova-float,.nova-companion)[data-action=dance] .nova-leg-left{animation:nova-step .6s ease-in-out .3s 3 reverse}
+.nova-float[data-action=kick] .nova-leg-left{animation:nova-kick .9s ease-in-out 2}
+.nova-float[data-action=sparkle] .nova-sparkles{animation:nova-sparkle 1.9s ease-out}
+.nova-float:is(.awake,[data-action]) .nova-glove-right{animation:nova-fidget .55s alternate infinite}
+@keyframes nova-greet{0%,100%{transform:rotate(0)}20%,50%,80%{transform:rotate(-84deg)}35%,65%{transform:rotate(-52deg)}}
+@keyframes nova-step{50%{transform:rotate(-23deg)}}
+@keyframes nova-kick{25%{transform:rotate(-9deg)}50%,60%{transform:rotate(47deg)}}
+@keyframes nova-fidget{to{transform:rotate(18deg)}}
