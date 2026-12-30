@@ -56,7 +56,7 @@
     <link rel="stylesheet" href="clock-reliable.css?v=280">
 <link rel="stylesheet" href="activity.css?v=activity-230">
     <link rel="stylesheet" href="smooth-ui.css?v=orbit-1.11.0">
-    <link rel="stylesheet" href="weather-companion.css?v=orbit-1.11.0">
+    <link rel="stylesheet" href="weather-companion.css?v=293">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="notes.css?v=292">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.26</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.27</div>
                 </div>
             </div>
 
@@ -1389,6 +1389,8 @@
               <section class="settings-section-block" id="settings-voice">
                 <label><input id="voice-persistent" type="checkbox" role="switch"> Listen while Orbit is open</label>
                 <label><input id="voice-background" type="checkbox" role="switch"> Keep listening when minimized</label>
+                <label><input type="checkbox" id="nova-talk" role="switch"> Speak assistant replies</label>
+                <label><input type="checkbox" id="nova-roam" role="switch" checked> Floating clock companion</label>
                 <p id="voice-state">Off</p>
                 <p>Downloads a 38 MB English voice pack once. Recognition runs on this phone. Pauses for calls. Background mode keeps the mic active with a Stop notification. Tap the notification to open a requested tool or review a message. May use extra battery.</p>
                 <p>Try “Orbit calculate twelve times seven”, “Orbit open full calendar”, “Orbit take a note buy milk”, “Orbit set an alarm for seven thirty AM” or “Orbit message Alex saying I am on my way”. Review, then say “Orbit send message” or “Orbit cancel”. Say “Orbit stop listening” to switch off.</p>
@@ -2715,7 +2717,7 @@
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/message-controls.js?v=orbit-1.6.0"></script>
 <script defer src="js/chat/chat-history.js?v=275"></script>
-    <script defer src="js/chat/chat-feed.js?v=275"></script>
+    <script defer src="js/chat/chat-feed.js?v=293"></script>
     <script defer src="js/chat/chat-dispatcher.js?v=chat-265"></script>
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
@@ -2808,7 +2810,7 @@
 </div>
 <script defer src="js/orbit-private-photos.js?v=chat-265"></script>
 <script defer src="js/orbit-banner-weather.js?v=286"></script>
-    <script defer src="js/weather-companion.js?v=orbit-1.11.0"></script>
+    <script defer src="js/weather-companion.js?v=293"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
     <script defer src="js/messaging-experience.js?v=284"></script>
@@ -2823,8 +2825,8 @@
 <script defer src="js/orbit-note-media-ui.js?v=notes-studio-272"></script>
 <script defer src="js/orbit-activity.js?v=firebase-240"></script>
 <script defer src="js/orbit-note-sharing.js?v=notes-fullscreen-220"></script>
-<script defer src="js/orbit-code-runner.js?v=292"></script>
-<script defer src="js/orbit-note-code.js?v=292"></script>
+<script defer src="js/orbit-code-runner.js?v=293"></script>
+<script defer src="js/orbit-note-code.js?v=293"></script>
 <script defer src="js/finance-ui.js?v=notes-finance-263"></script>
 <script defer src="js/orbit-note-map.js?v=272"></script>
 <script defer src="js/orbit-notes.js?v=275"></script>
@@ -2916,16 +2918,16 @@
 </dialog>
 <dialog id="voice-options" aria-labelledby="voice-title">
   <header><span><i class="fa-solid fa-microphone"></i></span><button type="button" id="voice-close" aria-label="Close">×</button></header>
-  <h2 id="voice-title">Voice commands</h2>
+  <h2 id="voice-title">Orbit assistant</h2>
   <p>Try “Orbit, open calculator”, “Open notes” or “Orbit message Alex saying I’ll be there soon”.</p>
-  <details><summary>More destinations</summary>Chats, friends, groups, global, debts, calendar, clock, alarms, timer, stopwatch, news, trending, compass, profile and settings.</details>
+  <p>Try “Orbit, start a five minute timer”, “Orbit, what is the weather?”, “Orbit, make a checklist milk, bread, eggs” or “Orbit, find in code total”.</p><details><summary>More destinations</summary>Chats, friends, groups, global, debts, calendar, clock, alarms, timer, stopwatch, news, trending, compass, profile and settings.</details>
   <label><input type="checkbox" id="voice-auto"> Hands-free while open · 38 MB</label>
   <small id="voice-info"></small>
   <button type="button" id="voice-start">Start listening</button>
 </dialog>
 <link rel="stylesheet" href="planner.css?v=285">
 <script defer src="js/orbit-planner.js?v=285"></script>
-<script defer src="js/orbit-voice.js?v=287"></script>
+<script defer src="js/orbit-voice.js?v=293"></script>
 <link rel="stylesheet" href="studio.css?v=287">
 <script defer src="js/orbit-studio.js?v=285"></script>
 <script defer src="js/orbit-guide.js?v=291"></script>

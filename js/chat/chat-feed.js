@@ -876,7 +876,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
                 if (msg.is_edited) {
                     text += '<span class="msg-edited-badge">(edited)</span>';
                 }
-                formattedTextHtml = `<div class="msg-text-content" style="white-space:pre-wrap; word-break:break-word; margin-top:${(images.length || files.length) ? '6px' : '0'};">${text}</div>`;
+                formattedTextHtml = orbitLinkCard(msg.text)+`<div class="msg-text-content" style="white-space:pre-wrap; word-break:break-word; margin-top:${(images.length || files.length) ? '6px' : '0'};">${text}</div>`;
             }
         }
 
@@ -2119,3 +2119,37 @@ window.closeReactionDetailsModal = closeReactionDetailsModal;
 window.handleChatInputText = handleChatInputText;
 window.cancelReply = cancelReply;
 window.setReplyTarget = setReplyTarget;
+
+// No request to a third party when viewing private messages.
+function orbitLinkCard(text){
+    const raw=String(text||'').replace(/\x60[^\x60]*\x60/g,'').match(/\bhttps?:\/\/[^\s<>"'\x60]+/i)?.[0]?.replace(/[.,;!?)\]}]+$/,'');
+    if(!raw||raw.length>4096)return '';
+    try{
+        const url=new URL(raw);
+        if(url.username||url.password||!/^https?:$/.test(url.protocol))return '';
+        const host=url.hostname.replace(/^www\./,'');
+        const providers=new Map([['instagram.com',['Instagram','instagram','Post']],['youtube.com',['YouTube','youtube','Video']],['youtu.be',['YouTube','youtube','Video']],['t.me',['Telegram','telegram','Channel']],['github.com',['GitHub','github','Repository']],['open.spotify.com',['Spotify','spotify','Music']],['x.com',['X','x-twitter','Post']]]);
+        const brand=providers.get(host);
+        const parts=url.pathname.split('/').filter(Boolean);
+        let title=parts.at(-1)||'';
+        try{title=decodeURIComponent(title)}catch{}
+        title=title.replace(/[-_]+/g,' ').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim();
+        if(brand)title=host==='github.com'&&parts.length>=2?parts.slice(0,2).join(' / '):host==='t.me'&&parts.length?'@'+parts[0]:brand[0]+' · '+(parts.length?(parts[0]==='reel'?'Reel':brand[2]):'Home');
+        const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        return '<a class="orbit-link-card" href="'+safe(url.href)+'" target="_blank" rel="noopener noreferrer nofollow" dir="ltr"><i aria-hidden="true" class="'+(brand?'fa-brands fa-'+brand[1]:'fa-solid fa-link')+'"></i><span><strong>'+safe((title||host).slice(0,100))+'</strong><small>'+safe(host)+'</small></span><b aria-hidden="true">↗</b></a>';
+    }catch{return '';}
+}
+if(typeof document!=='undefined'){
+    const draft=document.getElementById('msg-input'),row=document.getElementById('chat-standard-input-row');
+    if(draft&&row?.before&&draft.addEventListener){
+        const slot=document.createElement('div');slot.className='orbit-url-draft';row.before(slot);
+        let last='';
+        function update(){
+            const card=orbitLinkCard(draft.value);
+            if(card!==last){slot.innerHTML=card;last=card;}
+        }
+        draft.addEventListener('input',update);
+        draft.addEventListener('focus',update);
+        row.closest('form')?.addEventListener('reset',()=>setTimeout(update,0));
+    }
+}

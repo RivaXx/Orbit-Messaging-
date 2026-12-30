@@ -15,6 +15,13 @@
  figure.innerHTML=`<svg viewBox="0 0 240 260" aria-hidden="true" focusable="false"><ellipse class="nova-shadow" cx="120" cy="242" rx="60" ry="7" fill="#10274730"/><g class="nova-character" stroke="#633816" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path fill="#e99135" d="M94 179v39l-17 12h34l5-49m22-2 3 39 20 12h-34l-7-49"/><path class="nova-arm" fill="#fff7de" d="M54 115 30 147l-9-4-7 13 15 9 38-35m118-15 25 32 9-4 7 13-15 9-38-35"/><circle cx="120" cy="108" r="76" fill="#e79136"/><circle cx="120" cy="108" r="65" fill="#ffd17a"/><g stroke="#b8732c"><path d="M120 50v12m0 92v12m-58-58h12m92 0h12m-99-41 8 9m66 65 8 9m0-82-8 9m-66 65-8 9"/></g><path stroke="#a76328" d="M120 85v25l20 15"/><ellipse class="nova-eye" cx="99" cy="98" rx="8" ry="14" fill="#473222"/><ellipse class="nova-eye" cx="145" cy="98" rx="8" ry="14" fill="#473222"/><path class="nova-smile" fill="#fff7de" d="M102 133q18 22 38 0Z"/><path stroke="#dc7954" stroke-width="7" d="M82 122h7m65 0h7"/></g></svg>`;
  const bubble=document.createElement('p');bubble.className='nova-speech';bubble.setAttribute('role','status');bubble.setAttribute('aria-live','polite');
  const caption=document.createElement('p');caption.className='nova-daily';
+ const floating=document.createElement('div');
+ floating.className='nova-float';floating.setAttribute('aria-hidden','true');
+ floating.append(figure.querySelector('svg').cloneNode(true));
+ document.body.append(floating);
+ const microphone=document.getElementById('orbit-voice');
+ if(microphone)new MutationObserver(()=>floating.classList.toggle('awake',microphone.classList.contains('hearing'))).observe(microphone,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',()=>floating.hidden=document.hidden);
  hero.append(figure,bubble);page.querySelector('.orbit-weather-sheet-heading')?.after(caption);
  let model,index=0,reaction=0,midnight=0;
  function refresh(){

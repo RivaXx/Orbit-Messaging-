@@ -73,10 +73,12 @@ window.OrbitCodeRunner=(()=>{
   dialog.querySelector('[data-browser]').onclick=async()=>{const button=dialog.querySelector('[data-browser]');button.disabled=true;try{await browserWorkspace(sourceEditor.value,select.value,dialog.querySelector('[data-stdin]').value);}catch(error){if(current?.dialog===dialog)current.status.textContent=error.message;}finally{button.disabled=false;}};
   dialog.querySelector('[data-run]').onclick=async()=>{
    source=sourceEditor.value;dialog.querySelector('[data-continue]')?.remove();
-   if(window.OrbitDevice&&!standalone&&select.value==='html'){
+   const domScript=select.value==='javascript'&&/\b(?:document|window)\s*\.|\brequestAnimationFrame\s*\(/.test(source);
+   const markup=domScript?'<body><script>'+source.replace(/<\/script/gi,'<\\/script')+'<\/script></body>':source;
+   if(window.OrbitDevice&&!standalone&&(select.value==='html'||domScript)){
     const run=current,button=dialog.querySelector('[data-run]');if(button.disabled)return;
     button.disabled=true;run.status.textContent='Opening isolated HTML preview…';
-    try{await OrbitDevice('runHtmlOutput',{html:htmlDocument(source)});if(current===run)close();return;}
+    try{await OrbitDevice('runHtmlOutput',{html:htmlDocument(markup)});if(current===run)close();return;}
     catch(error){if(current!==run)return;run.status.textContent='Using in-app preview…';}
     finally{button.disabled=false;}
    }
@@ -88,7 +90,7 @@ window.OrbitCodeRunner=(()=>{
     if(data.type==='ready'){if(run.ready)return;run.ready=true;clearTimeout(run.timer);run.status.textContent='Running Python…';run.timer=setTimeout(()=>stop('Stopped after 10 seconds. Check loops or reduce the input.'),10000);return;}
     if(data.type==='console'){output.textContent=(output.textContent+data.output+'\n').slice(0,20000);return;}
     if(data.error){dialog.classList.remove('is-output-only');exit.hidden=true;}
-    if(!data.gui&&!data.error&&['python','javascript','json'].includes(select.value))dialog.classList.add('is-console-output');
+    if(!domScript&&!data.gui&&!data.error&&['python','javascript','json'].includes(select.value))dialog.classList.add('is-console-output');
     clearTimeout(run.timer);output.textContent=String(data.output||'').slice(0,20000)+(data.error?'\n'+String(data.error).slice(0,4000):'');run.status.textContent=data.error?'Program reported an error':data.gui?'Python GUI running · Stop to close':'Finished';run.stop.disabled=!data.gui;
     const number=Number(data.line);if(Number.isInteger(number)&&number>0&&number<=source.split('\n').length){line.hidden=false;line.textContent='Go to error · line '+number;line.onclick=()=>{if(!standalone&&source===originalSource&&typeof onLine==='function'){close();onLine(number);return;}sourcePanel.open=true;const start=source.split('\n').slice(0,number-1).join('\n').length+(number>1?1:0);sourceEditor.focus();sourceEditor.setSelectionRange(start,source.indexOf('\n',start)<0?source.length:source.indexOf('\n',start));sourceEditor.scrollTop=(number-1)*22;};}
    }
@@ -103,7 +105,7 @@ window.OrbitCodeRunner=(()=>{
     frame.srcdoc=htmlDocument('<style>'+source.replace(/<\/style/gi,'<\\/style')+'</style><main class="container"><h1>Heading</h1><section class="card"><h2>Card title</h2><p>Paragraph with a <a href="#">link</a>.</p><button class="btn">Button</button><input placeholder="Text field"><ul><li>List item</li></ul></section></main>');
     result({output:'Preview using sample markup.'});return;
    }
-   if(select.value==='javascript'){
+   if(select.value==='javascript'&&!domScript){
     frame.hidden=true;run.status.textContent='Running JavaScript…';
     run.timer=setTimeout(()=>{stop('Stopped after 10 seconds. Check loops or reduce the input.');dialog.classList.remove('is-output-only');exit.hidden=true;},10000);
     const program=JSON.stringify(source).replace(/</g,'\\u003c');
@@ -132,19 +134,19 @@ window.OrbitCodeRunner=(()=>{
     }catch(error){if(current===run&&run.token===token&&run.frame&&!run.abort.signal.aborted){run.abort.abort();result({type:'result',error:error.message,line:0});}}
    }else{
     frame.setAttribute('sandbox','allow-scripts');
-    frame.srcdoc=htmlDocument(source);
+    frame.srcdoc=htmlDocument(markup);
+    result({type:'result',output:'HTML running in an isolated preview. Network and Orbit access are unavailable.'});
+    // Advisory diagnostics are available after leaving full-screen. Never interrupt rendering.
     try{
-     if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',window.OrbitCodeAssetBase||document.baseURI).href;script.onload=resolve;script.onerror=()=>reject(Error('HTML checker could not load'));document.head.append(script);});
+     if(!window.HTMLHint)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('assets/vendor/htmlhint.min.js',window.OrbitCodeAssetBase||document.baseURI).href;script.onload=resolve;script.onerror=reject;document.head.append(script);});
      if(current!==run||run.token!==token)return;
-     const errors=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});
-     const preview=document.createElement('button');preview.textContent='View preview despite warnings';preview.type='button';
-     dialog.querySelector('[data-continue]')?.remove();
-     if(errors.length){
-      preview.dataset.continue='';line.after(preview);
-      preview.onclick=()=>{preview.remove();dialog.classList.add('is-output-only');exit.hidden=false;};
+     const warnings=(HTMLHint.HTMLHint||HTMLHint).verify(source,{'tag-pair':true,'attr-no-duplication':true,'id-unique':true,'spec-char-escape':false});
+     if(warnings.length){
+      output.textContent=warnings.slice(0,30).map(e=>'Line '+e.line+' · '+e.message).join('\n');
+      line.hidden=false;line.textContent='Review line '+warnings[0].line;
+      line.onclick=()=>{if(onLine&&source===originalSource){close();onLine(warnings[0].line);}else{sourcePanel.open=true;sourceEditor.focus();}};
      }
-     result({type:'result',output:errors.length?errors.slice(0,30).map(e=>'Line '+e.line+', column '+e.col+': '+e.message).join('\n'):'HTML running in an isolated preview. Network and Orbit access are unavailable.',error:errors.length?'HTML validation found '+errors.length+' issue(s)':'',line:errors[0]?.line||0});
-    }catch(error){result({type:'result',error:error.message,line:0});}
+    }catch(_){/* Optional checker may be offline. */}
 
    }
   };

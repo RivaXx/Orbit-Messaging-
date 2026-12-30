@@ -1,20 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.26",
-  "versionCode": 292,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.26/Orbit-Messenger-v1.24.26.apk",
-  "summary": "Notes code workspace",
+  "versionName": "1.24.27",
+  "versionCode": 293,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.27/Orbit-Messenger-v1.24.27.apk",
+  "summary": "Notes, voice and chat links",
   "changes": [
-    "Preview HTML with embedded scripts, run Python and JavaScript console code, preview CSS and validate JSON.",
-    "Search, zoom, wrap lines and save a file with a suggested name and extension."
+    "HTML stays visible through warnings. Added 45 highlighting grammars.",
+    "Floating Nova, optional speech and new hands-free tasks.",
+    "Private link cards in chat and drafts."
   ],
-  "sha256": "9dc49f435fee9877d6464d328a585a7bfca19aefd9445ebae5890ebfe006c7a8",
-  "bytes": 111134714,
+  "sha256": "32c2cfa8d06f71c8bdd7791edd77babea106f34aeef4a2dd90d657409ff247a8",
+  "bytes": 111221917,
   "delta": {
-    "baseCode": 291,
-    "baseSha256": "97519e320d86e29c146925a7106b7f49c2e8cd491ba952a37849baef75937443",
-    "sha256": "ee091cfca420e1ab172b416a654f6c472e6fc0bfff5325add79187b3ea1ca03f",
-    "bytes": 371988,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.26/Orbit-v1.24.26-from-291.odp"
+    "baseCode": 292,
+    "baseSha256": "9dc49f435fee9877d6464d328a585a7bfca19aefd9445ebae5890ebfe006c7a8",
+    "sha256": "d427ec490f6d7e97f1de44ba97920c3815fb89bb5fcb968b6efbae4c8534ed35",
+    "bytes": 3782235,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.27/Orbit-v1.24.27-from-292.odp"
   }
 }

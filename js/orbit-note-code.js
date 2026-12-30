@@ -1,15 +1,26 @@
 /* Code text stays in the original textarea. Only visible lines are highlighted. */
 window.OrbitNoteCode=(()=>{
  const escape=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- const extensions={xml:'html',javascript:'js',typescript:'ts',python:'py',vbscript:'bas',vbnet:'vb',csharp:'cs',bash:'sh',shell:'sh',markdown:'md',plaintext:'txt',ruby:'rb',rust:'rs',kotlin:'kt',perl:'pl',yaml:'yaml',objectivec:'m','php-template':'php','python-repl':'py',makefile:'mk',wasm:'wat'};
+ const extensions={powershell:'ps1',dos:'bat',dart:'dart',elixir:'ex',erlang:'erl',matlab:'m',latex:'tex',julia:'jl',haskell:'hs',arduino:'ino',fsharp:'fs',clojure:'clj',fortran:'f90',x86asm:'asm',verilog:'v',vhdl:'vhd',ocaml:'ml',xml:'html',javascript:'js',typescript:'ts',python:'py',vbscript:'bas',vbnet:'vb',csharp:'cs',bash:'sh',shell:'sh',markdown:'md',plaintext:'txt',ruby:'rb',rust:'rs',kotlin:'kt',perl:'pl',yaml:'yaml',objectivec:'m','php-template':'php','python-repl':'py',makefile:'mk',wasm:'wat'};
  function detect(text){
   const s=text.slice(0,12000).trim();
+  if(/^<(?:!doctype\s+html|html\b|head\b|body\b)/i.test(s))return 'xml';
   if(!s||/^\s*[-*] \[[ xX]\] /m.test(s))return null;
   const f=s.match(/^\x60{3}(\w+)/);if(f){const l=({html:'xml',js:'javascript',py:'python',vba:'vbscript'})[f[1]]||f[1];if(window.hljs?.getLanguage(l))return l;}
   if(/^(?:[\s\S]{0,160}\n)?\s*<!doctype\s+html\b/i.test(s))return 'xml';
   if(/^<\?php/i.test(s))return 'php';
   if(/^(?:<!--[\s\S]*?-->\s*)*<(?:!doctype\s+html|\?xml|[a-z][\w:-]*(?:\s|\/?>))/i.test(s))return 'xml';
   if(/^\s*(?:(?:Public |Private )?Sub \w+|End (Sub|Function)|Dim \w+ As |Option Explicit)/im.test(s))return 'vbscript';
+  if(/^\s*(?:import ['"](?:package:|dart:)|void main\(\)\s*(?:async\s*)?\{)/m.test(s)&&!/System\.out|#include/.test(s))return 'dart';
+  if(/^\s*(?:fun main\(|package \w+\s*\n.*fun |val \w+\s*=)/m.test(s))return 'kotlin';
+  if(/^\s*(?:fn main\(|use std::|pub fn )/m.test(s))return 'rust';
+  if(/^package main\b/m.test(s))return 'go';
+  if(/^(?:using System;|.*Console\.WriteLine\()/m.test(s))return 'csharp';
+  if(/^\s*(?:void setup\(\)|void loop\(\))/m.test(s))return 'arduino';
+  if(/^(?:Write-Host|Get-ChildItem|Set-Location|Write-Output)\s/im.test(s))return 'powershell';
+  if(/^#!.*\b(?:ba|z)?sh\b/.test(s))return 'bash';
+  if(/^FROM \S+\n(?:RUN|WORKDIR|COPY|ENV)/m.test(s))return 'dockerfile';
+  if(/^\\documentclass/.test(s))return 'latex';
   if(/^#include\s*[<"]/m.test(s))return /iostream|std::/.test(s)?'cpp':'c';
   if(/System\.out|static void main\(String|import java\./.test(s))return 'java';
   if(/^(?:interface \w+|type \w+ = |(?:const|let) \w+\s*:\s*\w+)/m.test(s))return 'typescript';
@@ -19,7 +30,7 @@ window.OrbitNoteCode=(()=>{
   if(/^[.#:@\w-][^{}\n]*\{\s*[\w-]+\s*:/.test(s))return 'css';
   if(/^[{\[]/.test(s))try{JSON.parse(text);return 'json';}catch(_){if(/^\{\s*"[^"]+"\s*:/.test(s))return 'json';}
   if(!/[{};<>]/.test(s))return null;
-  const match=window.hljs?.highlightAuto(s);return match?.relevance>=8?match.language:null;
+  const match=window.hljs?.highlightAuto(s,['python','cpp','java','javascript','css','xml','sql','php','swift','ruby','kotlin','vbscript','typescript']);return match?.relevance>=8?match.language:null;
  }
  function suggested(source,lang,title=''){
   const ext=lang==='xml'&&/^\s*<svg\b/i.test(source)?'svg':lang==='xml'&&/^\s*<\?xml/i.test(source)?'xml':extensions[lang]||lang||'txt';
@@ -45,7 +56,7 @@ window.OrbitNoteCode=(()=>{
   }
  }
  function formatJSON(source){JSON.parse(source);let output='',depth=0,quoted=false,escaped=false;const clean=source.trim();for(let i=0;i<clean.length;i++){const char=clean[i];if(quoted){output+=char;if(escaped)escaped=false;else if(char==='\\')escaped=true;else if(char==='"')quoted=false;continue;}if(char==='"'){quoted=true;output+=char;}else if(char==='{'||char==='['){output+=char;depth++;if(depth>200)throw Error('JSON is too deeply nested to format safely.');if(!/^[ \r\n\t]*[}\]]/.test(clean.slice(i+1)))output+='\n'+'  '.repeat(depth);}else if(char==='}'||char===']'){depth--;if(!/[{[]\s*$/.test(output))output+='\n'+'  '.repeat(depth);output+=char;}else if(char===',')output+=',\n'+'  '.repeat(depth);else if(char===':')output+=': ';else if(!/\s/.test(char))output+=char;}return output;}
- let library;async function ensureHighlight(){if(window.hljs?.getLanguage('vbscript'))return;library ||= (async()=>{for(const src of ['assets/vendor/highlight.min.js','assets/vendor/highlight-vbscript.min.js'])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Code colors could not load'));document.head.append(script);});})();return library;}
+ let library;async function ensureHighlight(){if(window.hljs?.getLanguage('vbscript'))return;library ||= (async()=>{for(const src of ['assets/vendor/highlight.min.js','assets/vendor/highlight-vbscript.min.js','assets/vendor/notes-languages.min.js'])await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Code colors could not load'));document.head.append(script);});})();return library;}
  async function bind(input){if(!window.hljs?.getLanguage('vbscript'))try{await ensureHighlight();}catch(_){library=null;}if(!input||input.dataset.codeBound)return;input.dataset.codeBound='true';const wrap=document.createElement('div');wrap.className='note-code-wrap';input.before(wrap);wrap.append(input);const gutter=document.createElement('pre');gutter.className='note-code-gutter';gutter.setAttribute('aria-hidden','true');wrap.prepend(gutter);const paint=document.createElement('pre');paint.className='note-code-paint hljs';paint.setAttribute('aria-hidden','true');wrap.prepend(paint);const tools=document.createElement('div');tools.className='note-code-tools';tools.innerHTML='<span data-language></span><select data-code-language aria-label="Code language"><option value="">Auto-detect</option></select><button type="button" data-code-plain>Plain text</button><button type="button" data-code-format>Format JSON</button><button type="button" data-code-expand aria-pressed="false">Expand</button><button type="button" data-code-run>Run</button><label class="code-goto">Line <input data-code-line type="number" min="1" value="1" aria-label="Go to line number"></label><button type="button" data-code-go>Go</button><span data-code-position></span>';wrap.before(tools);let language=null,forced=null,plain=false,manual=false,timer;let lastValue=null,lines=[],offsets=[],revision=0,painted=null,frame=0,wasActive=false,detected=null,detectionPrefix=null;
  function render(){if(!language||input.hidden){paint.hidden=true;gutter.hidden=true;return;}paint.hidden=false;gutter.hidden=false;if(lastValue!==input.value){lastValue=input.value;lines=lastValue.split('\n');let at=0;offsets=lines.map(line=>{const start=at;at+=line.length+1;return start;});revision++;}if(soft){
    paint.style.width=Math.max(1,input.clientWidth-(soft?10:56))+'px';
@@ -148,9 +159,9 @@ window.OrbitNoteCode=(()=>{
  };
  runButton.onclick=()=>{
   clearTimeout(timer);refresh();
-  const fenced=input.value.match(/^\s*\x60{3}[\w+-]*[ \t]*\n([\s\S]*?)\n\x60{3}\s*$/);
+  const fenced=input.value.match(/^\s*\x60{3}[\w+#.-]*[ \t]*\n([\s\S]*?)\n\x60{3}\s*$/);
   const source=fenced?fenced[1]:input.value;
-  const lang=forced||detect(source)||language;
+  const lang=forced||detect(input.value)||detect(source)||language;
   if(!['xml','python','javascript','css','json'].includes(lang)){
    const message='Local run supports HTML, JavaScript, CSS, JSON and Python. Use Save as for '+lang+' or select the correct language.';
    if(window.showToast)window.showToast(message,'info');else alert(message);return;

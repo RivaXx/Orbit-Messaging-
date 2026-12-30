@@ -159,7 +159,23 @@ class OrbitActivity : FlutterFragmentActivity() {
         micHandler.postDelayed(forgetCommand,60000)
         OrbitMicService.pending(true)
     }
+    private var speaker:android.speech.tts.TextToSpeech?=null
+    private var speechReady=false
+    private var nextSpeech=""
+    private fun speakReply(text:String){
+        nextSpeech=text.take(220)
+        if(nextSpeech.isBlank()){speaker?.stop();return}
+        if(speaker==null){
+            speaker=android.speech.tts.TextToSpeech(applicationContext){status->runOnUiThread{
+                speechReady=status==android.speech.tts.TextToSpeech.SUCCESS
+                if(speechReady&&resumedVoice&&unlocked&&!isDestroyed)speakReply(nextSpeech)
+            }}
+        }else if(speechReady){
+            speaker?.speak(nextSpeech,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"orbit-reply")
+        }
+    }
     override fun onPause() {
+        nextSpeech="";speaker?.stop()
         voice.stop()
         resumedVoice=false
         if(!minimizedVoice)handsFree.stop()
@@ -240,6 +256,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        speaker?.shutdown();speaker=null
         stopAssistant()
         handsFree.destroy()
         unregisterReceiver(callEndReceiver)
@@ -861,6 +878,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "versionCode" -> installedVersionCode()
             "versionName" -> installedPackage.versionName
             "playMusic" -> OrbitMusic.launch(this,args.optString("url"))
+            "novaSpeak" -> { check(resumedVoice&&unlocked);speakReply(args.optString("text"));true }
             "voiceStop" -> { voice.stop(); stopAssistant(args.optBoolean("release")); true }
             "openTorch" -> { check(resumedVoice&&unlocked);startActivity(Intent(this,OrbitTorchActivity::class.java));true }
             "takeWidget" -> if(voiceDisabled){voiceDisabled=false;"disabled"}else widgetRequest.also{widgetRequest=null}

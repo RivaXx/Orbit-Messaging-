@@ -49,9 +49,19 @@ class OrbitCodeOutputActivity:Activity(){
         }
         root.addView(view,FrameLayout.LayoutParams(-1,-1))
         val errors=TextView(this).apply{visibility=android.view.View.GONE;setTextColor(Color.WHITE);setBackgroundColor(0xed6c2334.toInt());textSize=14f;maxLines=4;ellipsize=TextUtils.TruncateAt.END;setPadding(dp(14),dp(12),dp(14),dp(12));contentDescription="Program error"}
-        root.addView(errors,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+        var latest=""
+        var count=0
+        var expanded=false
+        fun showConsole(){
+            errors.text=if(expanded)latest else "Issues · $count"
+            errors.contentDescription=if(expanded)"$latest. Tap to minimize." else "Show latest code issue. $count reported."
+            errors.visibility=android.view.View.VISIBLE
+        }
+        errors.background=GradientDrawable().apply{cornerRadius=dp(16).toFloat();setColor(0xe3212a3c.toInt())}
+        errors.setOnClickListener{expanded=!expanded;showConsole()}
+        root.addView(errors,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.START).apply{leftMargin=dp(12);bottomMargin=dp(12);rightMargin=dp(12)})
         view.webChromeClient=object:WebChromeClient(){override fun onConsoleMessage(message:ConsoleMessage):Boolean{
-            if(message.messageLevel()==ConsoleMessage.MessageLevel.ERROR){errors.text=(if(message.lineNumber()>0)"Line ${message.lineNumber()}: " else "Program error: ")+message.message().take(1000);errors.visibility=android.view.View.VISIBLE}
+            if(message.messageLevel()==ConsoleMessage.MessageLevel.ERROR){count++;latest=(if(message.lineNumber()>0)"Line ${message.lineNumber()}: " else "Program error: ")+message.message().take(1000);if(count==1||expanded||count%10==0)showConsole()}
             return true
         }}
         val close=ImageButton(this).apply{contentDescription="Back to Orbit Notes";setImageResource(android.R.drawable.ic_menu_close_clear_cancel);setColorFilter(Color.WHITE);background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0xb319293e.toInt())};setPadding(dp(10),dp(10),dp(10),dp(10));setOnClickListener{finish()}}

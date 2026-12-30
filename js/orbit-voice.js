@@ -73,7 +73,24 @@
         if(hours<1||hours>12||!/^[0-5]?\d$/.test(mins))return '';
         return String(hours%12+(m[2]==='p'?12:0)).padStart(2,'0')+':'+mins.padStart(2,'0');
     }
-    window.OrbitVoice={parse,match,spokenMath,alarmTime};
+    function task(raw){
+        const text=raw.trim().replace(/^(?:please |can you |could you |would you )+/i,'').replace(/[?!.]+$/,'');
+        const duration=text.match(/^(?:start|set)(?: a)? (?:timer (?:for )?)?(\d{1,4}|[a-z]+(?: [a-z]+)?) (second|minute|hour)s?(?: timer)?$/i);
+        if(duration&&/\btimer\b/i.test(text)){
+            const n=Number(spokenMath('calculate '+duration[1].toLowerCase()+' plus zero').split('+')[0]);
+            const seconds=n*({second:1,minute:60,hour:3600})[duration[2].toLowerCase()];
+            if(seconds>=1&&seconds<=86400)return {kind:'timer',seconds};
+        }
+        if(/^(?:what(?:'s| is) (?:the )?|tell me (?:the )?|how(?:'s| is) (?:the )?)weather(?: today| like| right now)?$/i.test(text))return {kind:'weather'};
+        if(/^(?:what time is it|tell me the time|what is the time)$/i.test(text))return {kind:'time'};
+        if(/^(?:what is today(?:'s)? date|what day is it|today's date)$/i.test(text))return {kind:'date'};
+        const list=text.match(/^(?:make|create|new|start)(?: a)? checklist (?:for |with )?(.+)/i);
+        if(list)return {kind:'list',items:list[1].split(/,|\band\b|\bnext item\b/i).map(x=>x.trim()).filter(Boolean)};
+        const editor=text.match(/^(preview html|run html|find in code|search code for|wrap code|unwrap code|zoom in|zoom out|next match|previous match)(?: (.+))?$/i);
+        if(editor)return {kind:'editor',action:editor[1].toLowerCase(),text:editor[2]||''};
+        return null;
+    }
+    window.OrbitVoice={parse,match,spokenMath,alarmTime,task};
     if(typeof document==='undefined')return;
     const el=id=>document.getElementById(id);
     const mic=el('orbit-voice'),sheet=el('voice-options'),auto=el('voice-auto'),status=el('voice-hint');
@@ -255,9 +272,28 @@
             showToast(err.message||'Could not send. Check your connection.','error');
         }finally{if(review.open)send.disabled=!body.value.trim()}
     }
+    const talk=el('nova-talk'),roam=el('nova-roam');
+    function reply(text){
+        showToast(text,'info');
+        if(!talk?.checked||!available())return;
+        if(window.OrbitDevice)void OrbitDevice('novaSpeak',{text}).catch(()=>{});
+        else if(window.speechSynthesis){
+            const line=new SpeechSynthesisUtterance(text);
+            speechSynthesis.cancel();speechSynthesis.speak(line);
+        }
+    }
+    function preferences(){
+        if(talk)talk.checked=localStorage.getItem(key()+'.speech')==='yes';
+        if(roam)roam.checked=localStorage.getItem(key()+'.float')!=='no';
+        document.body.classList.toggle('nova-enabled',!!roam?.checked);
+    }
+    for(const [field,suffix] of [[talk,'.speech'],[roam,'.float']])if(field)field.onchange=()=>{
+        localStorage.setItem(key()+suffix,field.checked?'yes':'no');preferences();
+        if(field===talk&&!field.checked){window.speechSynthesis?.cancel();if(window.OrbitDevice)OrbitDevice('novaSpeak',{text:''}).catch(()=>{});}
+    };
     async function command(raw,automatic){
         if(!available()||!raw||(automatic&&!wake.test(raw)))return;
-        const phrase=raw.replace(wake,'').trim();
+        const phrase=raw.replace(wake,'').trim().replace(/^(?:can you |could you |please )+/i,'');
         if(/^(?:stop listening|turn off voice|microphone off)[.!]?$/i.test(phrase))return toggle(false);
         if(working)return;
         const generation=serial;
@@ -272,6 +308,29 @@
                 }
                 return;
             }
+            const action=task(phrase);
+            if(action?.kind==='time')return reply(new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+            if(action?.kind==='date')return reply(new Date().toLocaleDateString([],{dateStyle:'full'}));
+            if(action?.kind==='weather')return reply(el('orbit-weather-label')?.textContent||'Open Weather for your local forecast.');
+            if(action?.kind==='editor'){
+                const tools=document.querySelector('#modal-note.active[data-code-editor=true] .note-code-tools');
+                if(!tools)return reply('Open a code note first.');
+                const btn=tools.querySelector('[data-wrap]');
+                if(action.action.endsWith('html')){
+                    if(!/^\s*(?:<|\x60{3}html)/i.test(el('note-body-inp').value))return reply('Open an HTML note first.');
+                    tools.querySelector('[data-code-run]').click();
+                    const runner=document.querySelector('.orbit-code-runner[open]');
+                    if(runner?.querySelector('[data-language]')?.value==='html')runner.querySelector('[data-run]').click();
+                }else if(action.action.includes('wrap')){
+                    if((btn.getAttribute('aria-pressed')==='true')!==action.action.startsWith('wrap'))btn.click();
+                }else if(action.action.startsWith('zoom'))tools.querySelector(action.action==='zoom in'?'[data-plus]':'[data-minus]').click();
+                else{
+                    const panel=tools.querySelector('.code-find');if(panel.hidden)tools.querySelector('[data-find]').click();
+                    if(action.text){const q=panel.querySelector('input');q.value=action.text;q.dispatchEvent(new Event('input'));}
+                    else panel.querySelector(action.action==='previous match'?'[aria-label="Previous match"]':'[aria-label="Next match"]').click();
+                }
+                return;
+            }
             const to=phrase.match(/^(?:please )?(?:message|text|send (?:a )?message to) (.+)$/i);
             const chat=phrase.match(/^(?:open )?chat (?:with )?(.+)$/i);
             const search=phrase.match(/^(?:search|find) notes? (?:for )?(.+)$/i);
@@ -279,7 +338,7 @@
             const alarm=alarmTime(phrase);
             const math=spokenMath(phrase);
             const target=parse(phrase);
-            if(!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){showToast('Command unclear. Try “Orbit, open calculator”.','info');return}
+            if(!action&&!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){showToast('Command unclear. Try “Orbit, open calculator”.','info');return}
             if(el('modal-note')?.classList.contains('active')){
                 if(!await OrbitNotes.close())return showToast('Save this note before switching.','info');
                 document.activeElement?.blur();
@@ -287,7 +346,22 @@
             if(generation!==serial||!available())return;
             if(el('modal-settings')?.classList.contains('active'))closeSettingsModal();
             if(!home())return showToast('Close the editor or finish your draft first.','info');
-            if(chat||to)await compose((chat||to)[1],owner,!!chat);
+            if(action?.kind==='timer'){
+                await go('timer');
+                const min=el('timer-inp-min'),sec=el('timer-inp-sec');
+                if(!min||!sec||min.disabled||sec.disabled||el('timer-btn-toggle')?.disabled)return reply('Check the current timer first.');
+                min.value=Math.floor(action.seconds/60);sec.value=action.seconds%60;
+                await window.toggleTimer();
+                if(el('timer-btn-toggle').textContent==='Pause')reply('Timer started.');
+            }else if(action?.kind==='list'&&action.items.length){
+                await go('newnote');
+                const field=el('note-body-inp');
+                if(generation===serial&&field&&!field.value&&el('modal-note')?.classList.contains('active')){
+                    field.value=action.items.map(x=>'- [ ] '+x).join('\n');field.dispatchEvent(new Event('input',{bubbles:true}));
+                    if(el('note-preview')?.hidden)el('note-preview-toggle')?.click();
+                    reply('Checklist created with '+action.items.length+' items.');
+                }
+            }else if(chat||to)await compose((chat||to)[1],owner,!!chat);
             else if(alarm){
                 await go('newalarm');
                 const field=el('alarm-time-inp');field.value=alarm;field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -302,7 +376,7 @@
                 const input=el('notes-search');
                 if(input&&generation===serial){input.value=search[1];input.dispatchEvent(new Event('input'))}
             }else if(math){
-                switchTab('calculator');calcInput('AC');for(const digit of math)calcInput(digit);calcInput('=');
+                switchTab('calculator');calcInput('AC');for(const digit of math)calcInput(digit);calcInput('=');if(talk?.checked)reply(el('calc-val-display').textContent);
             }
             else await go(target);
         }catch{showToast('Could not open that tool or verify your friend. Try again.','error')}
@@ -346,7 +420,7 @@
     function onOpen(id){
         if(!id)return;
         if(owner!==id){if(owner)stop(true);owner=id;failed=false}
-        background.checked=localStorage.getItem(bgKey())==='yes';
+        preferences();background.checked=localStorage.getItem(bgKey())==='yes';
         settings.checked=auto.checked=enabled();
         if(window.OrbitDevice)setTimeout(takeRequest,350);
         settings.closest('details').hidden=auto.parentElement.hidden=!window.OrbitDevice;

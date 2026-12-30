@@ -5,6 +5,7 @@ await p.evaluate(()=>{
     closeSettingsModal();
     window.logVoice=[];
     window.OrbitDevice=async(method,args)=>{
+        if(method==='novaSpeak')window.speechLog={method,args};
         if(method==='takeWidget'){const request=window.tile||null;window.tile=null;return request}
         if(method==='voiceListen'){
             window.bgMode=args.background;
@@ -24,6 +25,21 @@ await tap();
 await p.waitForFunction(()=>window.ticket!=null);
 await p.evaluate(()=>OrbitVoice.receive({session:ticket,kind:'ready',value:''}));
 assert.equal(await p.locator('dialog[open]').count(),0,'mic toggle should not open a dialog');
+await p.waitForSelector('.nova-float',{state:'visible'});
+assert.equal(await p.locator('.nova-float').evaluate(x=>getComputedStyle(x).pointerEvents),'none');
+await p.evaluate(()=>{document.querySelector('#nova-roam').click();document.querySelector('#nova-talk').click()});
+assert.equal(await p.locator('.nova-float').isVisible(),false);
+await speak('Orbit what time is it');
+await p.waitForFunction(()=>window.speechLog?.method==='novaSpeak');
+await p.evaluate(()=>{document.querySelector('#nova-roam').click();document.querySelector('#nova-talk').click()});
+await p.evaluate(()=>{
+ const input=document.querySelector('#msg-input');
+ input.value='Try https://github.com/org/project';
+ input.dispatchEvent(new Event('input'));
+});
+assert.match(await p.locator('.orbit-url-draft').textContent(),/org \/ project/);
+await p.evaluate(()=>{const input=document.querySelector('#msg-input');input.value='';input.dispatchEvent(new Event('input'))});
+assert.equal(await p.locator('.orbit-url-draft a').count(),0);
 const first=await p.evaluate(()=>ticket);
 await p.evaluate(()=>{dispatchEvent(new Event('orbit-voice-paused'));dispatchEvent(new Event('orbit-mic-permission'));dispatchEvent(new Event('orbit-voice-resumed'))});
 await p.waitForFunction(t=>ticket!==t,first);
