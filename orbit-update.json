@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.27",
-  "versionCode": 293,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.27/Orbit-Messenger-v1.24.27.apk",
-  "summary": "Notes, voice and chat links",
+  "versionName": "1.24.28",
+  "versionCode": 294,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.28/Orbit-Messenger-v1.24.28.apk",
+  "summary": "Nova tap to talk",
   "changes": [
-    "HTML stays visible through warnings. Added 45 highlighting grammars.",
-    "Floating Nova, optional speech and new hands-free tasks.",
-    "Private link cards in chat and drafts."
+    "Drag Nova to place the clock and tap to speak.",
+    "Choose Hindi, Indian English or Hinglish in voice settings.",
+    "More natural wording for notes, timers and message drafts. Offline wake commands remain English."
   ],
-  "sha256": "32c2cfa8d06f71c8bdd7791edd77babea106f34aeef4a2dd90d657409ff247a8",
-  "bytes": 111221917,
+  "sha256": "9d7d0b5ab00b34d81551cbf4bdcdc775d265da255f938214e2c0da7fde4e4f8e",
+  "bytes": 111224341,
   "delta": {
-    "baseCode": 292,
-    "baseSha256": "9dc49f435fee9877d6464d328a585a7bfca19aefd9445ebae5890ebfe006c7a8",
-    "sha256": "d427ec490f6d7e97f1de44ba97920c3815fb89bb5fcb968b6efbae4c8534ed35",
-    "bytes": 3782235,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.27/Orbit-v1.24.27-from-292.odp"
+    "baseCode": 293,
+    "baseSha256": "32c2cfa8d06f71c8bdd7791edd77babea106f34aeef4a2dd90d657409ff247a8",
+    "sha256": "bf48886e695df3d93f4188220c646fe3dd331d1b3507fe97c2ec8c0bddd259ab",
+    "bytes": 3677967,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.28/Orbit-v1.24.28-from-293.odp"
   }
 }

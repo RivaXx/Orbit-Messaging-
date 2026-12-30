@@ -17,7 +17,43 @@
  const caption=document.createElement('p');caption.className='nova-daily';
  const floating=document.createElement('div');
  floating.className='nova-float';floating.setAttribute('aria-hidden','true');
- floating.append(figure.querySelector('svg').cloneNode(true));
+ const face=figure.querySelector('svg').cloneNode(true);
+ face.querySelector('.nova-character').setAttribute('stroke','#582d17');
+ const dial=face.querySelectorAll('circle');dial[0].setAttribute('fill','#bc5524');dial[1].setAttribute('fill','#ff9741');
+ const eyes=face.querySelectorAll('.nova-eye');
+ eyes.forEach((eye,i)=>{
+  eye.setAttribute('fill','#fff0bc');eye.setAttribute('rx','13');eye.setAttribute('ry','20');
+  const pupil=eye.cloneNode();pupil.setAttribute('rx','5');pupil.setAttribute('ry','10');pupil.setAttribute('cy','94');pupil.setAttribute('fill','#522816');eye.after(pupil);
+ });
+ const button=document.createElement('button');button.type='button';button.className='nova-handle';
+ button.setAttribute('aria-label','Talk to Nova. Drag to move or use arrow keys.');
+ button.append(face);floating.removeAttribute('aria-hidden');floating.append(button);
+ let anchor=null,moved=false,pos=[.96,.68];
+ try{const saved=JSON.parse(localStorage.getItem('nova-position'));if(Array.isArray(saved)&&saved.length===2&&saved.every(Number.isFinite))pos=saved;}catch{}
+ const clamp=n=>Math.min(1,Math.max(0,n));
+ function place(x,y,save=false){
+  pos=[clamp(x),clamp(y)];
+  floating.style.left=(pos[0]*100)+'%';floating.style.top=(pos[1]*100)+'%';
+  floating.style.transform='translate(-'+(pos[0]*100)+'%,-'+(pos[1]*100)+'%)';
+  if(save)try{localStorage.setItem('nova-position',JSON.stringify(pos));}catch{}
+ }
+ place(...pos);
+ button.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  moved=false;anchor=[e.clientX,e.clientY,...pos];button.setPointerCapture(e.pointerId);
+ };
+ button.onpointermove=e=>{
+  if(!anchor||!e.isPrimary)return;
+  const dx=e.clientX-anchor[0],dy=e.clientY-anchor[1];
+  if(!moved&&Math.hypot(dx,dy)<5)return;
+  moved=true;place(anchor[2]+dx/Math.max(1,innerWidth-floating.offsetWidth),anchor[3]+dy/Math.max(1,innerHeight-floating.offsetHeight));
+ };
+ button.onpointerup=button.onpointercancel=e=>{if(e.isPrimary){anchor=null;place(...pos,true);}};
+ button.onkeydown=e=>{
+  const step={ArrowUp:[0,-.04],ArrowDown:[0,.04],ArrowLeft:[-.04,0],ArrowRight:[.04,0]}[e.key];
+  if(step){e.preventDefault();place(pos[0]+step[0],pos[1]+step[1],true);}
+ };
+ button.onclick=e=>{if(moved&&e.detail)return;window.OrbitVoice?.talkNow?.();};
  document.body.append(floating);
  const microphone=document.getElementById('orbit-voice');
  if(microphone)new MutationObserver(()=>floating.classList.toggle('awake',microphone.classList.contains('hearing'))).observe(microphone,{attributes:true,attributeFilter:['class']});

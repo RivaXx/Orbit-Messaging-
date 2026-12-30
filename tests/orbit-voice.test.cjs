@@ -41,3 +41,12 @@ test('alarm drafts distinguish noon, midnight, missing meridiem and invalid minu
  assert.equal(alarmTime('alarm at 7:70 pm'),'');
  assert.equal(alarmTime('alarm at 7'),'');
 });
+
+test('Nova Hindi, Hinglish and conversational navigation keep message content intact',()=>{
+ const {understand,task,parse}=context.window.OrbitVoice;
+ for(const [q,t] of [['Nova please pull up my calendar','calendar'],['नोवा नोट्स खोलो','notes'],['mujhe calculator khol do','calculator'],['mere kharche dikhao','expenses']]) assert.equal(parse(understand(q)),t,q);
+ assert.equal(task(understand('५ मिनट का टाइमर लगाओ')).seconds,300);
+ assert.equal(task(understand('paanch minute ka timer laga do')).seconds,300);
+ assert.equal(understand('Alex ko message bhejo See You!'),'message Alex saying See You');
+ assert.equal(understand('नोट लिखो आज की बैठक'),'new note आज की बैठक');
+});

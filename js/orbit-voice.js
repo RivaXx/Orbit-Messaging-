@@ -90,7 +90,26 @@
         if(editor)return {kind:'editor',action:editor[1].toLowerCase(),text:editor[2]||''};
         return null;
     }
-    window.OrbitVoice={parse,match,spokenMath,alarmTime,task};
+    function understand(raw){
+        let q=raw.trim().replace(/^(?:hey |hi )?(?:nova|नोवा|orbit|ऑर्बिट)[ ,.!]+/i,'').replace(/[।.!?]+$/,'').trim();
+        q=q.replace(/^(?:(?:can|could|would) you |please |kindly |मुझे |मेरे लिए |mujhe |mere liye |zara |ज़रा )+/i,'');
+        const msg=q.match(/^(.+?) (?:ko|को) (?:message|msg|मैसेज|संदेश) (?:bhejo |karo |भेजो |करो )?(.+)$/i);
+        if(msg)return 'message '+msg[1]+' saying '+msg[2];
+        const note=q.match(/^(?:ek |एक )?(?:note|नोट) (?:likho|banao|लिखो|बनाओ)\s+(.+)$/i);
+        if(note)return 'new note '+note[1];
+        const search=q.match(/^(?:notes|नोट्स) (?:mein|me|में) (.+?) (?:dhundo|khojo|ढूंढो|खोजो)$/i);
+        if(search)return 'find notes for '+search[1];
+        if(/^(?:message|new note|take a note|write |append |replace |create |text |send |find |search )/i.test(q))return q;
+        q=q.toLowerCase().replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406));
+        if(/^(?:abhi |अभी )?(?:kitne baje(?: hain)?|time kya hai|कितने बजे हैं|समय क्या है)$/.test(q))return 'what time is it';
+        if(/^(?:aaj |आज )?(?:ka |का )?(?:mausam|मौसम|weather) (?:kaisa hai|कैसा है|batao|बताओ)$/.test(q))return 'what is the weather';
+        const words={'पांच':5,'पाँच':5,'एक':1,'दो':2,'तीन':3,'दस':10,'बीस':20,ek:1,do:2,teen:3,paanch:5,panch:5,das:10,bees:20};
+        const timer=q.match(/^(\S+) (मिनट|सेकंड|घंटे|घंटा|minutes?|seconds?|ghante|minute|hours?) (?:ka |का )?(?:timer|टाइमर)(?: (?:laga do|लगाओ|लगा दो|lagao|start karo))?$/);
+        if(timer)return 'start a timer for '+(words[timer[1]]||timer[1])+' '+(/^(?:मिनट|min)/.test(timer[2])?'minutes':/^(?:सेकंड|sec)/.test(timer[2])?'seconds':'hours');
+        q=q.replace(/^(?:i (?:want|need) (?:to (?:open|see) )?|bring up |pull up |take me (?:to|into) |show me |open |खोलो )/,'').replace(/ (?:khol do|kholo|open karo|dikhao|खोल दो|खोलो|दिखाओ|please)$/,'').replace(/^(?:my |the |mera |mere |मेरा |मेरे )/,'').replace(/ (?:app|ऐप)$/,'');
+        return ({'हिसाब':'expenses','खर्च':'expenses','खर्चे':'expenses','खर्चा':'expenses',kharche:'expenses',kharcha:'expenses','नोट':'notes','कैलकुलेटर':'calculator','कैलकुलेटर खोलना':'calculator','मैसेज':'chats','चैट':'chats','अलार्म':'alarms','समाचार':'news','टाइमर':'timer','कैलेंडर':'calendar','कैलेंडर ऐप':'calendar','मौसम':'weather'})[q]||q;
+    }
+    window.OrbitVoice={parse,match,spokenMath,alarmTime,task,understand};
     if(typeof document==='undefined')return;
     const el=id=>document.getElementById(id);
     const mic=el('orbit-voice'),sheet=el('voice-options'),auto=el('voice-auto'),status=el('voice-hint');
@@ -158,7 +177,7 @@
                 await OrbitDevice('voiceListen',{handsFree:true,session,prompt,background:background.checked,names});
                 return;
             }
-            const text=await(window.OrbitDevice?OrbitDevice('voiceListen',{prompt:true}):recognize());
+            const text=await(window.OrbitDevice?OrbitDevice('voiceListen',{prompt:true,language:el('nova-language')?.value||'mix'}):recognize());
             if(session!==serial)return;
             running=false;show('');
             await command(text,false);
@@ -282,7 +301,20 @@
             speechSynthesis.cancel();speechSynthesis.speak(line);
         }
     }
+    const language=el('nova-language');
+    if(language)language.onchange=()=>localStorage.setItem(key()+'.lang',language.value);
+    window.OrbitVoice.talkNow=async()=>{
+        if(!available()||working||(!window.OrbitDevice&&!Speech))return;
+        if(running&&!enabled()){stop();return;}
+        const restore=enabled();
+        if(running)stop();
+        const avatar=document.querySelector('.nova-float');
+        avatar?.classList.add('talking');
+        try{await start(false,true);}
+        finally{avatar?.classList.remove('talking');if(restore&&enabled()&&available()){failed=false;sync();}}
+    };
     function preferences(){
+        if(language)language.value=localStorage.getItem(key()+'.lang')||'mix';
         if(talk)talk.checked=localStorage.getItem(key()+'.speech')==='yes';
         if(roam)roam.checked=localStorage.getItem(key()+'.float')!=='no';
         document.body.classList.toggle('nova-enabled',!!roam?.checked);
@@ -293,7 +325,7 @@
     };
     async function command(raw,automatic){
         if(!available()||!raw||(automatic&&!wake.test(raw)))return;
-        const phrase=raw.replace(wake,'').trim().replace(/^(?:can you |could you |please )+/i,'');
+        const phrase=understand(raw.replace(wake,''));
         if(/^(?:stop listening|turn off voice|microphone off)[.!]?$/i.test(phrase))return toggle(false);
         if(working)return;
         const generation=serial;
@@ -338,7 +370,7 @@
             const alarm=alarmTime(phrase);
             const math=spokenMath(phrase);
             const target=parse(phrase);
-            if(!action&&!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){showToast('Command unclear. Try “Orbit, open calculator”.','info');return}
+            if(!action&&!target&&!to&&!chat&&!search&&!math&&!alarm&&!note){reply('I could not match that request. Try opening a tool or dictating a note.');return}
             if(el('modal-note')?.classList.contains('active')){
                 if(!await OrbitNotes.close())return showToast('Save this note before switching.','info');
                 document.activeElement?.blur();
@@ -378,7 +410,7 @@
             }else if(math){
                 switchTab('calculator');calcInput('AC');for(const digit of math)calcInput(digit);calcInput('=');if(talk?.checked)reply(el('calc-val-display').textContent);
             }
-            else await go(target);
+            else {await go(target);if(talk?.checked&&target&&routes[target])reply('Opened '+routes[target][0]);}
         }catch{showToast('Could not open that tool or verify your friend. Try again.','error')}
         finally{working=false}
     }
@@ -408,7 +440,7 @@
     function recognize(){
         return new Promise((resolve,reject)=>{
             const instance=web=new Speech();
-            instance.lang=navigator.language||'en-IN';
+            instance.lang=el('nova-language')?.value==='hi-IN'?'hi-IN':'en-IN';
             instance.continuous=false;
             instance.interimResults=false;
             instance.onresult=e=>resolve(e.results[0][0].transcript);

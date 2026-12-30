@@ -27,6 +27,11 @@ await p.evaluate(()=>OrbitVoice.receive({session:ticket,kind:'ready',value:''}))
 assert.equal(await p.locator('dialog[open]').count(),0,'mic toggle should not open a dialog');
 await p.waitForSelector('.nova-float',{state:'visible'});
 assert.equal(await p.locator('.nova-float').evaluate(x=>getComputedStyle(x).pointerEvents),'none');
+const beforeMove=await p.locator('.nova-handle').boundingBox();
+await p.mouse.move(beforeMove.x+25,beforeMove.y+25);await p.mouse.down();
+await p.mouse.move(80,230,{steps:5});await p.mouse.up();
+assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('nova-position'))[0]<.5));
+assert.equal(await p.locator('.nova-float').evaluate(x=>getComputedStyle(x).animationName),'none');
 await p.evaluate(()=>{document.querySelector('#nova-roam').click();document.querySelector('#nova-talk').click()});
 assert.equal(await p.locator('.nova-float').isVisible(),false);
 await speak('Orbit what time is it');

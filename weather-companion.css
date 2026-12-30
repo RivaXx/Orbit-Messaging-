@@ -12,14 +12,13 @@ body.orbit-device-low .nova-character,body.orbit-device-low .nova-eye{animation:
 @media(prefers-reduced-motion:reduce){#modal-orbit-weather .nova-companion *{animation:none!important;transform:none!important}}
 @media(max-width:350px){.nova-speech{max-width:160px;font-size:11px!important;right:12px}.nova-companion{width:150px}.orbit-weather-reading{max-width:60%}}
 
-.nova-float{display:none;pointer-events:none;position:fixed;top:0;left:0;width:clamp(54px,8vw,90px);z-index:9999;opacity:.34;animation:nova-drift 47s ease-in-out infinite;contain:layout style;user-select:none}
+.nova-float{display:none;pointer-events:none;position:fixed;top:0;left:0;width:clamp(68px,10vw,94px);z-index:9999;opacity:.95;animation:none;contain:layout style;user-select:none}
 body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note).active):not(:has(#screen-auth.active,#modal-orbit-weather.active,#modal-voice-call.active,#modal-live-camera.active,dialog[open],textarea:focus,input:focus)) .nova-float:not([hidden]){display:block}
 .nova-float svg{width:100%;display:block;overflow:visible;animation:nova-sway 4.3s ease-in-out infinite}
 .nova-float .nova-eye{transform-box:fill-box;transform-origin:center;animation:nova-wink 6s infinite}
 .nova-float.awake{opacity:.85}.nova-float.awake svg{animation-duration:.65s}
 @keyframes nova-wink{0%,93%,97%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
 @keyframes nova-sway{0%,100%{transform:rotate(-7deg) translateY(0)}50%{transform:rotate(6deg) translateY(-9px)}}
-@keyframes nova-drift{0%,100%{transform:translate(3vw,21dvh)}26%{transform:translate(72vw,47dvh)}51%{transform:translate(9vw,72dvh)}76%{transform:translate(69vw,16dvh)}}
 @media(prefers-reduced-motion:reduce){.nova-float,.nova-float *{animation:none!important}.nova-float{transform:translate(3vw,21dvh)}}
 
 .orbit-link-card{display:flex;align-items:center;gap:10px;width:100%;max-width:min(350px,68vw);min-width:0;box-sizing:border-box;padding:10px;margin:0 0 8px;border-radius:15px;border:1px solid #9bbaff35;border-left:3px solid #82baff;background:linear-gradient(110deg,#8eafff20,#0001);color:inherit!important;text-decoration:none!important;text-align:left;white-space:normal}
@@ -28,3 +27,10 @@ body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note)
 .orbit-link-card>span{min-width:0;flex:1}.orbit-link-card :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.45}.orbit-link-card small{font-size:12px;opacity:.78}.orbit-link-card b{opacity:.65}
 .orbit-url-draft:empty,.orbit-url-draft:has(+ #chat-standard-input-row #msg-input:placeholder-shown){display:none}
 .orbit-url-draft .orbit-link-card{max-width:100%;background:var(--bg-secondary,#202c40);color:var(--text-primary,#fff)!important}
+.nova-float .nova-handle{pointer-events:auto;touch-action:none;cursor:grab;display:block;width:100%;border:none;background:none;padding:0;line-height:0;border-radius:50%;filter:drop-shadow(0 3px 5px #37190b42)}
+.nova-handle:active{cursor:grabbing}.nova-handle:focus-visible{outline:2px solid #ffb34c}
+.nova-float svg{pointer-events:none;animation:nova-breathe 4s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes nova-breathe{50%{transform:rotate(2deg) scaleY(.974)}}
+.nova-float.talking .nova-smile{transform-box:fill-box;transform-origin:center;animation:nova-say .23s alternate infinite}
+@keyframes nova-say{to{transform:scaleY(.18)}}
+@media(prefers-reduced-motion:reduce){.nova-float svg,.nova-float.talking .nova-smile{animation:none}}

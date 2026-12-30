@@ -171,6 +171,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 if(speechReady&&resumedVoice&&unlocked&&!isDestroyed)speakReply(nextSpeech)
             }}
         }else if(speechReady){
+            speaker?.language=java.util.Locale.forLanguageTag(if(nextSpeech.any{it.code in 0x900..0x97f})"hi-IN" else "en-IN")
             speaker?.speak(nextSpeech,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"orbit-reply")
         }
     }
@@ -676,7 +677,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                                 reply.postMessage(answer.put("value",true).toString())
                                 return
                             }
-                            voice.listen { text, error ->
+                            voice.listen(request.optJSONObject("args")?.optString("language","en-IN")?:"en-IN") { text, error ->
                                 if(!isDestroyed){
                                     if(error!=null)answer.put("error",error)
                                     else answer.put("value",if(unlocked && !changingPin)text else "")

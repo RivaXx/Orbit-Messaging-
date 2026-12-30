@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-293';
+const CACHE_NAME = 'orbit-runtime-294';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
     "./assets/wallpapers/tide.svg",
     "./assets/wallpapers/voyage-motion.svg",
     "./assets/wallpapers/voyage.svg",
-    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=293", "./studio.css?v=287", "./js/orbit-studio.js?v=285",
+    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=294", "./studio.css?v=287", "./js/orbit-studio.js?v=285",
     "./assets/clock/aurora.png", "./assets/clock/aurora-motion.png",
     "./assets/clock/dunes.png", "./assets/clock/dunes-motion.png",
     "./assets/clock/voyage.png", "./assets/clock/voyage-motion.png",
@@ -54,10 +54,10 @@ const PRECACHE_URLS = [
     "./js/orbit-activity.js?v=firebase-240",
     "./js/orbit-note-sharing.js?v=notes-fullscreen-220",
     "./smooth-ui.css?v=orbit-1.11.0",
-    "./weather-companion.css?v=293",
+    "./weather-companion.css?v=294",
     "./js/render-policy.js?v=orbit-1.11.0",
     "./js/notification-content.js?v=orbit-1.11.0",
-    "./js/weather-companion.js?v=293",
+    "./js/weather-companion.js?v=294",
     "./assets/brand/orbit.png",
     "./assets/brand/badge.png",
     "./experience.css?v=experience-190",

@@ -28,7 +28,7 @@ class OrbitVoice(private val host: Activity) {
         done?.invoke(text, error)
     }
 
-    fun listen(done: (String, String?) -> Unit) {
+    fun listen(language:String,done: (String, String?) -> Unit) {
         stop()
         complete = done
         try {
@@ -63,7 +63,13 @@ class OrbitVoice(private val host: Activity) {
             handler.postDelayed(timeout, 14000)
             recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE,if(language=="hi-IN")"hi-IN" else "en-IN")
+                if(language=="mix" && android.os.Build.VERSION.SDK_INT>=34){
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION,true)
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH,RecognizerIntent.LANGUAGE_SWITCH_QUICK_RESPONSE)
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES,arrayListOf("hi-IN","en-IN"))
+                }
+                if(android.os.Build.VERSION.SDK_INT>=33)putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, arrayListOf("Orbit","Nova","Hinglish","calculator","notes","expenses"))
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             })
         } catch (_: Exception) {
