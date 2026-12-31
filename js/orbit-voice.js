@@ -349,7 +349,36 @@
         try{await start(false,true);}
         finally{if(restore&&enabled()&&available()){failed=false;sync();}}
     };
+    const display=[['size',62,' px'],['opacity',100,'%']];
+    function applyDisplay(){
+        const floating=document.querySelector('.nova-float');
+        for(const [name,fallback,unit] of display){
+            const slider=el('nova-'+name);
+            if(!slider)continue;
+            const value=Number(slider.value)||fallback;
+            el('nova-'+name+'-value').textContent=value+unit;
+            floating?.style.setProperty('--nova-'+name,name==='size'?value+'px':String(value/100));
+        }
+    }
+    for(const [name] of display){
+        const slider=el('nova-'+name);
+        if(slider)slider.oninput=()=>{
+            applyDisplay();
+            localStorage.setItem(key()+'.'+name,slider.value);
+        };
+    }
+    const restoreNova=el('nova-restore');
+    if(restoreNova)restoreNova.onclick=()=>{
+        if(!roam.checked)roam.click();
+        window.dispatchEvent(new Event('nova-reset-position'));
+        showToast('Nova restored','info');
+    };
     function preferences(){
+        for(const [name,fallback] of display){
+            const slider=el('nova-'+name);
+            if(slider)slider.value=localStorage.getItem(key()+'.'+name)||String(fallback);
+        }
+        applyDisplay();
         if(language)language.value=localStorage.getItem(key()+'.lang')||'mix';
         if(talk)talk.checked=localStorage.getItem(key()+'.speech')==='yes';
         if(roam)roam.checked=localStorage.getItem(key()+'.float')!=='no';

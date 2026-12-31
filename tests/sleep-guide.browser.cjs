@@ -39,6 +39,7 @@ await p.locator('.sg-later').click();
 await p.waitForTimeout(100);
 const start=()=>p.evaluate(()=>OrbitSleepGuide.start(currentUser.id));
 await start();await p.waitForTimeout(1450);assert.equal(await d.count(),0);
+await p.evaluate(()=>build++);await start();await p.waitForTimeout(1500);assert.equal(await d.count(),0,'updating alone should not show the guide again');
 await p.evaluate(()=>{build++;diagnostic.notifications=false});
 await start();await active('app');
 await p.locator('.sg-main').click();await active('full');

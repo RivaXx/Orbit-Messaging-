@@ -196,7 +196,8 @@ internal class OrbitNotifications(private val activity: Context) {
         val answer = action("answer", 3)
         val saved=OrbitIncomingPush.current(activity)?.takeIf{it.optString("id")==id&&it.optBoolean("preview")}
         val photo=saved?.optString("avatar").orEmpty();val owner=saved?.optString("account").orEmpty()
-        val cached=avatars.cached(owner,photo)
+        val firstPost=foreground && launchFullScreen && !silent && (Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
+        val cached=if(firstPost)null else avatars.cached(owner,photo)
         val person = Person.Builder().setName(caller).setImportant(true).apply{cached?.let{setIcon(IconCompat.createWithBitmap(it))}}.build()
         val canOpenFullScreen = !silent && (Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
         val base = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
@@ -204,19 +205,21 @@ internal class OrbitNotifications(private val activity: Context) {
             .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(remaining)
         cached?.let{base.setLargeIcon(it)}
-        if(foreground&&saved!=null&&cached==null)avatars.request(owner,photo){bitmap->
+        if(foreground&&!firstPost&&saved!=null&&cached==null)avatars.request(owner,photo){bitmap->
             val now=OrbitIncomingPush.current(activity)
             if(now==null||now.optString("id")!=id||!now.optBoolean("preview")||OrbitIncomingRingService.ringingId!=id)return@request
             val existing=manager.activeNotifications.firstOrNull{it.id==6174}?.notification?:return@request
             val who=person.toBuilder().setIcon(IconCompat.createWithBitmap(bitmap)).build()
-            runCatching{manager.notify(6174,NotificationCompat.Builder(activity,existing).setStyle(NotificationCompat.CallStyle.forIncomingCall(who,decline,answer)).setLargeIcon(bitmap).setFullScreenIntent(null,false).setOnlyAlertOnce(true).setSilent(true).build())}
+            runCatching{manager.notify(6174,NotificationCompat.Builder(activity,existing).setStyle(NotificationCompat.CallStyle.forIncomingCall(who,decline,answer)).setLargeIcon(bitmap).setOnlyAlertOnce(true).setSilent(true).build())}
         }
         if (Build.VERSION.SDK_INT < 26 && !silent) base.setDefaults(NotificationCompat.DEFAULT_ALL)
         val tag = "orbit-call-$id"
         // Android requires a full-screen intent or foreground service for CallStyle.
         if (foreground || canOpenFullScreen || Build.VERSION.SDK_INT < 31) {
             try {
-                if (canOpenFullScreen&&launchFullScreen) base.setFullScreenIntent(view, true)
+                // Keep the full-screen target through the FCM to service handoff.
+                if (canOpenFullScreen) base.setFullScreenIntent(view, true)
+                if (!launchFullScreen) base.setOnlyAlertOnce(true)
                 base.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer))
                 if(foreground)return base.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
                 manager.notify(tag, 0, base.build())

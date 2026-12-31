@@ -64,12 +64,23 @@
  const clamp=n=>Math.min(1,Math.max(0,n));
  function place(x,y,save=false){
   pos=[clamp(x),clamp(y)];
-  floating.classList.toggle('near-left',pos[0]<.5);
+  floating.classList.toggle('near-left',pos[0]<.5);floating.classList.toggle('near-top',pos[1]<.1);
   floating.style.left=(pos[0]*100)+'%';floating.style.top=(pos[1]*100)+'%';
   floating.style.transform='translate(-'+(pos[0]*100)+'%,-'+(pos[1]*100)+'%)';
   if(save)try{localStorage.setItem('nova-position',JSON.stringify(pos));}catch{}
  }
  place(...pos);
+ const close=document.createElement('button');
+ close.type='button';close.className='nova-dismiss';close.setAttribute('aria-label','Hide Nova');
+ close.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+ close.onclick=e=>{
+  e.stopPropagation();
+  const toggle=document.getElementById('nova-roam');
+  if(toggle?.checked)toggle.click();
+  window.showToast?.('Nova hidden. Restore in Settings → Voice.','info');
+ };
+ floating.append(close);
+ window.addEventListener('nova-reset-position',()=>place(.96,.68,true));
  button.onpointerdown=e=>{
   if(!e.isPrimary)return;
   moved=false;anchor=[e.clientX,e.clientY,...pos];button.setPointerCapture(e.pointerId);

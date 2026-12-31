@@ -1,8 +1,9 @@
-// Android only. Use the installed build number, never the remote update feed.
+// Android setup is per permission, not per build. Manual checks always remain available.
 (() => {
     if (!window.OrbitDevice) return;
     const key = 'orbit_sleep_guide_build';
-    let active, pending, opening = false, shown = 0;
+    let active, pending, opening = false;
+    const shown = new Set();
     const background = () => document.hidden || window.OrbitAndroidBackground;
     const interrupted = () => document.querySelector('#modal-voice-call.active, #orbit-call-mini:not(.hide), #screen-auth.active');
     const busy = () => background() || interrupted() || window.OrbitIntroduction?.isActive()
@@ -91,13 +92,21 @@
         if(active || opening || (!manual && busy()))return;
         opening=true;
         try {
-            const build=await OrbitDevice('versionCode');
-            let seen=false;
-            try{seen=localStorage.getItem(key)===String(build)}catch{}
-            if(!manual && (build===shown || seen))return;
+            // Continue checking actual system status even when the guide is dismissed.
             const status=await OrbitDevice('notificationDiagnostics');
             const stage=stageOf(status);
             if(!manual && (busy() || stage==='ready' || stage==='error'))return;
+            const remember='orbit.guide.seen.'+stage;
+            if(!manual){
+                if(shown.has(stage))return;
+                try{
+                    if(localStorage.getItem(remember)||localStorage.getItem(key)){
+                        localStorage.setItem(remember,'yes');
+                        localStorage.removeItem(key);
+                        return;
+                    }
+                }catch{}
+            }
             const dialog=document.createElement('dialog');
             dialog.id='orbit-sleep-guide';
             dialog.setAttribute('aria-labelledby','sg-heading');
@@ -122,8 +131,8 @@
             dialog.showModal();
             active=state;
             for(const el of document.querySelectorAll('#modal-voice-call,#orbit-call-mini,#screen-auth'))observer.observe(el,{attributes:true,attributeFilter:['class']});
-            shown=build;
-            try{localStorage.setItem(key,String(build))}catch{}
+            shown.add(stage);
+            try{localStorage.setItem(remember,'yes');localStorage.removeItem(key)}catch{}
         } catch {
             if(manual)window.showToast?.('Could not check alerts. Try Check notification delivery.','error');
         } finally {opening=false}

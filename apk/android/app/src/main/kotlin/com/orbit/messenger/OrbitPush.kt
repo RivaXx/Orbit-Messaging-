@@ -84,7 +84,14 @@ internal object OrbitPush {
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
         val power = context.getSystemService(android.os.PowerManager::class.java)
         val channel = if (android.os.Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel("orbit-messages-v1") else null
-        return status(context).put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
+        fun high(channelId:String):Boolean {
+            if(android.os.Build.VERSION.SDK_INT<26)return true
+            val existing=manager.getNotificationChannel(channelId)?:return true
+            return existing.importance>=android.app.NotificationManager.IMPORTANCE_HIGH
+        }
+        return status(context).put("exactAlarms",OrbitClock.exact(context))
+            .put("alarmPriority",high(OrbitClock.CHANNEL)).put("callPriority",high("orbit-incoming-ring-v3"))
+            .put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
             .put("messageChannel", channel == null || channel.importance > 0)
             .put("messageSound", channel == null || channel.sound != null)
             .put("batteryUnrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
@@ -143,7 +150,11 @@ internal object OrbitPush {
                     val service=android.content.Intent(context,OrbitIncomingRingService::class.java).putExtra("id",id)
                     androidx.core.content.ContextCompat.startForegroundService(context,service)
                 }catch(_:RuntimeException){
-                    if(OrbitIncomingPush.earlyNotificationId!=id)notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
+                    if(OrbitIncomingPush.earlyNotificationId==id){
+                        manager.cancel(6174)
+                        OrbitIncomingPush.earlyNotificationId=null
+                    }
+                    notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
                 }
                 p.edit().putLong("lastPostedAt",now).putString("lastResult","Native incoming call posted").apply()
                 return true

@@ -38,7 +38,12 @@ class OrbitIncomingRingService:Service() {
         if(notice==null){stopSelf();return START_NOT_STICKY}
         try {
             ServiceCompat.startForeground(this,6174,notice,if(Build.VERSION.SDK_INT>=34)ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE else 0)
-        }catch(_:RuntimeException){stopSelf();return START_NOT_STICKY}
+        }catch(_:RuntimeException){
+            getSystemService(android.app.NotificationManager::class.java).cancel(6174)
+            OrbitIncomingPush.earlyNotificationId=null
+            runCatching{alerts.incomingCall(call.getString("id"),if(call.optBoolean("preview"))call.getString("title")else "Orbit caller",call.getString("token"),silent,remaining)}
+            stopSelf();return START_NOT_STICKY
+        }
         sound?.stop();handler.removeCallbacksAndMessages(null);wake?.let{if(it.isHeld)it.release()}
         id=call.getString("id")
         ringingId=id

@@ -87,18 +87,33 @@ internal object OrbitClock {
             if(intent.action=="snooze"){if(id=="timer"){val t=timer(c);t.put("paused",true).put("duration",300000).put("remaining",300000);prefs(c).edit().putString("timer",t.toString()).commit();timerAction(c,JSONObject().put("action","start").put("duration",300000))}else{val rows=alarms(c);rows.find{it.optString("id")==id}?.put("snoozeAt",System.currentTimeMillis()+300000)?.put("enabled",true);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}}
             prefs(c).edit().remove("ring").remove("ringCaption").remove("ringScene").apply();c.stopService(Intent(c,OrbitClockRingService::class.java));c.getSystemService(NotificationManager::class.java).cancel(201);return
         }
+        var fired:JSONObject?=null
         var label="Timer finished";var tone="orbit";var caption="";var scene="nova";var music="";var autoMusic=false
         if(id=="timer"){val t=timer(c);if(!t.optBoolean("running")||remaining(c,t)>1500)return;t.put("running",false).put("finished",true).put("remaining",0).put("paused",false);prefs(c).edit().putString("timer",t.toString()).commit()}
-        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;autoMusic=row.optBoolean("autoMusic");music=OrbitMusic.link(row.optString("musicUrl"))?.toString().orEmpty();caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).commit();reschedule(c)}
+        else{val rows=alarms(c);val row=rows.find{it.getString("id")==id&&it.optBoolean("enabled")}?:return;autoMusic=row.optBoolean("autoMusic");music=OrbitMusic.link(row.optString("musicUrl"))?.toString().orEmpty();caption=row.optString("caption").take(240);scene=sceneName(row.optString("scene"));label=row.optString("label","Alarm");tone=row.optString("tone","orbit");val calendar=Calendar.getInstance();row.put("lastDay","${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}").remove("snoozeAt");if(row.optJSONArray("days")?.length()==0)row.put("enabled",false);prefs(c).edit().putString("alarms",JSONArray(rows).toString()).apply();fired=row}
         prefs(c).edit().putString("ring",id).putString("ringLabel",label).putString("ringCaption",caption).putString("ringScene",scene).putString("ringMusic",music).putBoolean("ringAuto",autoMusic).apply()
-        val ring=Intent(c,OrbitClockRingService::class.java).putExtra("id",id).putExtra("label",label).putExtra("tone",tone)
-        try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(ring)else c.startService(ring)}catch(_:Exception){c.getSystemService(NotificationManager::class.java).notify(201,notification(c,id,label,true))}
+        // Surface the alarm before service startup, ringtone preparation and widget work.
+        val posted=runCatching {
+            c.getSystemService(NotificationManager::class.java).notify(201, notification(c,id,label))
+        }.isSuccess
+        val ring=Intent(c,OrbitClockRingService::class.java).putExtra("posted",posted).putExtra("id",id).putExtra("label",label).putExtra("tone",tone)
+        try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(ring)else c.startService(ring)}catch(_:Exception){
+            runCatching {
+                val manager=c.getSystemService(NotificationManager::class.java)
+                manager.cancel(201)
+                manager.notify(201,notification(c,id,label,true))
+            }
+        }
+        // Other alarms are already scheduled, including any due this minute.
+        fired?.let{next(it,System.currentTimeMillis())}?.let{schedule(c,id,it)}
     }
-    fun notification(c:Context,id:String,label:String,fallback:Boolean=false):Notification {
+    fun notification(c:Context,id:String,label:String,fallback:Boolean=false,update:Boolean=false):Notification {
         val manager=c.getSystemService(NotificationManager::class.java)
         val channel=if(fallback)"orbit-clock-fallback-v2" else CHANNEL
         if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(channel,"Alarms and timers",NotificationManager.IMPORTANCE_HIGH).apply{setSound(if(fallback)android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM) else null,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());enableVibration(true)})
-        val builder=NotificationCompat.Builder(c,channel).setSmallIcon(R.drawable.orbit_notification).setContentTitle(label).setContentText("Orbit Clock").setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true).setContentIntent(open(c,id)).setTimeoutAfter(120000)
+        val builder=NotificationCompat.Builder(c,channel)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setOnlyAlertOnce(update).setSmallIcon(R.drawable.orbit_notification).setContentTitle(label).setContentText("Orbit Clock").setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true).setContentIntent(open(c,id)).setTimeoutAfter(120000)
             .addAction(0,"Snooze 5 min",token(c,id,"snooze")).addAction(0,"Stop",token(c,id,"stop"))
         if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id),true)
         return builder.build()
@@ -129,7 +144,7 @@ class OrbitClockRingService:Service(){
     override fun onBind(intent:Intent?)=null
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int {
         val id=intent?.getStringExtra("id")?:return START_NOT_STICKY;if(!OrbitClock.ringing(this,id)){stopSelf();return START_NOT_STICKY};ringId=id;active=this
-        startForeground(201,OrbitClock.notification(this,id,intent.getStringExtra("label")?:"Orbit alarm"))
+        startForeground(201,OrbitClock.notification(this,id,intent.getStringExtra("label")?:"Orbit alarm",update=intent.getBooleanExtra("posted",false)))
         player?.release();player=null
         if(wake?.isHeld==true)wake?.release();wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Orbit:alarm").apply{acquire(125000)}
         val selectedTone = intent.getStringExtra("tone") ?: "orbit"

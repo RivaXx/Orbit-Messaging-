@@ -62,3 +62,17 @@ body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note)
 .nova-float.talking .nova-arm{animation:nova-greet 1.9s ease-in-out infinite}
 .nova-float.talking .nova-glove-right{animation:nova-fidget .5s alternate infinite}
 @keyframes nova-syllables{0%,100%{transform:scale(1,.35)}20%{transform:scale(.76,2.2)}42%{transform:scale(.96,.5)}70%{transform:scale(.84,1.65)}}
+.nova-float{width:var(--nova-size,62px)}
+.nova-float .nova-handle{opacity:var(--nova-opacity,1)}
+.nova-float.awake{opacity:1}
+.nova-float .nova-dismiss{position:absolute;right:0;top:0;transform:translate(12%,-40%);display:grid;place-items:center;border:none;background:transparent;box-shadow:none;pointer-events:auto;width:32px;height:32px;padding:5px;cursor:pointer;touch-action:manipulation}
+.nova-float .nova-dismiss svg{display:block;animation:none!important;width:20px;height:20px;border-radius:50%;background:#131b29e6;color:white;border:1px solid #ffffff6b}
+.nova-float.near-left .nova-dismiss{left:0;right:auto;transform:translate(-12%,-40%)}
+.nova-float.near-top .nova-dismiss{top:auto;bottom:0;transform:none}
+.nova-float[style] .nova-dismiss:focus-visible{outline:2px solid #ffad34}
+.nova-display-options{display:grid;gap:8px;padding:12px 14px;border:1px solid #93a4bb45;border-radius:18px}
+.nova-display-options label{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.nova-display-options output{font-variant-numeric:tabular-nums}
+.nova-display-options input[type=range]{width:100%;height:30px;accent-color:#ffad26;cursor:pointer}
+.nova-display-options button{background:#8196bc20;color:inherit;border:1px solid #93a4bb45;border-radius:14px;min-height:44px}
+body:has(.orbit-msg-overlay) .nova-float{visibility:hidden}

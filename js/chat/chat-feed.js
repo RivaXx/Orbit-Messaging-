@@ -1433,9 +1433,8 @@ function showQuickReactionPicker(rowNode, msg, coords) {
     overlay.addEventListener('click', e => {
         if (e.target === overlay) overlay.remove();
     });
-    overlay.addEventListener('touchstart', e => {
-        if (e.target === overlay) overlay.remove();
-    }, { passive: true });
+    // Keep the backdrop in place through touchend to avoid tapping through to a message.
+    overlay.style.touchAction = 'manipulation';
 
     // ── 1. Emoji Reaction Pill Bar ──
     const bar = document.createElement('div');

@@ -37,6 +37,41 @@ await p.evaluate(()=>OrbitVoice.speaking(true));
 assert.equal(await p.locator('.nova-float .nova-smile').evaluate(el=>getComputedStyle(el).animationName),'nova-syllables');
 await p.evaluate(()=>{OrbitVoice.speaking(false);document.getElementById('nova-talk').click()});
 assert.equal(await p.locator('.nova-float.talking').count(),0);
+await p.locator('.nova-dismiss').tap();
+assert.equal(await p.locator('.nova-float').isVisible(),false);
+await p.evaluate(()=>{
+ for(const [id,value] of [['nova-size',50],['nova-opacity',45]]){
+ const el=document.getElementById(id);el.value=value;el.dispatchEvent(new Event('input'));
+ }
+ document.getElementById('nova-restore').click();
+});
+assert.equal(await p.locator('.nova-handle').evaluate(e=>getComputedStyle(e).opacity),'0.45');
+assert.equal((await p.locator('.nova-handle').boundingBox()).width,50);
+await p.evaluate(()=>{
+ const list=document.getElementById('main-chats-list');
+ for(const n of ['a','b']){
+  const card=document.createElement('button');card.textContent=n;card.id='test-card-'+n;
+  list.append(card);attachChatCardSelectHandler(card,n,n,false);
+ }
+ document.querySelector('#test-card-a').dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true}));
+});
+await p.waitForFunction(()=>isInChatSelectionMode());
+await p.evaluate(()=>{
+ const card=document.querySelector('#test-card-a');
+ card.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));card.click();
+ document.querySelector('#test-card-b').click();
+});
+assert.equal(await p.locator('.selected-chat-card').count(),2);
+await p.evaluate(()=>document.body.click());
+assert.equal(await p.evaluate(()=>isInChatSelectionMode()),false);
+assert.equal(await p.locator('.selected-chat-card').count(),0);
+await p.evaluate(()=>{
+ const row=document.querySelector('#test-card-a');
+ showQuickReactionPicker(row,{id:'test-297',text:'Test',sender_id:'other'});
+});
+await p.touchscreen.tap(2,300);
+assert.equal(await p.locator('.orbit-msg-overlay').count(),0);
+console.log('PASS outside dismissal, multi-select, close, reset, size and opacity');
 const beforeMove=await p.locator('.nova-handle').boundingBox();
 await p.mouse.move(beforeMove.x+25,beforeMove.y+25);await p.mouse.down();
 await p.mouse.move(80,230,{steps:5});await p.mouse.up();

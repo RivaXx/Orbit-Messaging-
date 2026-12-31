@@ -41,6 +41,7 @@
             startY = y;
             isLongPress = false;
             clearTimeout(pressTimer);
+            if (isSelectionMode) return;
             pressTimer = setTimeout(() => {
                 isLongPress = true;
                 if (navigator.vibrate) {
@@ -112,6 +113,7 @@
      */
     function enterChatSelectionMode(roomId, title, isGroup, cardEl) {
         isSelectionMode = true;
+        selectedRooms.forEach(({cardEl})=>cardEl?.classList.remove('selected-chat-card'));
         selectedRooms.clear();
         selectedRooms.set(roomId, { cardEl, title, isGroup });
         cardEl.classList.add('selected-chat-card');
@@ -396,6 +398,30 @@
         getMutedRooms,
         getArchivedRooms
     };
+
+    // Cancel on a distinct tap, never on release of the original long press or scroll.
+    function dismiss(event) {
+        const escape = event.type === 'keydown';
+        if (escape && event.key !== 'Escape') return;
+        const target = event.target;
+        if (document.querySelector('dialog[open]') || target.closest?.('.glass-modal-overlay.active')) return;
+        const overlay = document.querySelector('.orbit-msg-overlay');
+        if (overlay) {
+            if (!escape && (!target.closest?.('.orbit-msg-overlay') || target.closest?.('.reaction-quick-bar,.msg-bubble-action-menu'))) return;
+            overlay.remove();
+            window.contextActiveMessage = null;
+        } else if (isSelectionMode) {
+            if (!escape && target.closest?.('#chats-context-bar,#main-chats-list [data-room-id]')) return;
+            exitChatSelectionMode();
+        } else if (document.querySelector('#screen-chat.active #message-selection-bar:not([hidden])') && typeof orbitEndMessageSelection === 'function') {
+            if (!escape && target.closest?.('#message-selection-bar,.msg-bubble-card')) return;
+            orbitEndMessageSelection();
+        } else return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+    document.addEventListener('click',dismiss,true);
+    document.addEventListener('keydown',dismiss,true);
 
     window.exitChatSelectionMode = exitChatSelectionMode;
     window.beginChatSelection=beginChatSelection;
