@@ -58,3 +58,7 @@ body.nova-enabled:has(:is(#screen-dash,#screen-chat,#screen-profile,#modal-note)
 @keyframes nova-step{50%{transform:rotate(-23deg)}}
 @keyframes nova-kick{25%{transform:rotate(-9deg)}50%,60%{transform:rotate(47deg)}}
 @keyframes nova-fidget{to{transform:rotate(18deg)}}
+.nova-float.talking .nova-smile{animation:nova-syllables .48s linear infinite;transform-origin:center;transform-box:fill-box}
+.nova-float.talking .nova-arm{animation:nova-greet 1.9s ease-in-out infinite}
+.nova-float.talking .nova-glove-right{animation:nova-fidget .5s alternate infinite}
+@keyframes nova-syllables{0%,100%{transform:scale(1,.35)}20%{transform:scale(.76,2.2)}42%{transform:scale(.96,.5)}70%{transform:scale(.84,1.65)}}

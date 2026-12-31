@@ -111,7 +111,7 @@
   if(visible.has(floating)&&!anchor&&!floating.matches('.talking,.awake')){
    const key=calendar(now)+time.greeting;
    if(key!==lastGreeting){
-    lastGreeting=key;perform('wave',time.greeting);
+    lastGreeting=key;perform('wave',time.greeting);window.OrbitVoice?.greet?.(time.greeting);
     nextSurprise=+now+30000;
    }else if(+now>=nextSurprise){
     const choices=['dance','sparkle','kick','wink','wave'].filter(k=>k!==lastAction);

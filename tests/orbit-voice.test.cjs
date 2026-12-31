@@ -50,3 +50,15 @@ test('Nova Hindi, Hinglish and conversational navigation keep message content in
  assert.equal(understand('Alex ko message bhejo See You!'),'message Alex saying See You');
  assert.equal(understand('नोट लिखो आज की बैठक'),'new note आज की बैठक');
 });
+test('Nova understands mixed scripts and uses alternatives only for safe navigation',()=>{
+ const {understand,bestTranscript,parse}=context.window.OrbitVoice;
+ for(const [speech,route] of [['कृपया नोट्स खोल दीजिए','notes'],['mere expenses open kar do','expenses'],['Hey Nova, open up calendar','calendar'],['कैलक्युलेटर ओपन करो','calculator'],['जरा टॉर्च खोल दो','torch']]){
+  assert.equal(parse(understand(speech)),route,speech);
+ }
+ assert.equal(understand('पंद्रह मिनट का टाइमर लगा दो'),'start a timer for 15 minutes');
+ assert.equal(understand('Ajay ko message bhej do I will call'),'message Ajay saying I will call');
+ assert.equal(bestTranscript(['कैल कुले टर','कैलकुलेटर खोलो']),'कैलकुलेटर खोलो');
+ assert.equal(bestTranscript(['unrecognized','open notes','open calculator']),'unrecognized');
+ assert.equal(bestTranscript(['message Ajay saying hello','open notes']),'message Ajay saying hello');
+ assert.equal(bestTranscript(['unknown','send message']),'unknown');
+});

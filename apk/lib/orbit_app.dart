@@ -178,7 +178,12 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
 
   Future<void> _submit() async {
     final pin = _pin.text;
-    if (_busy || pin.length != 4) return;
+    if (_busy) return;
+    final creating = _gate == _Gate.setup || _gate == _Gate.replace;
+    if (pin.length != 6 && (creating || pin.length != 4)) {
+      setState(() => _error = creating ? 'Enter six digits.' : 'Enter your current 4 or 6 digit PIN.');
+      return;
+    }
     final startingGate = _gate;
     if (_gate == _Gate.setup || _gate == _Gate.replace) {
       if (_firstPin == null) {
@@ -356,7 +361,7 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
         ] else ...[
           if (creating)
             const Text(
-              'Choose four digits to protect Orbit on this phone.',
+              'Choose six digits to unlock Orbit and your chats on this phone.',
               textAlign: TextAlign.center,
             ),
           const SizedBox(height: 12),
@@ -371,10 +376,10 @@ class _OrbitHomeState extends State<OrbitHome> with WidgetsBindingObserver {
             autocorrect: false,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(4),
+              LengthLimitingTextInputFormatter(6),
             ],
             decoration: InputDecoration(
-              labelText: _firstPin != null ? 'Confirm PIN' : '4-digit PIN',
+              labelText: _firstPin != null ? 'Confirm PIN' : creating ? '6-digit PIN' : 'Current PIN',
               errorText: _error,
               errorMaxLines: 3,
               border: const OutlineInputBorder(),

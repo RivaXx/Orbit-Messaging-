@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-295';
+const CACHE_NAME = 'orbit-runtime-296';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
     "./assets/wallpapers/tide.svg",
     "./assets/wallpapers/voyage-motion.svg",
     "./assets/wallpapers/voyage.svg",
-    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=294", "./studio.css?v=287", "./js/orbit-studio.js?v=285",
+    "./planner.css?v=285", "./js/orbit-planner.js?v=285", "./js/orbit-voice.js?v=296", "./studio.css?v=287", "./js/orbit-studio.js?v=285",
     "./assets/clock/aurora.png", "./assets/clock/aurora-motion.png",
     "./assets/clock/dunes.png", "./assets/clock/dunes-motion.png",
     "./assets/clock/voyage.png", "./assets/clock/voyage-motion.png",
@@ -32,7 +32,7 @@ const PRECACHE_URLS = [
     "./assets/clock/nova-motion.png",
     "./assets/clock/orbital-sun.png", "./assets/clock/aurora.wav", "./assets/clock/marimba.wav", "./assets/clock/pulse.wav", "./assets/clock/bells.wav", "./assets/clock/sunrise.wav", "./assets/clock/lighthouse.wav",
     "./assets/fonts/Inter.ttf", "./assets/fonts/JetBrainsMono.ttf", "./countdowns.css?v=268", "./preferences.css?v=277", "./assets/wallpapers/lunar.svg", "./assets/wallpapers/grove.svg", "./assets/wallpapers/sorbet.svg", "./js/orbit-countdowns.js?v=268", "./js/countdown-core.mjs?v=267",
-    "./chat-refinement.css?v=chat-265", "./js/chat-refinement.js?v=chat-265",
+    "./chat-refinement.css?v=296", "./js/chat-refinement.js?v=chat-265",
     "./assets/vendor/cropper.min.js", "./assets/vendor/cropper.min.css",
     "./admin-storage.css?v=cleanup-262",
     "./js/admin-storage.js?v=countdown-266",
@@ -54,10 +54,10 @@ const PRECACHE_URLS = [
     "./js/orbit-activity.js?v=firebase-240",
     "./js/orbit-note-sharing.js?v=notes-fullscreen-220",
     "./smooth-ui.css?v=orbit-1.11.0",
-    "./weather-companion.css?v=295",
+    "./weather-companion.css?v=296",
     "./js/render-policy.js?v=orbit-1.11.0",
     "./js/notification-content.js?v=orbit-1.11.0",
-    "./js/weather-companion.js?v=295",
+    "./js/weather-companion.js?v=296",
     "./assets/brand/orbit.png",
     "./assets/brand/badge.png",
     "./experience.css?v=experience-190",
@@ -195,7 +195,7 @@ const PRECACHE_URLS = [
     "./js/chat-data.js?v=270",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
-    "./js/orbit-encryption.js?v=countdown-266",
+    "./js/orbit-encryption.js?v=296",
     "./encryption.css?v=orbit-1.6.0",
     "./js/e2ee-core.mjs",
     "./js/e2ee-core.mjs?v=previews-257",
@@ -254,7 +254,7 @@ const PRECACHE_URLS = [
     "./js/chat-select.js?v=orbit-1.6.0",
     "./js/chat-share.js?v=orbit-1.6.0",
     "./js/chat/message-controls.js?v=orbit-1.6.0",
-    "./js/chat/chat-history.js?v=275",
+    "./js/chat/chat-history.js?v=296",
     "./js/chat/chat-feed.js?v=293",
     "./js/chat/chat-dispatcher.js?v=chat-265",
     "./js/chat/chat-realtime.js?v=workspace-258",

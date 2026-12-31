@@ -472,15 +472,27 @@
   const stillOpen=()=>epoch===operationEpoch&&document.getElementById(dialog.id)===dialog;
   try{
    if(restoring&&!unlocked)await restoring;
+   else if(!unlocked&&window.OrbitDevice)await restoreTrusted();
    if(!stillOpen())return;
    const record=records.get(id)||await result(rawFrom('orbit_encryption_keys').select('*').eq('user_id',id).maybeSingle());
    if(!stillOpen())return;checkOwner(id);
    const android=!!window.OrbitDevice;
    status.textContent=unlocked?'Encrypted chats are unlocked.':record?'Enter your recovery passphrase to restore chats on this device.':'Set up encrypted chats.';
-   if(record){addText(dialog,'small','Your identity fingerprint');addText(dialog,'code',fingerprint(record.fingerprint));}
+   if(record){
+    const details=document.createElement('details');
+    addText(details,'summary','Your identity fingerprint');
+    addText(details,'code',fingerprint(record.fingerprint));dialog.append(details);
+   }
    addVerification(dialog,id,unlocked?room:null,peer);
    if(unlocked){
-    if(android)addText(dialog,'p','Your Orbit PIN or biometrics unlock the chat key stored on this phone.');
+    if(android){
+     addText(dialog,'p','Use your Orbit app lock for everyday access. Keep your recovery code for a new phone or reinstall.');
+     const upgrade=addButton(dialog,'Set or change 6-digit PIN',async()=>{
+      dialog.close();dialog.remove();
+      try{await OrbitDevice('changePin');}catch{showToast('Could not open PIN settings. Try again.','error');}
+     });
+     upgrade.className='pin-upgrade';
+    }
     addButton(dialog,'Lock encrypted chats',async()=>{
      const input=document.getElementById('msg-input');if(input?.value&&room)await saveDraft(room,input.value);
      if(typeof _persistMessageOutbox==='function')await _persistMessageOutbox(id);
@@ -492,7 +504,7 @@
     });
     return;
    }
-   if(android)addText(dialog,'p','After setup, your Orbit PIN or biometrics unlock chats on this phone. Save the recovery code for a new device or reinstall.');
+   if(android)addText(dialog,'p','Restore once on this phone, then use your app lock for everyday access. Save the recovery code for a new device or reinstall.');
    else addText(dialog,'p','Keep your recovery passphrase somewhere safe so you can restore your encrypted chats.');
    const label=addText(dialog,'label',android&&!record?'Recovery code':'Recovery passphrase');
    const input=document.createElement('input');input.type='password';input.autocomplete=record?'current-password':'new-password';input.minLength=20;input.maxLength=256;label.append(input);

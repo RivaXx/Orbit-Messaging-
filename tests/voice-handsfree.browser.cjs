@@ -27,6 +27,16 @@ await p.evaluate(()=>OrbitVoice.receive({session:ticket,kind:'ready',value:''}))
 assert.equal(await p.locator('dialog[open]').count(),0,'mic toggle should not open a dialog');
 await p.waitForSelector('.nova-float',{state:'visible'});
 assert.equal(await p.locator('.nova-float').evaluate(x=>getComputedStyle(x).pointerEvents),'none');
+await p.evaluate(()=>{
+ document.getElementById('nova-talk').click();
+ document.getElementById('nova-language').value='hi-IN';
+ OrbitVoice.greet('Good morning!');
+});
+assert.equal(await p.evaluate(()=>speechLog.args.text),'सुप्रभात!');
+await p.evaluate(()=>OrbitVoice.speaking(true));
+assert.equal(await p.locator('.nova-float .nova-smile').evaluate(el=>getComputedStyle(el).animationName),'nova-syllables');
+await p.evaluate(()=>{OrbitVoice.speaking(false);document.getElementById('nova-talk').click()});
+assert.equal(await p.locator('.nova-float.talking').count(),0);
 const beforeMove=await p.locator('.nova-handle').boundingBox();
 await p.mouse.move(beforeMove.x+25,beforeMove.y+25);await p.mouse.down();
 await p.mouse.move(80,230,{steps:5});await p.mouse.up();

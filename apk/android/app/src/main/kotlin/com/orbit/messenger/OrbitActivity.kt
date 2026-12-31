@@ -162,17 +162,33 @@ class OrbitActivity : FlutterFragmentActivity() {
     private var speaker:android.speech.tts.TextToSpeech?=null
     private var speechReady=false
     private var nextSpeech=""
+    private var speechId = 0L
+    private fun speaking(id:String?, active:Boolean) = runOnUiThread {
+        if (!isDestroyed && id == speechId.toString() && (!active || (resumedVoice && unlocked))) {
+            page?.evaluateJavascript("window.OrbitVoice?.speaking?.($active)",null)
+        }
+    }
     private fun speakReply(text:String){
         nextSpeech=text.take(220)
         if(nextSpeech.isBlank()){speaker?.stop();return}
         if(speaker==null){
             speaker=android.speech.tts.TextToSpeech(applicationContext){status->runOnUiThread{
                 speechReady=status==android.speech.tts.TextToSpeech.SUCCESS
-                if(speechReady&&resumedVoice&&unlocked&&!isDestroyed)speakReply(nextSpeech)
+                if(speechReady){
+                    speaker?.setOnUtteranceProgressListener(object: android.speech.tts.UtteranceProgressListener(){
+                        override fun onStart(id:String?){ speaking(id,true) }
+                        override fun onDone(id:String?){ speaking(id,false) }
+                        @Deprecated("Legacy TTS callback")
+                        override fun onError(id:String?){ speaking(id,false) }
+                        override fun onStop(id:String?, interrupted:Boolean){ speaking(id,false) }
+                    })
+                    if(resumedVoice&&unlocked&&!isDestroyed)speakReply(nextSpeech)
+                } else { speaker?.shutdown(); speaker=null }
             }}
         }else if(speechReady){
             speaker?.language=java.util.Locale.forLanguageTag(if(nextSpeech.any{it.code in 0x900..0x97f})"hi-IN" else "en-IN")
-            speaker?.speak(nextSpeech,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"orbit-reply")
+            val id=(++speechId).toString()
+            if(speaker?.speak(nextSpeech,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,id)==android.speech.tts.TextToSpeech.ERROR) speaking(id,false)
         }
     }
     override fun onPause() {
@@ -680,7 +696,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                             voice.listen(request.optJSONObject("args")?.optString("language","en-IN")?:"en-IN") { text, error ->
                                 if(!isDestroyed){
                                     if(error!=null)answer.put("error",error)
-                                    else answer.put("value",if(unlocked && !changingPin)text else "")
+                                    else answer.put("value",if(unlocked && !changingPin)org.json.JSONArray(text) else org.json.JSONArray())
                                     reply.postMessage(answer.toString())
                                 }
                             }
@@ -915,7 +931,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             "clockSettings" -> { if(Build.VERSION.SDK_INT>=31)startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:$packageName"))); true }
             "removeAppPin" -> {
                 check(unlocked && vault.hasPin) { "Unlock Orbit first." }
-                val input = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; filters = arrayOf(android.text.InputFilter.LengthFilter(4)); hint = "Current app PIN" }
+                val input = android.widget.EditText(this).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD; filters = arrayOf(android.text.InputFilter.LengthFilter(6)); hint = "Current app PIN" }
                 val dialog = android.app.AlertDialog.Builder(this).setTitle("Turn off app PIN lock?").setMessage("Orbit will open without a PIN on this device. Anyone using your unlocked phone can open Orbit. Confirm your current PIN to continue.").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Turn off",null).create()
                 dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { val error=vault.verify(input.text.toString());if(error!=null){input.error=error}else{vault.disablePinLock();dialog.dismiss();Toast.makeText(this,"App PIN lock turned off. You can enable it with Change app PIN.",Toast.LENGTH_LONG).show()} } }
                 dialog.show(); null

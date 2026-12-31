@@ -164,7 +164,7 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
         if (statusEl) {
             statusEl.innerHTML = isSelf
                 ? '<i class="fa-solid fa-cloud" style="font-size:10px;"></i> Personal Cloud'
-                : '<i class="fa-solid fa-lock" style="font-size:10px; color:var(--online);"></i> New messages are encrypted';
+                : '<i class="fa-solid fa-lock" style="font-size:10px; color:var(--online);"></i> Encrypted now';
         }
 
         const av = document.getElementById('chat-header-avatar');

@@ -44,8 +44,8 @@ internal class DeviceVault(context: Context) {
     }
 
     fun setPin(pin: String) {
-        require(Regex("[0-9]{4}").matches(pin)) { "Use four digits." }
-        require(pin.toSet().size > 1 && pin !in setOf("1234", "4321", "0123", "9876", "1212", "1122", "2580")) {
+        require(Regex("[0-9]{6}").matches(pin)) { "Use six digits." }
+        require(pin.toSet().size > 1 && pin !in setOf("123456", "654321", "012345", "987654", "121212", "112233", "123123")) {
             "Choose a less predictable PIN."
         }
         val salt = ByteArray(32).also(random::nextBytes)

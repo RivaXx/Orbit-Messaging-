@@ -56,7 +56,7 @@
     <link rel="stylesheet" href="clock-reliable.css?v=280">
 <link rel="stylesheet" href="activity.css?v=activity-230">
     <link rel="stylesheet" href="smooth-ui.css?v=orbit-1.11.0">
-    <link rel="stylesheet" href="weather-companion.css?v=295">
+    <link rel="stylesheet" href="weather-companion.css?v=296">
     <link rel="stylesheet" href="app-polish.css?v=orbit-1.6.0">
 <link rel="stylesheet" href="notes.css?v=292">
     <link rel="stylesheet" href="stocks.css?v=stocks-180">
@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.29</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.30</div>
                 </div>
             </div>
 
@@ -1125,7 +1125,7 @@
 
         <!-- Chat Header -->
         <div class="chat-nav-bar">
-            <button class="glass-icon-btn touch-fix" onclick="navBackFromChat()" style="width:36px; height:36px;">
+            <button class="glass-icon-btn touch-fix" aria-label="Back to chats" onclick="navBackFromChat()" style="width:36px; height:36px;">
                 <i class="fa-solid fa-chevron-left"></i>
             </button>
             <div id="chat-header-avatar" class="c-av-wrap" style="width:40px; height:40px;" onclick="handleHeaderAvatarClick()">?</div>
@@ -1134,7 +1134,7 @@
                     <div id="chat-target-name" class="chat-target-name">User</div>
                 </div>
                 <div id="chat-target-status" class="chat-target-status">
-                    <i class="fa-solid fa-lock" style="font-size:10px; color:var(--online);"></i> New messages are encrypted
+                    <i class="fa-solid fa-lock" style="font-size:10px; color:var(--online);"></i> Encrypted now
                 </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; position:relative;">
@@ -1296,7 +1296,7 @@
 
                 <!-- 2. Oblong Capsule Pill Input Field -->
                 <div class="input-glass-pill">
-                    <textarea id="msg-input" class="msg-text-input" rows="1" placeholder="Message..." autocapitalize="sentences" autocorrect="on" spellcheck="true" oninput="handleInputResize(this); handleChatInputText(this);" onkeydown="handleInputKeyDown(event)"></textarea>
+                    <textarea id="msg-input" aria-label="Message" class="msg-text-input" rows="1" placeholder="Message..." autocapitalize="sentences" autocorrect="on" spellcheck="true" oninput="handleInputResize(this); handleChatInputText(this);" onkeydown="handleInputKeyDown(event)"></textarea>
                     <button type="button" class="btn-reset touch-fix pill-inner-icon-btn" onpointerdown="event.preventDefault()" onclick="OrbitPicker.open()" title="Emoji, GIF and stickers" aria-label="Emoji, GIF and stickers">
                         <i class="fa-regular fa-face-smile"></i>
                     </button>
@@ -1391,7 +1391,7 @@
                 <label><input id="voice-background" type="checkbox" role="switch"> Keep listening when minimized</label>
                 <label>Nova tap language <select id="nova-language"><option value="mix">Hinglish · Hindi + English</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English (India)</option></select></label>
                 <small>Drag Nova anywhere. Tap to speak using your device speech service, which may process audio online. Offline hands-free listens in English.</small>
-                <label><input type="checkbox" id="nova-talk" role="switch"> Speak assistant replies</label>
+                <label><input type="checkbox" id="nova-talk" role="switch"> Speak greetings and assistant replies</label>
                 <label><input type="checkbox" id="nova-roam" role="switch" checked> Floating clock companion</label>
                 <p id="voice-state">Off</p>
                 <p>Downloads a 38 MB English voice pack once. Recognition runs on this phone. Pauses for calls. Background mode keeps the mic active with a Stop notification. Tap the notification to open a requested tool or review a message. May use extra battery.</p>
@@ -1521,7 +1521,7 @@
             <details class="pref-group" name="preferences" >
                 <summary><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Privacy & data<small>Group invites and encrypted backups</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                 <section class="settings-section-block" id="settings-privacy">
-            <div class="pin-row"><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Change app PIN</button><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('removeAppPin')">Turn off app PIN lock</button></div>
+            <div class="pin-row"><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('changePin')">Set or change 6-digit PIN</button><button type="button" class="btn-reset touch-fix settings-quick-btn orbit-android-only" onclick="OrbitDevice('removeAppPin')">Turn off app PIN lock</button></div>
             <!-- Group Invitation Privacy -->
             <div class="settings-section-title"><span>GROUP INVITATION PRIVACY</span></div>
             <div class="settings-card-group">
@@ -2702,7 +2702,7 @@
 <script defer src="js/orbit-device.js?v=284"></script>
 <script defer src="js/orbit-stickers.js?v=orbit-1.6.0"></script>
 <script defer src="js/config.js?v=chat-273"></script>
-<script defer src="js/orbit-encryption.js?v=countdown-266"></script>
+<script defer src="js/orbit-encryption.js?v=296"></script>
 <link rel="stylesheet" href="encryption.css?v=orbit-1.6.0">
 <script defer src="js/rooms.js?v=285"></script>
     <script defer src="js/chat-actions.js?v=orbit-1.6.0"></script>
@@ -2718,7 +2718,7 @@
     <script defer src="js/chat-select.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/message-controls.js?v=orbit-1.6.0"></script>
-<script defer src="js/chat/chat-history.js?v=275"></script>
+<script defer src="js/chat/chat-history.js?v=296"></script>
     <script defer src="js/chat/chat-feed.js?v=293"></script>
     <script defer src="js/chat/chat-dispatcher.js?v=chat-265"></script>
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
@@ -2812,7 +2812,7 @@
 </div>
 <script defer src="js/orbit-private-photos.js?v=chat-265"></script>
 <script defer src="js/orbit-banner-weather.js?v=286"></script>
-    <script defer src="js/weather-companion.js?v=295"></script>
+    <script defer src="js/weather-companion.js?v=296"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
     <script defer src="js/messaging-experience.js?v=284"></script>
@@ -2844,7 +2844,7 @@
 <script defer src="js/orbit-expenses.js?v=notes-finance-263"></script>
 <link rel="stylesheet" href="admin-storage.css?v=cleanup-262">
 <script defer src="js/admin-storage.js?v=countdown-266"></script>
-<link rel="stylesheet" href="chat-refinement.css?v=chat-265">
+<link rel="stylesheet" href="chat-refinement.css?v=296">
 <script defer src="js/chat-refinement.js?v=chat-265"></script>
 <link rel="stylesheet" href="countdowns.css?v=268">
 <link rel="stylesheet" href="preferences.css?v=277">
@@ -2929,7 +2929,7 @@
 </dialog>
 <link rel="stylesheet" href="planner.css?v=285">
 <script defer src="js/orbit-planner.js?v=285"></script>
-<script defer src="js/orbit-voice.js?v=294"></script>
+<script defer src="js/orbit-voice.js?v=296"></script>
 <link rel="stylesheet" href="studio.css?v=287">
 <script defer src="js/orbit-studio.js?v=285"></script>
 <script defer src="js/orbit-guide.js?v=291"></script>

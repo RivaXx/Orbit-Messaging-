@@ -91,11 +91,13 @@
         return null;
     }
     function understand(raw){
-        let q=raw.trim().replace(/^(?:hey |hi )?(?:nova|नोवा|orbit|ऑर्बिट)[ ,.!]+/i,'').replace(/[।.!?]+$/,'').trim();
+        let q=raw.normalize('NFC').trim().replace(/\s+/g,' ').replace(/^(?:hey |hi )?(?:nova|नोवा|orbit|ऑर्बिट)[ ,.!]+/i,'').replace(/[।.!?]+$/,'').trim();
         q=q.replace(/^(?:(?:can|could|would) you |please |kindly |मुझे |मेरे लिए |mujhe |mere liye |zara |ज़रा )+/i,'');
-        const msg=q.match(/^(.+?) (?:ko|को) (?:message|msg|मैसेज|संदेश) (?:bhejo |karo |भेजो |करो )?(.+)$/i);
+        q=q.replace(/^(?:hey|hello|हेलो|हे|हाय)\s+(?:नोवा|nova|ऑर्बिट|orbit)[, ]+/i,'')
+           .replace(/^(?:(?:please|plz|ज़रा|जरा|मुझे|मेरा|मेरी|मेरे|mere|mera|meri|mujhe|kindly|कृपया|प्लीज|प्लीज़|क्या तुम|क्या आप)\s+)+/i,'');
+        const msg=q.match(/^(.+?) (?:ko|को) (?:message|msg|मैसेज|संदेश) (?:bhej do |bhejo |karo |भेज दो |भेजो |करो )?(.+)$/i);
         if(msg)return 'message '+msg[1]+' saying '+msg[2];
-        const note=q.match(/^(?:ek |एक )?(?:note|नोट) (?:likho|banao|लिखो|बनाओ)\s+(.+)$/i);
+        const note=q.match(/^(?:ek |एक )?(?:note|नोट) (?:likho|likh do|banao|bana do|लिखो|लिख दो|बनाओ|बना दो)\s+(.+)$/i);
         if(note)return 'new note '+note[1];
         const search=q.match(/^(?:notes|नोट्स) (?:mein|me|में) (.+?) (?:dhundo|khojo|ढूंढो|खोजो)$/i);
         if(search)return 'find notes for '+search[1];
@@ -103,13 +105,27 @@
         q=q.toLowerCase().replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406));
         if(/^(?:abhi |अभी )?(?:kitne baje(?: hain)?|time kya hai|कितने बजे हैं|समय क्या है)$/.test(q))return 'what time is it';
         if(/^(?:aaj |आज )?(?:ka |का )?(?:mausam|मौसम|weather) (?:kaisa hai|कैसा है|batao|बताओ)$/.test(q))return 'what is the weather';
-        const words={'पांच':5,'पाँच':5,'एक':1,'दो':2,'तीन':3,'दस':10,'बीस':20,ek:1,do:2,teen:3,paanch:5,panch:5,das:10,bees:20};
+        const words={'चार':4,'छह':6,'सात':7,'आठ':8,'नौ':9,'पंद्रह':15,'तीस':30,char:4,chaar:4,saat:7,aath:8,pandrah:15,tees:30,'पांच':5,'पाँच':5,'एक':1,'दो':2,'तीन':3,'दस':10,'बीस':20,ek:1,do:2,teen:3,paanch:5,panch:5,das:10,bees:20};
         const timer=q.match(/^(\S+) (मिनट|सेकंड|घंटे|घंटा|minutes?|seconds?|ghante|minute|hours?) (?:ka |का )?(?:timer|टाइमर)(?: (?:laga do|लगाओ|लगा दो|lagao|start karo))?$/);
         if(timer)return 'start a timer for '+(words[timer[1]]||timer[1])+' '+(/^(?:मिनट|min)/.test(timer[2])?'minutes':/^(?:सेकंड|sec)/.test(timer[2])?'seconds':'hours');
+        q=q.replace(/ (?:please|प्लीज|प्लीज़|na|ना)$/,'')
+           .replace(/ (?:खोल कर दिखाओ|ओपन कर दो|ओपन करो|खोल दीजिए|खोल दो|खोल देना|dikha do|open kar do|khol dena|kholna|khol dijiye|खोलना|चालू करो|दिखा दो)$/,'')
+           .replace(/^(?:ओपन करो |ओपन |open up |go to |launch |show me |show |could i see |can i see )/,'');
         q=q.replace(/^(?:i (?:want|need) (?:to (?:open|see) )?|bring up |pull up |take me (?:to|into) |show me |open |खोलो )/,'').replace(/ (?:khol do|kholo|open karo|dikhao|खोल दो|खोलो|दिखाओ|please)$/,'').replace(/^(?:my |the |mera |mere |मेरा |मेरे )/,'').replace(/ (?:app|ऐप)$/,'');
-        return ({'हिसाब':'expenses','खर्च':'expenses','खर्चे':'expenses','खर्चा':'expenses',kharche:'expenses',kharcha:'expenses','नोट':'notes','कैलकुलेटर':'calculator','कैलकुलेटर खोलना':'calculator','मैसेज':'chats','चैट':'chats','अलार्म':'alarms','समाचार':'news','टाइमर':'timer','कैलेंडर':'calendar','कैलेंडर ऐप':'calendar','मौसम':'weather'})[q]||q;
+        return ({'कैल्कुलेटर':'calculator','कॅल्क्युलेटर':'calculator','कैलक्युलेटर':'calculator','कैलकुलेटर ऐप':'calculator','नोटस':'notes','नोट्स ऐप':'notes','न्यूज़':'news','न्यूज':'news','खर्चों':'expenses','एक्सपेंस':'expenses','एक्सपेंसेस':'expenses','खाते':'debts','कर्ज':'debts','कैलेंडर खोलें':'calendar','कैलैण्डर':'calendar','कैलेंडर दिखाओ':'calendar','कैलेंडर खोलो':'calendar','सेटिंग':'settings','प्रोफाइल':'profile','घड़ी':'clock','घड़ी':'clock','टॉर्च':'torch','स्टॉपवॉच':'stopwatch','दोस्त':'friends','दोस्तों':'friends','कॉन्टैक्ट्स':'friends','चैट्स':'chats','वेदर':'weather','मौसम दिखाओ':'weather','हिसाब':'expenses','खर्च':'expenses','खर्चे':'expenses','खर्चा':'expenses',kharche:'expenses',kharcha:'expenses','नोट':'notes','कैलकुलेटर':'calculator','कैलकुलेटर खोलना':'calculator','मैसेज':'chats','चैट':'chats','अलार्म':'alarms','समाचार':'news','टाइमर':'timer','कैलेंडर':'calendar','कैलेंडर ऐप':'calendar','मौसम':'weather'})[q]||q;
     }
-    window.OrbitVoice={parse,match,spokenMath,alarmTime,task,understand};
+    // Only use lower-ranked hypotheses for navigation. Never substitute dictated text.
+    function bestTranscript(input){
+        const list=Array.isArray(input)?input:[input];
+        const first=String(list[0]||'').trim();
+        if(!first)return '';
+        const phrase=understand(first);
+        if(parse(phrase)||task(phrase)||spokenMath(phrase)||/(?:message|send|note |write|text |call |ko |को |भेज|लिख)/i.test(phrase))return first;
+        const alternatives=list.slice(1).filter(t=>typeof t==='string'&&t.length<80)
+          .map(t=>[t,parse(understand(t))]).filter(([,id])=>id&&!['newalarm','newnote','torch'].includes(id));
+        return new Set(alternatives.map(([,id])=>id)).size===1?alternatives[0][0]:first;
+    }
+    window.OrbitVoice={parse,match,spokenMath,alarmTime,task,understand,bestTranscript};
     if(typeof document==='undefined')return;
     const el=id=>document.getElementById(id);
     const mic=el('orbit-voice'),sheet=el('voice-options'),auto=el('voice-auto'),status=el('voice-hint');
@@ -180,7 +196,7 @@
             const text=await(window.OrbitDevice?OrbitDevice('voiceListen',{prompt:true,language:el('nova-language')?.value||'mix'}):recognize());
             if(session!==serial)return;
             running=false;show('');
-            await command(text,false);
+            await command(bestTranscript(text),false);
         }catch(e){if(session===serial)error(e.message||'Voice commands unavailable.')}
     }
     function receive({session,kind,value}){
@@ -292,26 +308,46 @@
         }finally{if(review.open)send.disabled=!body.value.trim()}
     }
     const talk=el('nova-talk'),roam=el('nova-roam');
-    function reply(text){
-        showToast(text,'info');
+    let speechWatch,utterance=0;
+    function speaking(active){
+        clearTimeout(speechWatch);
+        document.querySelector('.nova-float')?.classList.toggle('talking',active);
+        if(active)speechWatch=setTimeout(()=>speaking(false),22000);
+    }
+    window.OrbitVoice.speaking=speaking;
+    function silence(){
+        utterance++;speaking(false);
+        window.speechSynthesis?.cancel();
+        if(window.OrbitDevice)void OrbitDevice('novaSpeak',{text:''}).catch(()=>{});
+    }
+    function reply(text,greeting=false){
+        if(!greeting)showToast(text,'info');
         if(!talk?.checked||!available())return;
-        if(window.OrbitDevice)void OrbitDevice('novaSpeak',{text}).catch(()=>{});
+        if(window.OrbitDevice)void OrbitDevice('novaSpeak',{text}).catch(()=>speaking(false));
         else if(window.speechSynthesis){
             const line=new SpeechSynthesisUtterance(text);
+            const id=++utterance;
+            line.lang=/[ऀ-ॿ]/.test(text)?'hi-IN':'en-IN';
+            line.onstart=()=>{if(id===utterance)speaking(true)};
+            line.onend=line.onerror=()=>{if(id===utterance)speaking(false)};
             speechSynthesis.cancel();speechSynthesis.speak(line);
         }
     }
     const language=el('nova-language');
     if(language)language.onchange=()=>localStorage.setItem(key()+'.lang',language.value);
+    window.OrbitVoice.greet=text=>{
+        if(!talk?.checked||!available()||working||review.open||running&&!enabled())return;
+        const hindi={'Good morning!':'सुप्रभात!','Good afternoon!':'नमस्ते! दोपहर कैसी चल रही है?','Good evening!':'शुभ संध्या!','Good night!':'शुभ रात्रि!','Still awake?':'अभी तक जाग रहे हो?'};
+        reply(language?.value==='hi-IN'?hindi[text]||text:text,true);
+    };
     window.OrbitVoice.talkNow=async()=>{
         if(!available()||working||(!window.OrbitDevice&&!Speech))return;
         if(running&&!enabled()){stop();return;}
         const restore=enabled();
         if(running)stop();
-        const avatar=document.querySelector('.nova-float');
-        avatar?.classList.add('talking');
+        silence();
         try{await start(false,true);}
-        finally{avatar?.classList.remove('talking');if(restore&&enabled()&&available()){failed=false;sync();}}
+        finally{if(restore&&enabled()&&available()){failed=false;sync();}}
     };
     function preferences(){
         if(language)language.value=localStorage.getItem(key()+'.lang')||'mix';
@@ -321,7 +357,10 @@
     }
     for(const [field,suffix] of [[talk,'.speech'],[roam,'.float']])if(field)field.onchange=()=>{
         localStorage.setItem(key()+suffix,field.checked?'yes':'no');preferences();
-        if(field===talk&&!field.checked){window.speechSynthesis?.cancel();if(window.OrbitDevice)OrbitDevice('novaSpeak',{text:''}).catch(()=>{});}
+        if(field===talk){
+            if(!field.checked)silence();
+            else if(window.OrbitWeatherCompanion)window.OrbitVoice.greet(OrbitWeatherCompanion.clockTime(new Date()).greeting);
+        }
     };
     async function command(raw,automatic){
         if(!available()||!raw||(automatic&&!wake.test(raw)))return;
@@ -443,7 +482,8 @@
             instance.lang=el('nova-language')?.value==='hi-IN'?'hi-IN':'en-IN';
             instance.continuous=false;
             instance.interimResults=false;
-            instance.onresult=e=>resolve(e.results[0][0].transcript);
+            instance.maxAlternatives=5;
+            instance.onresult=e=>resolve(Array.from(e.results[0],item=>item.transcript));
             instance.onend=()=>resolve('');
             instance.onerror=()=>reject(Error('Check microphone access and try again.'));
             instance.start();
@@ -498,7 +538,7 @@
     body.oninput=()=>send.disabled=!recipient||!body.value.trim();
     el('voice-cancel').onclick=()=>review.close();
     review.onclose=()=>{recipient=null;body.value='';el('voice-peer').textContent='';el('voice-friends').replaceChildren()};
-    const pause=()=>{paused=true;
+    const pause=()=>{paused=true;silence();
         if(enabled()&&background.checked){clearTimeout(pending);serial++;running=false;show('')}
         else stop(true);if(review.open)review.close()};
     const resume=()=>{paused=false;sync();if(window.OrbitDevice)setTimeout(takeRequest,200)};
