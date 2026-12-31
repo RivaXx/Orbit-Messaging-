@@ -41,6 +41,7 @@ class OrbitClockRingActivity : Activity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                 WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.statusBarColor = background
         window.navigationBarColor = background
         render(intent)
@@ -69,7 +70,8 @@ class OrbitClockRingActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         val id = intent.data?.lastPathSegment ?: return finish()
         if (!OrbitClock.ringing(this, id)) return finish()
-        OrbitWake.opened(this,"alarm",intent.getBooleanExtra("automatic",false))
+        awaitingFocus=true
+        if(hasWindowFocus())recordScreen()
         val timer = id == "timer"
         motion?.cancel()
         val scene = OrbitClock.scene(this)
@@ -140,6 +142,7 @@ class OrbitClockRingActivity : Activity() {
         val music=OrbitClock.music(this)
         val actions=mutableListOf("stop" to if (timer) "Stop timer" else "Stop alarm",
             "snooze" to "Snooze 5 min")
+        if(id==OrbitClock.TEST_ID) actions.removeAll{it.first=="snooze"}
         if(!timer && music.isNotEmpty()) actions.add(0,"music" to "Stop & play music")
         for ((action, title) in actions) {
             val primary = action == "stop"
@@ -190,7 +193,14 @@ class OrbitClockRingActivity : Activity() {
         })
     }
 
+    private var awaitingFocus=false
+    private fun recordScreen(){
+        if(!awaitingFocus)return
+        awaitingFocus=false
+        OrbitWake.opened(this,"alarm",intent.getBooleanExtra("automatic",false))
+    }
     override fun onWindowFocusChanged(hasFocus:Boolean) {
+        if(hasFocus)recordScreen()
         super.onWindowFocusChanged(hasFocus)
         if(hasFocus) motion?.start() else {motion?.cancel();video?.checkPlayer()}
     }

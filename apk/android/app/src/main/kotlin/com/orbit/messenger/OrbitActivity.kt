@@ -1018,7 +1018,11 @@ class OrbitActivity : FlutterFragmentActivity() {
             "pushHeartbeat" -> { OrbitPush.webHeartbeat = SystemClock.elapsedRealtime(); true }
             "notificationStatus" -> notifications.enabled()
             "alertChannelSettings" -> {
-                val channel=if(args.optString("kind")=="alarm")OrbitClock.CHANNEL else "orbit-incoming-ring-v3"
+                val channel=when(args.optString("kind")){
+                    "alarm" -> OrbitClock.CHANNEL
+                    "message" -> "orbit-messages-v1"
+                    else -> "orbit-incoming-ring-v3"
+                }
                 if(Build.VERSION.SDK_INT>=26 && getSystemService(android.app.NotificationManager::class.java).getNotificationChannel(channel)!=null)
                     startActivity(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,channel))
@@ -1026,6 +1030,34 @@ class OrbitActivity : FlutterFragmentActivity() {
                 true
             }
             "notificationDiagnostics" -> OrbitPush.diagnostics(this)
+            "testLockScreen" -> {
+                check(unlocked && hasWindowFocus())
+                OrbitClock.test(this)
+            }
+            "xiaomiPermissions" -> {
+                check(unlocked)
+                val page=Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").putExtra("extra_pkgname",packageName)
+                runCatching{startActivity(page)}.getOrElse{
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName")))
+                }
+                true
+            }
+            "lockScreenBackup" -> {
+                check(unlocked && hasWindowFocus())
+                if(!args.optBoolean("enabled"))OrbitWake.enableBackup(this,false)
+                else android.app.AlertDialog.Builder(this)
+                    .setTitle("Back up lock-screen alerts?")
+                    .setMessage("Only use this if the alarm test rings without showing its screen. Android’s Display over other apps permission is broad. Orbit uses it to retry a missed alarm or call screen while locked. It does not unlock your phone. You can revoke access in Android settings.")
+                    .setNegativeButton("Cancel",null)
+                    .setPositiveButton("Continue"){_,_->
+                        if(android.provider.Settings.canDrawOverlays(this))OrbitWake.enableBackup(this,true)
+                        else runCatching{
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))
+                            OrbitWake.enableBackup(this,true)
+                        }.onFailure{android.widget.Toast.makeText(this,"Open Android special app access settings",android.widget.Toast.LENGTH_LONG).show()}
+                    }.show()
+                true
+            }
             "notificationAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName))
             "backgroundAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             "fullScreenCallSettings" -> {

@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.32",
-  "versionCode": 298,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.32/Orbit-Messenger-v1.24.32.apk",
-  "summary": "Lock screen calls and alarms, message cards and background update checks",
+  "versionName": "1.24.33",
+  "versionCode": 299,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.33/Orbit-Messenger-v1.24.33.apk",
+  "summary": "Lock screen delivery, backup and device alarm test",
   "changes": [
-    "Separate incoming call and alarm screens with launch diagnostics.",
-    "Hourly background update checks without resetting on app launch.",
-    "Grouped message history and better handling of dismissed notifications."
+    "One immediate ringing alert for calls and alarms.",
+    "Test a locked phone in 15 seconds in Check notification delivery.",
+    "Optional lock screen backup, Xiaomi settings and private message cards."
   ],
-  "sha256": "74b0bc2ec7ad4551c04b870ed1664baaec902ebcc4481aef4c9dd45766743a6c",
-  "bytes": 111230941,
+  "sha256": "22f38baf5cc3f2420def2a0afbc85fd0dafa41409707d6246f5fc933f29a0d5d",
+  "bytes": 111231645,
   "delta": {
-    "baseCode": 297,
-    "baseSha256": "601dee51810c0f80598b762ecf6214f52a8ea862717eb98963f42217d1b90849",
-    "sha256": "2535c4e06833b138b127488f0ce2480e041488a3b0c54350ef47b43dc6cb2f3c",
-    "bytes": 3684713,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.32/Orbit-v1.24.32-from-297.odp"
+    "baseCode": 298,
+    "baseSha256": "74b0bc2ec7ad4551c04b870ed1664baaec902ebcc4481aef4c9dd45766743a6c",
+    "sha256": "f2fae376218166527c90add67962a113b8115c2443c38bca462f4fb05c538c25",
+    "bytes": 3667919,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.33/Orbit-v1.24.33-from-298.odp"
   }
 }

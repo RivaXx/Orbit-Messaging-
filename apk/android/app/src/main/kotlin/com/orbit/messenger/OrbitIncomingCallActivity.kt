@@ -40,10 +40,21 @@ class OrbitIncomingCallActivity:Activity() {
         show(intent)
     }
     override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);show(intent)}
+    private var awaitingFocus=false
+    private fun recordScreen(){
+        if(!awaitingFocus)return
+        awaitingFocus=false
+        OrbitWake.opened(this,"call",intent.data?.lastPathSegment=="ring")
+    }
+    override fun onWindowFocusChanged(hasFocus:Boolean){
+        super.onWindowFocusChanged(hasFocus)
+        if(hasFocus)recordScreen()
+    }
     private fun show(intent:Intent){
         val row=OrbitIncomingPush.current(this);val path=intent.data?.pathSegments
         if(row==null||path?.size!=2||path[0]!=row.optString("id")||intent.getStringExtra("orbit-call-token")!=row.optString("token")||row.optBoolean("declining")){finish();return}
-        OrbitWake.opened(this,"call",path[1]=="ring")
+        awaitingFocus=true
+        if(hasWindowFocus())recordScreen()
         call=row;handler.removeCallbacksAndMessages(null);handler.postDelayed({finish()},(row.getLong("expires")-System.currentTimeMillis()).coerceAtLeast(1))
         val compact=resources.configuration.screenHeightDp<700
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(24),dp(if(compact)24 else 42),dp(24),dp(if(compact)20 else 34));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(48,66,91),Color.rgb(22,33,53),Color.rgb(9,17,31)))}

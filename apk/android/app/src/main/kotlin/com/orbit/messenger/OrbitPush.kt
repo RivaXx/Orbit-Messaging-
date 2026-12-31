@@ -94,6 +94,12 @@ internal object OrbitPush {
             .put("callSilent",p.getBoolean("callSilent",false))
             .put("alarmPriority",high(OrbitClock.CHANNEL)).put("callPriority",high("orbit-incoming-ring-v3"))
             .put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
+            .put("lockTest",true)
+            .put("backupEnabled",OrbitWake.backupEnabled(context))
+            .put("backupAllowed",android.provider.Settings.canDrawOverlays(context))
+            .put("xiaomi",listOf(android.os.Build.MANUFACTURER,android.os.Build.BRAND).any{it.lowercase() in listOf("xiaomi","redmi","poco")})
+            .put("messageHigh",high("orbit-messages-v1"))
+            .put("messageSilent",p.getBoolean("silent",false))
             .put("messageChannel", channel == null || channel.importance > 0)
             .put("messageSound", channel == null || channel.sound != null)
             .put("batteryUnrestricted", power.isIgnoringBatteryOptimizations(context.packageName))
@@ -141,21 +147,11 @@ internal object OrbitPush {
                 val preview=p.getBoolean("previews",false)
                 val call=OrbitIncomingPush.stage(context,id,account,data["binding"]!!,data["caller"].orEmpty().ifBlank{"Orbit caller"},now+remaining,preview,data["declineToken"],data["declineExpires"]?.toLongOrNull()?:0,data["avatar"])?:return false
                 if(OrbitIncomingRingService.ringingId==id)return true
-                // Wake the call surface immediately; do not wait for the
-                // foreground service's main-thread startup to display it.
-                val manager=context.getSystemService(android.app.NotificationManager::class.java)
-                if(android.os.Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())runCatching {
-                    val notice=notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining,true)
-                    if(notice!=null){manager.notify(6174,notice);OrbitIncomingPush.earlyNotificationId=id}
-                }
+                // Post the incoming CallStyle exactly once from startForeground.
                 try {
                     val service=android.content.Intent(context,OrbitIncomingRingService::class.java).putExtra("id",id)
                     androidx.core.content.ContextCompat.startForegroundService(context,service)
                 }catch(_:RuntimeException){
-                    if(OrbitIncomingPush.earlyNotificationId==id){
-                        manager.cancel(6174)
-                        OrbitIncomingPush.earlyNotificationId=null
-                    }
                     notifications.incomingCall(id,if(preview)call.getString("title")else "Orbit caller",call.getString("token"),p.getBoolean("callSilent",false),remaining)
                 }
                 p.edit().putLong("lastPostedAt",now).putString("lastResult","Native incoming call posted").apply()

@@ -191,9 +191,40 @@ async function orbitShowNotificationDiagnostics(){
         const title=document.createElement('h2');title.textContent='Notification delivery';dialog.append(title);
         const previewState=window.OrbitCrypto?.notificationPreviewStatus?.();
         const rows=[['Message permission',status.notifications?'Allowed':'Blocked'],['Message channel',status.messageChannel?'Allowed':'Blocked'],['Firebase registration',status.registered?'Connected':'Reconnect needed'],['Device preview key',status.previewReady?'Registered':'Open/unlock Chat security, then reconnect notifications'],['Last message preview',status.lastPreviewResult||'Install the latest APK for preview diagnostics'],['Last sent preview',previewState?.state==='ready'?'Encrypted for '+previewState.devices+' device(s)':previewState?.state||'No message sent yet'],['Background restriction',status.backgroundRestricted?'Restricted by Android':'Not restricted'],['Battery optimization',status.batteryUnrestricted?'Unrestricted':'Optimized — your phone may delay background delivery'],['Last call screen',status.lastCallLaunch||'No result'],['Last alarm screen',status.lastAlarmLaunch||'No result'],['Full-screen calls and alarms',status.fullScreenCalls?'Allowed':'Not allowed'],['Exact alarms',status.exactAlarms===false?'Permission needed':status.exactAlarms?'Allowed':'Check Clock'],['Call alerts',status.callSilent?'Silent calls enabled':status.callPriority===false?'Set Incoming calls to High':'High or default'],['Alarm alerts',status.alarmPriority===false?'Set Alarms and timers to High':'High or default'],['Last device push',status.lastReceivedAt?new Date(status.lastReceivedAt).toLocaleString():'None received yet'],['Receiver result',status.lastResult]];
+        if(status.lockTest){
+            rows.unshift(['Lock screen backup',status.backupEnabled?(status.backupAllowed?'Ready':'Permission needed'):'Off'],
+                ['Message alerts',status.messageSilent?'Silent in Orbit':status.messageHigh===false?'Check channel priority':status.messageSound?'Sound enabled':'Channel muted']);
+        }
         const list=document.createElement('dl');for(const [label,value]of rows){const term=document.createElement('dt'),detail=document.createElement('dd');term.textContent=label;detail.textContent=value;list.append(term,detail);}dialog.append(list);
         const help=document.createElement('p');help.textContent='Swiping Orbit away should retain Firebase registration. On Xiaomi / MIUI / HyperOS, check Orbit’s Lock screen notifications, Show on Lock screen and background pop-up permissions if present. Allow Background autostart and choose No restrictions in battery settings. Full-screen access is for calls and alarms only. Android Force stop blocks delivery until you open Orbit again.';dialog.append(help);
         function button(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{b.disabled=true;try{await action();}catch(e){showToast(e.message,'error');}finally{b.disabled=false;}};dialog.append(b);}
+        if(status.lockTest){
+            const panel=document.createElement('section');
+            const heading=document.createElement('h3');heading.textContent='Test while locked';
+            const instructions=document.createElement('p');
+            instructions.textContent='Start the test, then lock your phone. In 15 seconds the alarm screen should light up. It stops after 20 seconds. Your saved alarms stay unchanged.';
+            panel.append(heading,instructions);dialog.insertBefore(panel,list);
+            const add=(name,action)=>{button(name,action);panel.append(dialog.lastElementChild);};
+            if(!status.notifications)add('Allow notifications',()=>OrbitDevice('notificationAppSettings'));
+            else if(!status.fullScreenCalls)add('Allow full-screen alerts',()=>OrbitDevice('fullScreenCallSettings'));
+            else if(!status.exactAlarms)add('Allow exact alarms',()=>OrbitDevice('clockSettings'));
+            else add('Test alarm in 15 seconds',async()=>{
+                const ok=await OrbitDevice('testLockScreen');
+                instructions.textContent=ok?'Lock your screen now. The test will ring in 15 seconds.':'Check notifications and exact alarm access, then retry.';
+                instructions.setAttribute('role','status');
+            });
+            if(status.xiaomi){
+                const hint=document.createElement('p');
+                hint.textContent='HyperOS · In Other permissions, allow Show on Lock screen and Open new windows while running in the background. Also allow lock screen notifications for Orbit.';
+                panel.append(hint);add('Orbit permissions on Xiaomi',()=>OrbitDevice('xiaomiPermissions'));
+            }
+            if(status.fullScreenCalls && status.notifications){
+                add(status.backupEnabled&&status.backupAllowed?'Turn off lock screen backup':status.backupEnabled?'Finish backup permission':'Ringing without a screen? Set up backup',async()=>{
+                    await OrbitDevice('lockScreenBackup',{enabled:!(status.backupAllowed&&status.backupEnabled)});dialog.close();
+                });
+            }
+            button('Message alert settings',()=>OrbitDevice('alertChannelSettings',{kind:'message'}));
+        }
         button('Reconnect Firebase',async()=>{const connected=await enableOrbitBackgroundPush(true);showToast(connected?'Firebase registration refreshed':orbitPushStatus,connected?'success':'error');dialog.close();});
         button('Test a device alert',async()=>{const posted=await OrbitDevice('showNotification',{kind:'test',tag:'orbit-test-'+Date.now(),title:'Orbit notification test',body:'Device notification alerts are working.',silent:false});showToast(posted?'Test alert sent to Android':'Android blocked this alert',posted?'success':'error');});
         if(status.fullScreenCalls===false)button('Allow full-screen calls and alarms',()=>OrbitDevice('fullScreenCallSettings'));

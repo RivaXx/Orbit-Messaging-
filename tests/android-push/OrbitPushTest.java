@@ -51,23 +51,83 @@ public class OrbitPushTest extends Instrumentation {
    manager.cancel(190);context.getSharedPreferences("orbit-updates",0).edit().remove("notified").commit();
    result.putString("stream","PASS FCM harness: persisted hourly update job after replacement and single alert per release.\n");finish(Activity.RESULT_OK,result);return;
   }
-  if("alarm-screen".equals(arguments.getString("mode"))){
+  var lock=context.getSystemService(KeyguardManager.class);
+  boolean secure=lock.isDeviceSecure();
+  if("cold-alarm".equals(arguments.getString("mode"))){
+   var tc=loader.loadClass("com.orbit.messenger.OrbitClock");
+   var clock=tc.getField("INSTANCE").get(null);
+   require((Boolean)tc.getMethod("test",Context.class).invoke(clock,context),"Clock self-test not scheduled");
+   result.putString("stream","PASS FCM cold test scheduled.\n");finish(Activity.RESULT_OK,result);return;
+  }
+  if("backup".equals(arguments.getString("mode"))){
+   require(secure&&lock.isDeviceLocked(),"Use a PIN-locked emulator");
+   require(android.provider.Settings.canDrawOverlays(context),"Enable the optional backup on this emulator");
+   // Simulate SystemUI leaving a valid ringing alert present without launching it.
+   // The target is a real alarm activity. No screen is opened by the harness.
+   var wc=loader.loadClass("com.orbit.messenger.OrbitWake");
+   var instanceWake=wc.getField("INSTANCE").get(null);
+   var tc=loader.loadClass("com.orbit.messenger.OrbitClock");
+   var clock=tc.getField("INSTANCE").get(null);
+   var cp=context.getSharedPreferences("orbit-native-clock-v2",0);
+   var wp=context.getSharedPreferences("orbit-wake",0);
+   String channel="orbit-clock-v2",testId="diagnostic.alarm";
+   cp.edit().putString("ring",testId).putString("ringLabel","Backup test").commit();
+   var notice=(Notification)tc.getMethod("notification",Context.class,String.class,String.class,boolean.class).invoke(clock,context,testId,"Backup test",false);
+   var fs=notice.fullScreenIntent;require(fs!=null,"Full screen access required");
+   // Seed a normal notification first and silently update it with the pending intent.
+   var seed=Notification.Builder.recoverBuilder(context,notice).setFullScreenIntent(null,false).setOnlyAlertOnce(true).build();
+   manager.notify(201,seed);SystemClock.sleep(1000);
+   var update=Notification.Builder.recoverBuilder(context,notice).setFullScreenIntent(fs,true).setOnlyAlertOnce(true).build();
+   manager.notify(201,update);SystemClock.sleep(1600);
+   var f=loader.loadClass("kotlin.jvm.functions.Function0");
+   var guard=wc.getMethod("guard",Context.class,String.class,String.class,PendingIntent.class,f);
+   var active=Proxy.newProxyInstance(loader,new Class<?>[]{f},(o,m,a)->true);
+   try{
+    require(!screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm"),"Primary launch wasn't suppressed");
+    wp.edit().putBoolean("backup",false).commit();
+    guard.invoke(instanceWake,context,"alarm",channel,fs,active);
+    SystemClock.sleep(1600);
+    require(!screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm"),"Backup must be opt-in");
+    wp.edit().putBoolean("backup",true).commit();
+    guard.invoke(instanceWake,context,"alarm",channel,fs,Proxy.newProxyInstance(loader,new Class<?>[]{f},(o,m,a)->false));
+    SystemClock.sleep(1700);
+    require(!screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm"),"Cancelled alarm resurfaced");
+    guard.invoke(instanceWake,context,"alarm",channel,fs,active);
+    boolean visible=false;
+    for(int i=0;i<45&&!visible;i++){SystemClock.sleep(250);visible=screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm");}
+    require(visible&&lock.isDeviceLocked()&&wp.getString("alarm","").startsWith("Backup opened"),"Backup did not show over lock: "+wp.getString("alarm",""));
+    result.putString("stream","PASS FCM backup: suppressed initial launch, opt-out, cancellation, visible over PIN lock.\n");
+   }finally{
+    wp.edit().putBoolean("backup",false).commit();
+    cp.edit().remove("ring").commit();manager.cancel(201);
+   }
+   finish(Activity.RESULT_OK,result);return;
+  }
+  if("alarm-screen".equals(arguments.getString("mode"))||"lock-test".equals(arguments.getString("mode"))){
+   boolean diagnostic="lock-test".equals(arguments.getString("mode"));
    Class<?> type=loader.loadClass("com.orbit.messenger.OrbitClock");
    Object clock=type.getField("INSTANCE").get(null);
    require(context.getSystemService(AlarmManager.class).canScheduleExactAlarms(),"Exact alarm access missing");
    var alarm=new JSONObject().put("id","sleep-test").put("enabled",true).put("time","12:15").put("days",new JSONArray()).put("label","Sleep regression");
    context.getSharedPreferences("orbit-native-clock-v2",Context.MODE_PRIVATE).edit().putString("alarms",new JSONArray().put(alarm).toString()).commit();
    Method schedule=type.getDeclaredMethod("schedule",Context.class,String.class,long.class,boolean.class);schedule.setAccessible(true);
-   long due=System.currentTimeMillis()+6000;
-   schedule.invoke(clock,context,"sleep-test",due,false);
+   var prefsClock=context.getSharedPreferences("orbit-native-clock-v2",0);
+   String before=prefsClock.getString("alarms","");
+   if(diagnostic)prefsClock.edit().putString("ring","old-process").commit();
+   long due=System.currentTimeMillis()+(diagnostic?15000:6000);
+   if(diagnostic)require((Boolean)type.getMethod("test",Context.class).invoke(clock,context),"Test alarm failed");
+   else schedule.invoke(clock,context,"sleep-test",due,false);
    getUiAutomation().executeShellCommand("input keyevent 223").close();SystemClock.sleep(1800);
    require(!context.getSystemService(PowerManager.class).isInteractive(),"Display never went to sleep");
    boolean shown=false;for(int i=0;i<90&&!shown;i++){SystemClock.sleep(250);shown=screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm");}
-   var stop=new Intent("stop").setData(android.net.Uri.parse("orbit-clock://alarm/sleep-test"));
+   long lag=System.currentTimeMillis()-due;
+   require(!secure||lock.isDeviceLocked(),"Phone unlocked by alarm");
+   if(diagnostic)require(before.equals(prefsClock.getString("alarms","")),"Diagnostic changed saved alarms");
+   var stop=new Intent("stop").setData(android.net.Uri.parse("orbit-clock://alarm/"+(diagnostic?"diagnostic.alarm":"sleep-test")));
    type.getMethod("receive",Context.class,Intent.class).invoke(clock,context,stop);
    require(shown,"No full-screen alarm");
    require("Opened automatically".equals(context.getSharedPreferences("orbit-wake",0).getString("alarm","")),"Alarm was not opened by automatic intent");
-   result.putString("stream","PASS FCM test harness: alarm opened without tap, observed "+(System.currentTimeMillis()-due)+" ms after due time.\n");finish(Activity.RESULT_OK,result);return;
+   result.putString("stream","PASS FCM test harness: alarm opened without tap, observed "+lag+" ms after due time, PIN protected: "+secure+".\n");finish(Activity.RESULT_OK,result);return;
   }
   if("call-screen".equals(arguments.getString("mode"))||"blocked".equals(arguments.getString("mode"))){
    // This account is synthetic and has no web login. Keep the chat page behind
@@ -94,6 +154,7 @@ public class OrbitPushTest extends Instrumentation {
     var bitmap=getUiAutomation().takeScreenshot();if(bitmap!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-call-screen.png"))){bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
    }
    require(shown,"Cold-start full-screen native call UI did not appear");
+   require(!secure||lock.isDeviceLocked(),"Incoming screen unlocked phone");
    require("Opened automatically".equals(context.getSharedPreferences("orbit-wake",0).getString("call","")),"Call was not opened by automatic intent");
    System.out.println("Native incoming screen after push (ms): "+(SystemClock.elapsedRealtime()-started));
    var successImage=getUiAutomation().takeScreenshot();if(successImage!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-native-call-screen.png"))){successImage.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
@@ -127,6 +188,10 @@ public class OrbitPushTest extends Instrumentation {
    }
    Notification card=null;for(var n:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(n.getTag()))card=n.getNotification();
    require(card!=null&&card.actions.length==3&&card.getLargeIcon()!=null,"Message actions or avatar missing");
+   require(card.getShortcutId()==null,"No unregistered notification shortcut IDs");
+   require(card.fullScreenIntent==null&&card.publicVersion!=null&&card.visibility==Notification.VISIBILITY_PRIVATE,"Lock screen privacy");
+   require("4 new messages".equals(card.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT)),"Redacted card missing");
+   require(!secure||lock.isDeviceLocked(),"Phone must stay locked throughout message test");
    var messages=card.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
    require(messages!=null&&messages.length==4,"Expected four unread snippets, got "+(messages==null?0:messages.length));
    require("Orbit test group".equals(card.extras.getString(Notification.EXTRA_CONVERSATION_TITLE)),"Group label missing");

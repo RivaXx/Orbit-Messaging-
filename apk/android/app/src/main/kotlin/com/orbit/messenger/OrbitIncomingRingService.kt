@@ -34,19 +34,25 @@ class OrbitIncomingRingService:Service() {
         val remaining=(call.getLong("expires")-System.currentTimeMillis()).coerceAtMost(45000)
         val alerts=this.alerts?:OrbitNotifications(this).also{this.alerts=it}
         val silent=getSharedPreferences("orbit-fcm",MODE_PRIVATE).getBoolean("callSilent",false)
-        val notice=alerts.incomingCall(call.getString("id"),if(call.optBoolean("preview"))call.getString("title")else "Orbit caller",call.getString("token"),silent,remaining,true,OrbitIncomingPush.earlyNotificationId!=call.getString("id"))
+        val notice=alerts.incomingCall(call.getString("id"),if(call.optBoolean("preview"))call.getString("title")else "Orbit caller",call.getString("token"),silent,remaining,true)
         if(notice==null){stopSelf();return START_NOT_STICKY}
         try {
             ServiceCompat.startForeground(this,6174,notice,if(Build.VERSION.SDK_INT>=34)ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE else 0)
         }catch(_:RuntimeException){
             getSystemService(android.app.NotificationManager::class.java).cancel(6174)
-            OrbitIncomingPush.earlyNotificationId=null
             runCatching{alerts.incomingCall(call.getString("id"),if(call.optBoolean("preview"))call.getString("title")else "Orbit caller",call.getString("token"),silent,remaining)}
             stopSelf();return START_NOT_STICKY
         }
         sound?.stop();handler.removeCallbacksAndMessages(null);wake?.let{if(it.isHeld)it.release()}
         id=call.getString("id")
         ringingId=id
+        val currentId=call.getString("id")
+        notice.fullScreenIntent?.let{target->
+            OrbitWake.guard(this,"call","orbit-incoming-ring-v3",target){
+                val row=OrbitIncomingPush.current(this)
+                ringingId==currentId&&row!=null&&row.optString("id")==currentId&&!row.optBoolean("declining")&&!row.optBoolean("answering")
+            }
+        }
         getSystemService(android.app.NotificationManager::class.java).cancel("orbit-call-$id",0)
         wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Orbit:incoming-call").apply{acquire(remaining+1000)}
         if(!silent&&getSystemService(AudioManager::class.java).ringerMode==AudioManager.RINGER_MODE_NORMAL)runCatching {
