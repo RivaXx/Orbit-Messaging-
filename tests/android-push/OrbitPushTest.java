@@ -34,17 +34,59 @@ public class OrbitPushTest extends Instrumentation {
   JSONObject config=(JSONObject)prepare.invoke(state,context,account,"synthetic-token-12345678901234567890",binding);
   activate.invoke(state,context,config.put("muted",new JSONArray().put("muted-room")));
   Map<String,String> data=new HashMap<>();data.put("account",account);data.put("binding",binding);data.put("kind","message");data.put("tag","orbit-message-"+UUID.randomUUID());data.put("room","fcm-test-room");data.put("expires",String.valueOf(System.currentTimeMillis()+60000));data.put("body","PRIVATE_TEST_TEXT");
-  if("call-screen".equals(arguments.getString("mode"))){
+  if("updates".equals(arguments.getString("mode"))){
+   var scheduler=context.getSystemService(android.app.job.JobScheduler.class);
+   var job=scheduler.getPendingJob(190);
+   require(job!=null&&job.isPersisted()&&job.getIntervalMillis()==3600000L,"No hourly job after upgrade");
+   var feed=loader.loadClass("com.orbit.messenger.OrbitReleaseFeed");
+   var instanceFeed=feed.getField("INSTANCE").get(null);
+   var notify=feed.getMethod("notify",Context.class,JSONObject.class);
+   var release=new JSONObject().put("versionCode",99999).put("versionName","test");
+   notify.invoke(instanceFeed,context,release);SystemClock.sleep(700);
+   long at=0;
+   for(var n:manager.getActiveNotifications())if(n.getId()==190)at=n.getPostTime();
+   require(at>0,"No update card");
+   notify.invoke(instanceFeed,context,release);SystemClock.sleep(500);
+   for(var n:manager.getActiveNotifications())if(n.getId()==190)require(n.getPostTime()==at,"Duplicate update posted");
+   manager.cancel(190);context.getSharedPreferences("orbit-updates",0).edit().remove("notified").commit();
+   result.putString("stream","PASS FCM harness: persisted hourly update job after replacement and single alert per release.\n");finish(Activity.RESULT_OK,result);return;
+  }
+  if("alarm-screen".equals(arguments.getString("mode"))){
+   Class<?> type=loader.loadClass("com.orbit.messenger.OrbitClock");
+   Object clock=type.getField("INSTANCE").get(null);
+   require(context.getSystemService(AlarmManager.class).canScheduleExactAlarms(),"Exact alarm access missing");
+   var alarm=new JSONObject().put("id","sleep-test").put("enabled",true).put("time","12:15").put("days",new JSONArray()).put("label","Sleep regression");
+   context.getSharedPreferences("orbit-native-clock-v2",Context.MODE_PRIVATE).edit().putString("alarms",new JSONArray().put(alarm).toString()).commit();
+   Method schedule=type.getDeclaredMethod("schedule",Context.class,String.class,long.class,boolean.class);schedule.setAccessible(true);
+   long due=System.currentTimeMillis()+6000;
+   schedule.invoke(clock,context,"sleep-test",due,false);
+   getUiAutomation().executeShellCommand("input keyevent 223").close();SystemClock.sleep(1800);
+   require(!context.getSystemService(PowerManager.class).isInteractive(),"Display never went to sleep");
+   boolean shown=false;for(int i=0;i<90&&!shown;i++){SystemClock.sleep(250);shown=screenText(getUiAutomation().getRootInActiveWindow()).contains("Stop alarm");}
+   var stop=new Intent("stop").setData(android.net.Uri.parse("orbit-clock://alarm/sleep-test"));
+   type.getMethod("receive",Context.class,Intent.class).invoke(clock,context,stop);
+   require(shown,"No full-screen alarm");
+   require("Opened automatically".equals(context.getSharedPreferences("orbit-wake",0).getString("alarm","")),"Alarm was not opened by automatic intent");
+   result.putString("stream","PASS FCM test harness: alarm opened without tap, observed "+(System.currentTimeMillis()-due)+" ms after due time.\n");finish(Activity.RESULT_OK,result);return;
+  }
+  if("call-screen".equals(arguments.getString("mode"))||"blocked".equals(arguments.getString("mode"))){
    // This account is synthetic and has no web login. Keep the chat page behind
    // the PIN gate, so the fixture's intentional unauthenticated web bootstrap
    // cannot sign out/clear its independently prepared native FCM registration.
-   Class<?> vaultType=loader.loadClass("com.orbit.messenger.DeviceVault");var ctor=vaultType.getDeclaredConstructor(Context.class);ctor.setAccessible(true);Object vault=ctor.newInstance(context);Method setPin=vaultType.getMethod("setPin",String.class);setPin.setAccessible(true);setPin.invoke(vault,"4836");
+   Class<?> vaultType=loader.loadClass("com.orbit.messenger.DeviceVault");var ctor=vaultType.getDeclaredConstructor(Context.class);ctor.setAccessible(true);Object vault=ctor.newInstance(context);Method setPin=vaultType.getMethod("setPin",String.class);setPin.setAccessible(true);setPin.invoke(vault,"483629");
    activate.invoke(state,context,config.put("previews",true));String id=UUID.randomUUID().toString();data.put("kind","call");data.put("tag","orbit-call-"+id);data.put("caller","Alex");data.put("expires",String.valueOf(System.currentTimeMillis()+45000));
-   getUiAutomation().executeShellCommand("input keyevent 223").close();SystemClock.sleep(500);
+   getUiAutomation().executeShellCommand("input keyevent 223").close();SystemClock.sleep(1800);require(!context.getSystemService(PowerManager.class).isInteractive(),"Display never slept");
    long started=SystemClock.elapsedRealtime();
    require((Boolean)receive.invoke(state,context,data),"Sleeping-screen call rejected");
    Notification notice=null;for(int i=0;i<60&&notice==null;i++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if(row.getId()==6174)notice=row.getNotification();}
    require(notice!=null&&Notification.CATEGORY_CALL.equals(notice.category),"Incoming foreground call notification missing");
+   if("blocked".equals(arguments.getString("mode"))){
+    require(notice.fullScreenIntent==null,"Denied special access should not open a full-screen activity");
+    require("Full-screen access off".equals(context.getSharedPreferences("orbit-wake",0).getString("call","")),"Denied access undiagnosed");
+    require(notice.contentIntent!=null,"Fallback notification should remain actionable");
+    data.put("kind","call_stop");receive.invoke(state,context,data);disable.invoke(state,context);
+    result.putString("stream","PASS FCM blocked: special access denial is diagnosed with a tappable fallback.\n");finish(Activity.RESULT_OK,result);return;
+   }
    boolean shown=false;for(int i=0;i<80&&!shown;i++){SystemClock.sleep(250);shown=screenText(getUiAutomation().getRootInActiveWindow()).contains("Answer Orbit call");}
    if(!shown){
     System.out.println("Call screen tree: "+screenText(getUiAutomation().getRootInActiveWindow()));
@@ -52,6 +94,7 @@ public class OrbitPushTest extends Instrumentation {
     var bitmap=getUiAutomation().takeScreenshot();if(bitmap!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-call-screen.png"))){bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
    }
    require(shown,"Cold-start full-screen native call UI did not appear");
+   require("Opened automatically".equals(context.getSharedPreferences("orbit-wake",0).getString("call","")),"Call was not opened by automatic intent");
    System.out.println("Native incoming screen after push (ms): "+(SystemClock.elapsedRealtime()-started));
    var successImage=getUiAutomation().takeScreenshot();if(successImage!=null)try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"orbit-native-call-screen.png"))){successImage.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}
    data.put("kind","call_stop");receive.invoke(state,context,data);
@@ -76,6 +119,30 @@ public class OrbitPushTest extends Instrumentation {
   Notification detail=null;for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag()))detail=row.getNotification();
   require(detail!=null&&detail.extras.toString().contains("PRIVATE_ENCRYPTED_PREVIEW"),"Device could not decrypt its background preview");
   require(context.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE).getString("lastPreviewResult","").contains("Specific message preview decrypted"),"Preview success diagnostic missing");
+  if("cards".equals(arguments.getString("mode"))){
+   for(String body:new String[]{"Photo","Sticker","See you soon"}){
+    String event=UUID.randomUUID().toString();data.put("tag","orbit-message-"+event);
+    data.put("preview",preview(config,event,"fcm-test-room","Alex",body));
+    require((Boolean)receive.invoke(state,context,data),"Card rejected");SystemClock.sleep(600);
+   }
+   Notification card=null;for(var n:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(n.getTag()))card=n.getNotification();
+   require(card!=null&&card.actions.length==3&&card.getLargeIcon()!=null,"Message actions or avatar missing");
+   var messages=card.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+   require(messages!=null&&messages.length==4,"Expected four unread snippets, got "+(messages==null?0:messages.length));
+   require("Orbit test group".equals(card.extras.getString(Notification.EXTRA_CONVERSATION_TITLE)),"Group label missing");
+   String[] expected={"PRIVATE_ENCRYPTED_PREVIEW","Photo","Sticker","See you soon"};
+   for(int i=0;i<messages.length;i++){
+    String text=String.valueOf(((Bundle)messages[i]).getCharSequence("text"));
+    require(expected[i].equals(text),"Wrong message at "+i+": "+text);
+   }
+   manager.cancel("orbit-room-fcm-test-room",0);SystemClock.sleep(500);
+   String event=UUID.randomUUID().toString();data.put("tag","orbit-message-"+event);
+   data.put("preview",preview(config,event,"fcm-test-room","Alex","After dismissal"));
+   require((Boolean)receive.invoke(state,context,data),"Second card rejected");SystemClock.sleep(500);
+   boolean reset=false;for(var n:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(n.getTag()))reset=n.getNotification().extras.getParcelableArray(Notification.EXTRA_MESSAGES).length==1;
+   require(reset,"Dismissed messages returned");disable.invoke(state,context);
+   result.putString("stream","PASS FCM cards: text, media, 4 unread, 3 actions and reset on dismissal.\n");finish(Activity.RESULT_OK,result);return;
+  }
   if("avatar".equals(arguments.getString("mode"))){
    boolean photo=false;
    for(int attempt=0;attempt<90&&!photo;attempt++){SystemClock.sleep(100);for(var row:manager.getActiveNotifications())if("orbit-room-fcm-test-room".equals(row.getTag())){
@@ -143,7 +210,7 @@ public class OrbitPushTest extends Instrumentation {
   aes.updateAAD(("orbit-notification-v1|"+message+"|"+room+"|"+config.getString("account")+"|"+config.getString("installation")+"|"+config.getString("binding")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
   return new JSONObject().put("v",1).put("u",config.getString("account")).put("i",config.getString("installation")).put("b",config.getString("binding"))
    .put("k",android.util.Base64.encodeToString(rsa.doFinal(secret),2)).put("n",android.util.Base64.encodeToString(iv,2))
-   .put("c",android.util.Base64.encodeToString(aes.doFinal(new JSONObject().put("title",title).put("body",body).put("sender","sender").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)),2)).toString();
+   .put("c",android.util.Base64.encodeToString(aes.doFinal(new JSONObject().put("title",title).put("body",body).put("sender","sender").put("conversation","Orbit test group").toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)),2)).toString();
  }
  private String screenText(android.view.accessibility.AccessibilityNodeInfo node){
   if(node==null)return "";StringBuilder text=new StringBuilder();if(node.getText()!=null)text.append(node.getText());if(node.getContentDescription()!=null)text.append(node.getContentDescription());

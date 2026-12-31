@@ -69,6 +69,7 @@ class OrbitClockRingActivity : Activity() {
         handler.removeCallbacksAndMessages(null)
         val id = intent.data?.lastPathSegment ?: return finish()
         if (!OrbitClock.ringing(this, id)) return finish()
+        OrbitWake.opened(this,"alarm",intent.getBooleanExtra("automatic",false))
         val timer = id == "timer"
         motion?.cancel()
         val scene = OrbitClock.scene(this)

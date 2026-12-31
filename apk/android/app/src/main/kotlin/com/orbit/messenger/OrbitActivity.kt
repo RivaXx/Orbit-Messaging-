@@ -228,6 +228,7 @@ class OrbitActivity : FlutterFragmentActivity() {
         if (page == null) page = createWebView().apply { visibility = View.INVISIBLE }
         if (vault.hasPin && !vault.pinRequired) unlock()
         work.execute { shares.clearStaleFiles(); richContent.clearAfterProcessDeath() }
+        reviewUpdate=intent.action=="com.orbit.messenger.SHOW_UPDATE"
         captureWidget(intent)
         pendingNote = OrbitNoteAlarms.noteLink(this, intent)
         notifications.capture(intent)
@@ -237,10 +238,12 @@ class OrbitActivity : FlutterFragmentActivity() {
         updateWork.execute { runCatching { OrbitReleaseFeed.pending(this); OrbitReleaseFeed.schedule(this) } }
     }
 
+    private var reviewUpdate=false
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == "com.orbit.messenger.SHOW_UPDATE" && unlocked) {
-            page?.evaluateJavascript("window.OrbitRelease?.check(true)", null)
+        if (intent.action == "com.orbit.messenger.SHOW_UPDATE") {
+            reviewUpdate=true
+            if(unlocked)page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-review-update'))",null)
         }
         setIntent(intent)
         captureWidget(intent)
@@ -397,6 +400,7 @@ class OrbitActivity : FlutterFragmentActivity() {
             else view.evaluateJavascript("window.OrbitCrypto?.restoreTrusted(); window.dispatchEvent(new Event('orbit-android-share'));window.dispatchEvent(new Event('orbit-notification-action'))", null)
         }
         openPendingNote()
+        if(reviewUpdate)page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-review-update'))",null)
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-resumed'))",null)
         if (answerOnUnlock) incoming?.let { handleCallAction(it.id, "answer") }
     }
@@ -753,7 +757,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                     if (method == "checkUpdate") {
                         updateWork.execute {
                             runCatching { OrbitReleaseFeed.read() }.onSuccess { release ->
-                                OrbitReleaseFeed.notify(this@OrbitActivity,release)
+                                // Manual checks already have a visible result panel.
                                 runOnUiThread { reply.postMessage(answer.put("value",release).toString()) }
                             }.onFailure { error -> runOnUiThread { reply.postMessage(answer.put("error",error.message).toString()) } }
                         }
@@ -995,6 +999,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 val size = if (bytes > 0) String.format(java.util.Locale.US, " (%.2f MB APK)", bytes / 1e6) else ""
                 putExtra(Intent.EXTRA_TEXT, "Join me on Orbit Messenger for chats, voice and video calls, shared notes and scheduled messages. Explore the full feature guide and get Orbit for Android or web:$size $INVITE")
             }, "Invite to Orbit"))
+            "takeUpdateReview" -> reviewUpdate.also { reviewUpdate=false }
             "pendingUpdate" -> OrbitReleaseFeed.pending(this)
             "downloadUpdate" -> updater.start(args)
             "pendingNoteReminder" -> pendingNote.also { pendingNote = null }
@@ -1012,6 +1017,14 @@ class OrbitActivity : FlutterFragmentActivity() {
             "pushDisable" -> OrbitPush.disable(this)
             "pushHeartbeat" -> { OrbitPush.webHeartbeat = SystemClock.elapsedRealtime(); true }
             "notificationStatus" -> notifications.enabled()
+            "alertChannelSettings" -> {
+                val channel=if(args.optString("kind")=="alarm")OrbitClock.CHANNEL else "orbit-incoming-ring-v3"
+                if(Build.VERSION.SDK_INT>=26 && getSystemService(android.app.NotificationManager::class.java).getNotificationChannel(channel)!=null)
+                    startActivity(Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,channel))
+                else startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName")))
+                true
+            }
             "notificationDiagnostics" -> OrbitPush.diagnostics(this)
             "notificationAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName))
             "backgroundAppSettings" -> startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))

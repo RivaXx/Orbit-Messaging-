@@ -99,8 +99,10 @@
    const devices=await result(rawRpc('orbit_notification_preview_keys',{chat_room:wire.room}));checkOwner(id);
    const verified=[];for(const device of devices||[])try{if(await call('verifyNotificationKey',device,await keyFor(device.user_id)))verified.push(device);}catch(_){/* Uncertified keys never receive a snippet. */}
    if(!content&&verified.length){const own=await decode(wire);if(own._e2ee_locked)throw error('Preview source could not be verified');content=logical(own);}
-   const {sealNotificationPreviews}=await import('./notification-preview.mjs?v=previews-257');
-   wire={...wire,notification_previews:content?await sealNotificationPreviews({row:wire,content,devices:verified,title:wire.username,avatar:typeof userProfile!=='undefined'?userProfile?.dp_url:''}):[]};checkOwner(id);
+   const {sealNotificationPreviews}=await import('./notification-preview.mjs?v=298');
+   const chat=typeof allRoomsMap!=='undefined'?allRoomsMap.get(wire.room):null;
+   const conversation=chat&&!chat.is_direct&&!/^(?:dm_|self_)/.test(wire.room)?chat.name||'Group chat':'';
+   wire={...wire,notification_previews:content?await sealNotificationPreviews({row:wire,content,devices:verified,conversation,title:wire.username,avatar:typeof userProfile!=='undefined'?userProfile?.dp_url:''}):[]};checkOwner(id);
    notificationPreviewState={state:wire.notification_previews.length?'ready':devices?.length?'certificate-unavailable':'no-recipient-key',devices:wire.notification_previews.length};
   }catch(failure){if(id!==uid())throw failure;notificationPreviewState={state:'preparation-failed',devices:0};console.warn('[Orbit notifications] Encrypted preview preparation failed; chat content remains encrypted.');}
   return wire;

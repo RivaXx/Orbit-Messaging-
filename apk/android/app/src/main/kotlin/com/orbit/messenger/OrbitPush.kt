@@ -90,6 +90,8 @@ internal object OrbitPush {
             return existing.importance>=android.app.NotificationManager.IMPORTANCE_HIGH
         }
         return status(context).put("exactAlarms",OrbitClock.exact(context))
+            .put("lastCallLaunch",OrbitWake.result(context,"call")).put("lastAlarmLaunch",OrbitWake.result(context,"alarm"))
+            .put("callSilent",p.getBoolean("callSilent",false))
             .put("alarmPriority",high(OrbitClock.CHANNEL)).put("callPriority",high("orbit-incoming-ring-v3"))
             .put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
             .put("messageChannel", channel == null || channel.importance > 0)
@@ -170,6 +172,8 @@ internal object OrbitPush {
                 else->"Specific message preview decrypted on this device"
             }).apply()
             if(detail!=null) {
+                val group=detail.optString("conversation").take(64)
+                if(group.isNotBlank())args.put("group",true).put("conversation",group)
                 args.put("preview",true).put("title",detail.optString("title").take(80)).put("body",detail.optString("body").take(500))
                     .put("sender",detail.optString("sender")).put("avatar",data["avatar"].orEmpty().ifBlank{detail.optString("avatar")})
             }

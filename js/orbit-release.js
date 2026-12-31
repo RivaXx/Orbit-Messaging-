@@ -51,6 +51,14 @@
   finally{busy=false;if(dialog)dialog.querySelector('[data-install]').disabled=false;const view=document.getElementById('orbit-update-dialog');if(view)view.querySelector('[data-install]').disabled=false;}
  }
  window.OrbitRelease={check};
- window.addEventListener('orbit-android-resume',()=>check(false));
- document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>check(false),12000));
+ // Android schedules checks even when the WebView is closed. Open the review
+ // dialog only for a deliberate notification tap or manual check.
+ async function review(){
+  if(!window.OrbitDevice)return;
+  try{if(await OrbitDevice('takeUpdateReview')===true)await check(true);}
+  catch{ /* Older Android builds have their own update checks. */ }
+ }
+ window.addEventListener('orbit-review-update',review);
+ window.addEventListener('orbit-android-resume',review);
+ document.addEventListener('DOMContentLoaded',review);
 })();

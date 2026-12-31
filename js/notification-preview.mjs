@@ -12,7 +12,7 @@ export function notificationSnippet(content){
  const label={image:'Photo',video:'Video',file:'File',audio:'Audio',voice:'Voice message',poll:'Poll',contact:'Contact',location:'Location shared'}[type];
  return (label?label+(content.text?' · '+content.text:''):content.text||'Message').slice(0,240);
 }
-export async function sealNotificationPreviews({row,content,devices,title,avatar,crypto=globalThis.crypto}){
+export async function sealNotificationPreviews({row,content,devices,title,avatar,conversation='',crypto=globalThis.crypto}){
  const result=[];
  for(const device of devices.slice(0,80)){
   try{
@@ -22,7 +22,7 @@ export async function sealNotificationPreviews({row,content,devices,title,avatar
    try{
     const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt']);
     const aad=utf8.encode(`orbit-notification-v1|${row.id}|${row.room}|${box.u}|${box.i}|${box.b}`);
-    const text=JSON.stringify({title:String(title||'Orbit user').slice(0,80),body:notificationSnippet(content),sender:row.sender_id,avatar:String(avatar||'').slice(0,450)});
+    const text=JSON.stringify({title:String(title||'Orbit user').slice(0,80),body:notificationSnippet(content),sender:row.sender_id,...(conversation?{conversation:String(conversation).slice(0,64)}:{}),avatar:String(avatar||'').slice(0,450)});
     box.k=b64(new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},publicKey,secret)));
     box.n=b64(iv);box.c=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,utf8.encode(text))));
     result.push(box);

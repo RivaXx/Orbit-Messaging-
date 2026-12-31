@@ -1,22 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.31",
-  "versionCode": 297,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.31/Orbit-Messenger-v1.24.31.apk",
-  "summary": "Faster alerts and a smaller Nova",
+  "versionName": "1.24.32",
+  "versionCode": 298,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.32/Orbit-Messenger-v1.24.32.apk",
+  "summary": "Lock screen calls and alarms, message cards and background update checks",
   "changes": [
-    "Tap outside to dismiss chat selection or a reaction menu.",
-    "Earlier alarm notifications and improved full-screen call handoff.",
-    "Setup reminders no longer repeat just because of updates.",
-    "Hide Nova with the cross or adjust size and opacity in Voice settings."
+    "Separate incoming call and alarm screens with launch diagnostics.",
+    "Hourly background update checks without resetting on app launch.",
+    "Grouped message history and better handling of dismissed notifications."
   ],
-  "sha256": "601dee51810c0f80598b762ecf6214f52a8ea862717eb98963f42217d1b90849",
-  "bytes": 111230477,
+  "sha256": "74b0bc2ec7ad4551c04b870ed1664baaec902ebcc4481aef4c9dd45766743a6c",
+  "bytes": 111230941,
   "delta": {
-    "baseCode": 296,
-    "baseSha256": "aa9da34e4765eef921efccc9c35b57f593ba21d6a5b7218d6ab997844bdde995",
-    "sha256": "147c54db655559d8af7705f0e2105dff93ca61eaf276583b2a765277d04f602d",
-    "bytes": 3720816,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.31/Orbit-v1.24.31-from-296.odp"
+    "baseCode": 297,
+    "baseSha256": "601dee51810c0f80598b762ecf6214f52a8ea862717eb98963f42217d1b90849",
+    "sha256": "2535c4e06833b138b127488f0ce2480e041488a3b0c54350ef47b43dc6cb2f3c",
+    "bytes": 3684713,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.32/Orbit-v1.24.32-from-297.odp"
   }
 }

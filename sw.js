@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-297';
+const CACHE_NAME = 'orbit-runtime-298';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -44,7 +44,7 @@ const PRECACHE_URLS = [
     "./js/expenses-core.mjs?v=finance-261",
     "./js/debts-core.mjs?v=finance-261",
     "./assets/finance/expenses.py?v=finance-261",
-    "./js/notification-preview.mjs?v=previews-257",
+    "./js/notification-preview.mjs?v=298",
     "./js/orbit-code-runner.js?v=293",
     "./assets/vendor/htmlhint.min.js",
     "./assets/vendor/highlight.min.js",
@@ -61,7 +61,7 @@ const PRECACHE_URLS = [
     "./assets/brand/orbit.png",
     "./assets/brand/badge.png",
     "./experience.css?v=experience-190",
-    "./js/orbit-release.js?v=278",
+    "./js/orbit-release.js?v=298",
     "./js/emoji-art.js?v=experience-190",
     "./js/emoji-runtime.js?v=282",
     "./assets/emoji/1f600.png",
@@ -195,7 +195,7 @@ const PRECACHE_URLS = [
     "./js/chat-data.js?v=270",
     "./js/chat-backup-core.mjs",
     "./chat-data.css?v=orbit-1.6.0",
-    "./js/orbit-encryption.js?v=296",
+    "./js/orbit-encryption.js?v=298",
     "./encryption.css?v=orbit-1.6.0",
     "./js/e2ee-core.mjs",
     "./js/e2ee-core.mjs?v=previews-257",
@@ -249,7 +249,7 @@ const PRECACHE_URLS = [
     "./js/actions/file-viewer.js?v=chat-265",
     "./js/actions/voice-recorder.js?v=285",
     "./js/actions/chat-extras.js?v=firebase-240",
-    "./js/messaging-notifications.js?v=297",
+    "./js/messaging-notifications.js?v=298",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=297",
     "./js/chat-share.js?v=orbit-1.6.0",

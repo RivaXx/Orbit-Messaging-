@@ -43,6 +43,7 @@ class OrbitIncomingCallActivity:Activity() {
     private fun show(intent:Intent){
         val row=OrbitIncomingPush.current(this);val path=intent.data?.pathSegments
         if(row==null||path?.size!=2||path[0]!=row.optString("id")||intent.getStringExtra("orbit-call-token")!=row.optString("token")||row.optBoolean("declining")){finish();return}
+        OrbitWake.opened(this,"call",path[1]=="ring")
         call=row;handler.removeCallbacksAndMessages(null);handler.postDelayed({finish()},(row.getLong("expires")-System.currentTimeMillis()).coerceAtLeast(1))
         val compact=resources.configuration.screenHeightDp<700
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(24),dp(if(compact)24 else 42),dp(24),dp(if(compact)20 else 34));background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(48,66,91),Color.rgb(22,33,53),Color.rgb(9,17,31)))}
@@ -86,7 +87,7 @@ class OrbitIncomingCallActivity:Activity() {
         if(Build.VERSION.SDK_INT>=26&&guard.isKeyguardLocked){guard.requestDismissKeyguard(this,object:KeyguardManager.KeyguardDismissCallback(){override fun onDismissSucceeded(){answer()}});return}
         OrbitIncomingPush.answering(this,row.getString("id"))
         startActivity(Intent(this,OrbitActivity::class.java).setAction("com.orbit.messenger.CALL").setData(android.net.Uri.parse("orbit-call://incoming/${row.getString("id")}/answer"))
-            .putExtra("orbit-call-token",row.getString("token")).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            .putExtra("orbit-call-token",row.getString("token")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         finish()
     }
     private fun decline(){

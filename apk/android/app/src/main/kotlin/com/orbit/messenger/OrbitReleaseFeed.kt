@@ -101,14 +101,15 @@ internal object OrbitReleaseFeed {
         error("Orbit could not reach either update service. Try another connection or open the release downloads.")
     }
     @Suppress("DEPRECATION")
-    fun notify(context: Context, release: JSONObject) {
+    @Synchronized fun notify(context: Context, release: JSONObject) {
         val installed = context.packageManager.getPackageInfo(context.packageName,0).let { if(android.os.Build.VERSION.SDK_INT>=28)it.longVersionCode else it.versionCode.toLong() }
         val code = release.getLong("versionCode")
         val prefs = context.getSharedPreferences("orbit-updates", Context.MODE_PRIVATE)
-        if (code <= installed || prefs.getLong("notified",0) >= code || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        if (code <= installed || prefs.getLong("notified",0) >= code || pending(context)?.optLong("versionCode")==code || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val manager = context.getSystemService(NotificationManager::class.java)
         if(android.os.Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel("orbit-updates-v1","App updates",NotificationManager.IMPORTANCE_DEFAULT))
-        val intent = Intent(context,OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if(android.os.Build.VERSION.SDK_INT>=26 && manager.getNotificationChannel("orbit-updates-v1")?.importance==NotificationManager.IMPORTANCE_NONE)return
+        val intent = Intent(context,OrbitActivity::class.java).setAction("com.orbit.messenger.SHOW_UPDATE").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context,190,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try {
             manager.notify(190,NotificationCompat.Builder(context,"orbit-updates-v1").setSmallIcon(R.drawable.orbit_notification)
@@ -118,8 +119,23 @@ internal object OrbitReleaseFeed {
         } catch (_: SecurityException) { }
     }
     fun schedule(context: Context) {
-        context.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(190,ComponentName(context,OrbitUpdateJob::class.java))
-            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(6*60*60*1000L).setPersisted(true).build())
+        val scheduler=context.getSystemService(JobScheduler::class.java)
+        val interval=60*60*1000L
+        // Replacing a periodic job restarts its clock. Leave a healthy job alone.
+        val job=if(android.os.Build.VERSION.SDK_INT>=24)scheduler.getPendingJob(190)else scheduler.allPendingJobs.find{it.id==190}
+        if(job?.intervalMillis==interval && job.isPersisted)return
+        scheduler.schedule(JobInfo.Builder(190,ComponentName(context,OrbitUpdateJob::class.java))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(interval).setPersisted(true).build())
+    }
+}
+class OrbitUpdateReceiver:android.content.BroadcastReceiver(){
+    override fun onReceive(context:Context,intent:Intent){
+        if(intent.action!=Intent.ACTION_MY_PACKAGE_REPLACED && intent.action!=Intent.ACTION_BOOT_COMPLETED)return
+        if(intent.action==Intent.ACTION_MY_PACKAGE_REPLACED){
+            context.getSystemService(NotificationManager::class.java).cancel(190)
+            OrbitReleaseFeed.pending(context)
+        }
+        OrbitReleaseFeed.schedule(context)
     }
 }
 class OrbitUpdateJob : JobService() {

@@ -23,7 +23,7 @@ internal object OrbitClock {
         val i=Intent(c,OrbitClockReceiver::class.java).setAction(action).setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id)))
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
-    fun open(c:Context,id:String):PendingIntent=PendingIntent.getActivity(c,0,Intent(c,OrbitClockRingActivity::class.java).setData(Uri.parse("orbit-clock://ring/"+Uri.encode(id))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    fun open(c:Context,id:String,automatic:Boolean=false):PendingIntent=PendingIntent.getActivity(c,if(automatic)201 else 0,Intent(c,OrbitClockRingActivity::class.java).putExtra("automatic",automatic).setData(Uri.parse("orbit-clock://ring/"+Uri.encode(id))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     fun next(row:JSONObject,now:Long):Long? {
         if(!row.optBoolean("enabled"))return null
         if(row.optLong("snoozeAt")>now)return row.getLong("snoozeAt")
@@ -115,7 +115,8 @@ internal object OrbitClock {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOnlyAlertOnce(update).setSmallIcon(R.drawable.orbit_notification).setContentTitle(label).setContentText("Orbit Clock").setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true).setContentIntent(open(c,id)).setTimeoutAfter(120000)
             .addAction(0,"Snooze 5 min",token(c,id,"snooze")).addAction(0,"Stop",token(c,id,"stop"))
-        if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id),true)
+        if(!update)OrbitWake.delivery(c,"alarm",channel,false)
+        if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id,true),true)
         return builder.build()
     }
     private fun sceneName(value:String) = if(value in listOf("dawn","tide","nova","aurora","dunes","voyage")) value else "dawn"

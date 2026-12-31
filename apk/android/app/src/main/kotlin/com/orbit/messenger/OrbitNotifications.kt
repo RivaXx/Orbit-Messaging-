@@ -32,7 +32,7 @@ internal class OrbitNotifications(private val activity: Context) {
     }
     private val manager = activity.getSystemService(NotificationManager::class.java)
     private val prefs = activity.getSharedPreferences("orbit-notification-permission", Activity.MODE_PRIVATE)
-    private val threads = linkedMapOf<String, MutableList<Triple<String, Long, Person>>>()
+
     private var pendingAction: JSONObject? = null
     private val avatars=OrbitNotificationAvatars(activity)
     private val logo by lazy { android.graphics.BitmapFactory.decodeResource(activity.resources,R.mipmap.ic_launcher) }
@@ -114,6 +114,7 @@ internal class OrbitNotifications(private val activity: Context) {
         val delivery=OrbitNotificationDelivery.presentation(activity,account,suppliedTag,preview)
         if(delivery==0 || delivery==2 && manager.activeNotifications.none { it.tag==tag }) return true
         val launch = Intent(activity, OrbitActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val sameConversationOwner=conversation && runCatching{JSONObject(prefs.getString("action-$room","")!!).optString("account")==account}.getOrDefault(false)
         val tap = if(kind=="activity")messageTap("activity",account,"activity") else if(room.matches(Regex("[a-zA-Z0-9_-]{1,160}"))&&account.isNotBlank())messageTap(room,account,"open") else PendingIntent.getActivity(activity, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val defaultText = if(kind=="activity")"New Orbit activity" else if (kind == "call") "Incoming Orbit call" else if (kind == "reminder") "An Orbit reminder is due" else "You have a new message."
         val builder = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
@@ -128,30 +129,41 @@ internal class OrbitNotifications(private val activity: Context) {
             val cached=avatars.cached(account,photo)
             val icon=cached?:avatar(name)
             val sender=Person.Builder().setName(name).setKey(if(preview)args.optString("sender",room) else "Orbit").setIcon(IconCompat.createWithBitmap(icon)).build()
-            val historyKey=account+":"+tag
-            if(!preview||delivery==2)threads.remove(historyKey)
-            if(preview&&delivery!=2&&!threads.containsKey(historyKey)){
-                val previous=manager.activeNotifications.firstOrNull{it.tag==tag}?.notification
-                val prior=previous?.let{NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(it)}
-                if(prior!=null)threads[historyKey]=prior.messages.takeLast(5).map { Triple(it.text.toString(),it.timestamp,it.person?:sender) }.toMutableList()
+            // Both the page and FCM can post. Recover only the still-visible,
+            // same-account conversation, never a stale local copy after dismissal.
+            val previous=if(conversation)manager.activeNotifications.firstOrNull{it.tag==tag}?.notification else null
+
+            if(delivery==2 && previous?.extras?.getString("orbit.event")!=suppliedTag)return true
+            val lines=mutableListOf<Triple<String,Long,Person>>()
+            if(preview&&sameConversationOwner&&previous!=null&&previous.extras.getBoolean("orbit.detailed")){
+                val prior=NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(previous)
+                prior?.messages?.takeLast(5)?.forEach{lines.add(Triple(it.text.toString(),it.timestamp,it.person?:sender))}
             }
-            val lines=threads.getOrPut(historyKey){mutableListOf()}
+            builder.addExtras(android.os.Bundle().apply{putString("orbit.event",suppliedTag);putBoolean("orbit.detailed",preview)})
+            builder.setColor(Color.rgb(38,132,179)).setShowWhen(true).setAutoCancel(true)
+            if(preview)builder.addPerson(sender)
             val body=if(preview)args.optString("body",defaultText).take(500) else defaultText
             lines.add(Triple(body,System.currentTimeMillis(),sender));while(lines.size>6)lines.removeAt(0)
-            while(threads.size>32)threads.remove(threads.keys.first())
+
             val style=NotificationCompat.MessagingStyle(Person.Builder().setName("You").build()).setGroupConversation(preview&&args.optBoolean("group"))
             if(preview&&args.optBoolean("group"))style.setConversationTitle(args.optString("conversation","Group chat").take(80))
             for((text,at,author) in lines)style.addMessage(text,at,author)
             builder.setCategory(NotificationCompat.CATEGORY_MESSAGE).setGroup("orbit-messages")
-                .setLargeIcon(cached?:logo).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
+                .setLargeIcon(if(preview)icon else logo).setStyle(style).setNumber(lines.size).setShortcutId(if(conversation)room else tag)
             if(conversation)for((action,title)in listOf("reply" to "Reply","read" to "Mark as read","mute" to "Mute"))
-                builder.addAction(0,title,messageTap(room,account,action))
+                builder.addAction(NotificationCompat.Action.Builder(0,title,messageTap(room,account,action))
+                    .setSemanticAction(when(action){
+                        "reply" -> NotificationCompat.Action.SEMANTIC_ACTION_REPLY
+                        "read" -> NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ
+                        else -> NotificationCompat.Action.SEMANTIC_ACTION_MUTE
+                    }).build())
             val version=revision.incrementAndGet();revisions[tag]=version
             while(revisions.size>32){val oldest=revisions.keys.firstOrNull()?:break;revisions.remove(oldest)}
             if(preview&&cached==null)avatars.request(account,photo){bitmap->
                 val background=activity.getSharedPreferences("orbit-fcm",Context.MODE_PRIVATE)
                 val mayPreview=if(activity is OrbitActivity)activity.notificationPreviewAllowed()else background.getBoolean("enabled",false)&&background.getBoolean("previews",false)&&background.getString("owner","")==account
                 if(revisions[tag]!=version||!mayPreview||!enabled())return@request
+                if(manager.activeNotifications.none{it.tag==tag&&it.notification.extras.getString("orbit.event")==suppliedTag})return@request
                 for(i in lines.indices){val row=lines[i];if(row.third.key==sender.key)lines[i]=Triple(row.first,row.second,row.third.toBuilder().setIcon(IconCompat.createWithBitmap(bitmap)).build())}
                 val updated=NotificationCompat.MessagingStyle(Person.Builder().setName("You").build()).setGroupConversation(args.optBoolean("group"))
                 if(args.optBoolean("group"))updated.setConversationTitle(args.optString("conversation","Group chat").take(80))
@@ -166,8 +178,8 @@ internal class OrbitNotifications(private val activity: Context) {
         return true
     }
 
-    fun clear(tag: String) {revisions.remove(tag);manager.cancel(tag, 0);threads.keys.filter{it.endsWith(":"+tag)}.toList().forEach{threads.remove(it)};if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
-    fun clearAll() {threads.clear();pendingAction=null;clearPrivateAvatars();avatars.clear(true);manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
+    fun clear(tag: String) {revisions.remove(tag);manager.cancel(tag, 0);if(tag.startsWith("orbit-room-"))prefs.edit().remove("action-"+tag.removePrefix("orbit-room-")).apply()}
+    fun clearAll() {pendingAction=null;clearPrivateAvatars();avatars.clear(true);manager.activeNotifications.filter{it.tag?.startsWith("orbit-")==true}.forEach{manager.cancel(it.tag,it.id)};prefs.edit().apply{prefs.all.keys.filter{it.startsWith("action-")}.forEach{remove(it)}}.apply()}
 
     fun incomingCall(id: String, caller: String, token: String, silent: Boolean, remaining: Long, foreground: Boolean = false, launchFullScreen: Boolean = true): android.app.Notification? {
         if (!enabled()) return null
@@ -188,6 +200,7 @@ internal class OrbitNotifications(private val activity: Context) {
             val target = Intent(activity, if(kind=="decline")OrbitCallActionReceiver::class.java else OrbitIncomingCallActivity::class.java).setAction("com.orbit.messenger.CALL")
                 .setData(Uri.parse("orbit-call://incoming/$id/$kind"))
                 .putExtra("orbit-call-token", token).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if(kind!="decline")target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             return if(kind=="decline")PendingIntent.getBroadcast(activity,number,target,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 else PendingIntent.getActivity(activity, number, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
@@ -202,7 +215,7 @@ internal class OrbitNotifications(private val activity: Context) {
         val canOpenFullScreen = !silent && (Build.VERSION.SDK_INT < 34 || manager.canUseFullScreenIntent())
         val base = NotificationCompat.Builder(activity, channel).setSmallIcon(R.drawable.orbit_notification)
             .setContentTitle(caller).setContentText("Incoming Orbit call").setContentIntent(view)
-            .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_CALL).setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setOngoing(true).setTimeoutAfter(remaining)
         cached?.let{base.setLargeIcon(it)}
         if(foreground&&!firstPost&&saved!=null&&cached==null)avatars.request(owner,photo){bitmap->
@@ -218,7 +231,8 @@ internal class OrbitNotifications(private val activity: Context) {
         if (foreground || canOpenFullScreen || Build.VERSION.SDK_INT < 31) {
             try {
                 // Keep the full-screen target through the FCM to service handoff.
-                if (canOpenFullScreen) base.setFullScreenIntent(view, true)
+                if(launchFullScreen)OrbitWake.delivery(activity,"call",channel,silent)
+                if (canOpenFullScreen) base.setFullScreenIntent(action("ring",4), true)
                 if (!launchFullScreen) base.setOnlyAlertOnce(true)
                 base.setStyle(NotificationCompat.CallStyle.forIncomingCall(person, decline, answer))
                 if(foreground)return base.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
