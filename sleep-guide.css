@@ -27,8 +27,8 @@ dialog#orbit-sleep-guide {
     38%{opacity:1;transform:translate(-4px,-4px) scale(.82)}
 }
 .sg-paused .sg-art *,.sg-paused .sg-switch::before{animation-play-state:paused}
-:is([data-step="ready"],[data-step="error"]) .sg-art *,:is([data-step="ready"],[data-step="error"]) .sg-switch::before{animation:none}
-[data-step="ready"] .sg-switch{background:#16775b}
+[data-step="error"] .sg-art *,:is([data-step="ready"],[data-step="error"]) .sg-switch::before{animation:none}
+[data-step="ready"] .sg-switch{background:#16775b;animation:none}
 [data-step="ready"] .sg-switch::before{transform:translateX(17px)}
 :is([data-step="ready"],[data-step="error"]) .sg-hand,[data-step="error"] .sg-switch{display:none}
 .sg-content{padding:0 clamp(18px,5vw,26px) 16px}
@@ -58,12 +58,19 @@ dialog#orbit-sleep-guide {
 #sg-heading:focus{outline:none}
 
 .sg-alarm,.sg-call{display:none}
-#orbit-sleep-guide[data-step=full] .sg-bell{display:none}
-#orbit-sleep-guide[data-step=full] .sg-alarm{display:inline}
+#orbit-sleep-guide:is([data-step=full],[data-step=ready]) .sg-bell{display:none}
+#orbit-sleep-guide:is([data-step=full],[data-step=ready]) .sg-alarm{display:inline}
 @media(prefers-reduced-motion:no-preference){
- #orbit-sleep-guide[data-step=full] .sg-call{display:inline;animation:sg-incoming 7s ease-in-out infinite}
- #orbit-sleep-guide[data-step=full] .sg-alarm{animation:sg-rise 7s ease-in-out infinite}
+ #orbit-sleep-guide:is([data-step=full],[data-step=ready]) .sg-call{display:inline;animation:sg-incoming 7s ease-in-out infinite}
+ #orbit-sleep-guide:is([data-step=full],[data-step=ready]) .sg-alarm{animation:sg-rise 7s ease-in-out infinite}
  #orbit-sleep-guide.sg-paused .sg-art *{animation-play-state:paused!important}
  @keyframes sg-incoming{0%,42%,100%{opacity:0;transform:translateY(7px)}52%,91%{opacity:1;transform:translateY(0)}}
  @keyframes sg-rise{0%,38%,100%{opacity:1;transform:translateY(0)}48%,90%{opacity:0;transform:translateY(-7px)}}
 }
+
+#orbit-sleep-guide :is(.sg-test,.sg-help){width:100%;min-height:44px;margin-top:5px}
+#orbit-sleep-guide .sg-test{background:#22395b;color:#e0edff;border-radius:14px}
+#orbit-sleep-guide .sg-help{color:#b5d6ff}
+#orbit-phone-clock:not([hidden]){display:grid;gap:8px;margin:16px 0}
+#orbit-phone-clock[hidden]{display:none!important}
+#orbit-phone-clock small{font-size:13px;line-height:1.45}

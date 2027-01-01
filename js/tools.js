@@ -253,6 +253,8 @@ let orbitEditingAlarm = null;
 function openAddAlarmModal(id = null) {
     const alarm = userAlarms.find(item => item.id === id);
     orbitEditingAlarm = alarm?.id || null;
+    const phoneClock=document.getElementById('orbit-phone-clock');
+    if(phoneClock)phoneClock.hidden=!!alarm || !window.OrbitDevice;
     document.getElementById('orbit-alarm-heading').textContent = alarm ? 'Edit alarm' : 'New alarm';
     document.getElementById('alarm-time-inp').value = alarm?.time || '07:00';
     document.getElementById('alarm-label-inp').value = alarm?.label || '';

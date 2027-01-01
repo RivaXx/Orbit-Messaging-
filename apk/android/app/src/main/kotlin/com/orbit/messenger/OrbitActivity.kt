@@ -201,6 +201,7 @@ class OrbitActivity : FlutterFragmentActivity() {
     }
     override fun onResume() {
         super.onResume()
+        OrbitWake.observe(this)
         resumedVoice=true
         page?.evaluateJavascript("window.dispatchEvent(new Event('orbit-voice-resumed'))",null)
     }
@@ -926,7 +927,7 @@ class OrbitActivity : FlutterFragmentActivity() {
                 true
             }
             "clockFullScreenSettings" -> {
-                if (Build.VERSION.SDK_INT >= 34) {
+                if (Build.VERSION.SDK_INT >= 34 && !OrbitWake.allowed(this)) {
                     startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                         Uri.parse("package:$packageName")))
                 }
@@ -1030,6 +1031,11 @@ class OrbitActivity : FlutterFragmentActivity() {
                 true
             }
             "notificationDiagnostics" -> OrbitPush.diagnostics(this)
+            "openPhoneAlarm" -> {
+                check(unlocked && hasWindowFocus())
+                try { startActivity(OrbitClock.systemAlarm(args));true }
+                catch(_:android.content.ActivityNotFoundException){false}
+            }
             "testLockScreen" -> {
                 check(unlocked && hasWindowFocus())
                 OrbitClock.test(this)

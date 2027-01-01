@@ -1,6 +1,6 @@
 // Orbit Messenger — messaging delivery and storage policy repair
 importScripts('./js/share-inbox.js?v=chat-265');
-const CACHE_NAME = 'orbit-runtime-299';
+const CACHE_NAME = 'orbit-runtime-300';
 const PRECACHE_URLS = [
     "./assets/wallpapers/doodle.svg",
     "./assets/wallpapers/seigaiha.svg",
@@ -218,7 +218,7 @@ const PRECACHE_URLS = [
     "./js/orbit-note-map.js?v=272", "./js/orbit-notes.js?v=275",
     "./",
     "./index.html",
-    "./sleep-guide.css?v=283", "./js/sleep-guide.js?v=297", "./guide.css?v=278", "./js/orbit-guide.js?v=291", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
+    "./sleep-guide.css?v=300", "./js/sleep-guide.js?v=300", "./guide.css?v=278", "./js/orbit-guide.js?v=291", "./download.html", "./terms.html", "./privacy.html", "./js/orbit-download.js?v=278",
     "./power-update.css?v=debt-260",
     "./js/orbit-profile.js?v=power-259",
     "./js/orbit-debts.js?v=notes-finance-263",
@@ -249,7 +249,7 @@ const PRECACHE_URLS = [
     "./js/actions/file-viewer.js?v=chat-265",
     "./js/actions/voice-recorder.js?v=285",
     "./js/actions/chat-extras.js?v=firebase-240",
-    "./js/messaging-notifications.js?v=299",
+    "./js/messaging-notifications.js?v=300",
     "./js/chat-gestures.js?v=orbit-1.6.0",
     "./js/chat-select.js?v=297",
     "./js/chat-share.js?v=orbit-1.6.0",
@@ -260,7 +260,7 @@ const PRECACHE_URLS = [
     "./js/chat/chat-realtime.js?v=workspace-258",
     "./js/chat.js?v=orbit-1.6.0",
     "./js/calculator.js?v=276",
-    "./js/tools.js?v=285",
+    "./js/tools.js?v=300",
     "./js/celestial.js?v=orbit-1.6.0",
     "./js/ui/ui-auth.js?v=275",
     "./js/orbit-resume.js?v=275", "./js/ui/ui-navigation.js?v=284",
@@ -273,7 +273,7 @@ const PRECACHE_URLS = [
     "./js/orbit-banner-weather.js?v=286",
     "./js/liquid-glass.js?v=orbit-1.11.0",
     "./js/messaging-experience.js?v=284",
-    "./js/clock-reliable.js?v=284",
+    "./js/clock-reliable.js?v=300",
     "./js/notification-actions.js?v=activity-230",
     "./js/call-experience.js?v=workspace-258",
     "./js/orbit-interface.js?v=orbit-1.11.0"

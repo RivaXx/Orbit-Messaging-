@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.33</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.34</div>
                 </div>
             </div>
 
@@ -1519,7 +1519,7 @@
                 </button>
                 <div class="orbit-web-alert-help" style="font-size:10.5px; line-height:1.4; color:var(--text-muted); margin-top:8px;">Enable browser background alerts to receive messages when the web app is closed. Delivery depends on your browser and device notification settings.</div>
                 <div class="orbit-android-only" style="font-size:10.5px; line-height:1.4; color:var(--text-muted); margin-top:8px;">Orbit posts Android alerts while it is connected, including in the background. Android notification permissions and channel settings also apply.</div>
-                <button type="button" class="orbit-android-only glass-btn-secondary" onclick="OrbitSleepGuide.open()">Set up sleep alerts</button>
+                <button type="button" class="orbit-android-only glass-btn-secondary" onclick="OrbitSleepGuide.open()">Calls &amp; alarms · Animated guide</button>
                 <button type="button" class="orbit-android-only glass-btn-secondary" onclick="orbitShowNotificationDiagnostics()">Check notification delivery</button>
             </div>
 
@@ -1999,6 +1999,10 @@
                     <label><input type="radio" name="alarm-scene" value="voyage"><span><img loading="lazy" decoding="async" src="assets/clock/voyage.png" alt=""><img loading="lazy" decoding="async" class="scene-motion" src="assets/clock/voyage-motion.png" alt="">Balloon ride</span></label>
                 </fieldset>
                 <div id="alarm-sound-slot"></div>
+                <div id="orbit-phone-clock" hidden>
+                    <button type="button" class="glass-btn-secondary" onclick="orbitUsePhoneAlarm()">Use phone Clock instead</button>
+                    <small>If the lock screen blocks Orbit, open your phone’s Clock with this time, label and repeat days. Finish setup there. Orbit won’t schedule a second alarm.</small>
+                </div>
                 <label id="auto-song" hidden><input type="checkbox" id="alarm-autoplay"><span>Play YouTube on the alarm screen<small>Loads the linked player online when the alarm is visible, even on the lock screen. Uses media volume. Your alarm tone covers buffering or blocked playback.</small></span></label>
             </div>
             <footer><button onclick="closeAddAlarmModal()">Cancel</button><button onclick="saveNewAlarm()">Save alarm</button></footer>
@@ -2720,7 +2724,7 @@
     <script defer src="js/actions/voice-recorder.js?v=285"></script>
     <script defer src="js/notification-content.js?v=orbit-1.11.0"></script>
     <script defer src="js/actions/chat-extras.js?v=firebase-240"></script>
-    <script defer src="js/messaging-notifications.js?v=299"></script>
+    <script defer src="js/messaging-notifications.js?v=300"></script>
     <script defer src="js/chat-gestures.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat-select.js?v=297"></script>
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
@@ -2731,7 +2735,7 @@
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
-    <script defer src="js/tools.js?v=285"></script>
+    <script defer src="js/tools.js?v=300"></script>
     <script defer src="js/celestial.js?v=orbit-1.6.0"></script>
     <script defer src="js/ui/ui-auth.js?v=275"></script>
     <script defer src="js/orbit-resume.js?v=275"></script>
@@ -2823,7 +2827,7 @@
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
     <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
     <script defer src="js/messaging-experience.js?v=284"></script>
-    <script defer src="js/clock-reliable.js?v=284"></script>
+    <script defer src="js/clock-reliable.js?v=300"></script>
     <script defer src="js/notification-actions.js?v=activity-230"></script>
 <script defer src="js/call-experience.js?v=workspace-258"></script>
 <script defer src="js/orbit-interface.js?v=orbit-1.11.0"></script>
@@ -2856,8 +2860,8 @@
 <link rel="stylesheet" href="countdowns.css?v=268">
 <link rel="stylesheet" href="preferences.css?v=277">
 <link rel="stylesheet" href="guide.css?v=278">
-<link rel="stylesheet" href="sleep-guide.css?v=283">
-<script defer src="js/sleep-guide.js?v=297"></script>
+<link rel="stylesheet" href="sleep-guide.css?v=300">
+<script defer src="js/sleep-guide.js?v=300"></script>
 <template id="sleep-guide-template">
   <div class="sg-art">
     <svg aria-hidden="true" viewBox="0 0 340 208" preserveAspectRatio="xMidYMid slice">
@@ -2915,6 +2919,8 @@
     <h2 id="sg-heading" tabindex="-1" autofocus></h2><p id="sg-copy"></p>
     <output role="status"></output>
     <button class="sg-main" type="button"></button>
+    <button class="sg-test" type="button" hidden>Test alarm in 15 seconds</button>
+    <button class="sg-help" type="button" hidden>Ringing but no screen?</button>
     <button class="sg-later" type="button">Maybe later</button>
   </div>
 </template>

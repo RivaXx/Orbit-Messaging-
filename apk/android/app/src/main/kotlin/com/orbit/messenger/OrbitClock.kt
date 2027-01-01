@@ -14,6 +14,25 @@ import org.json.JSONObject
 import java.util.Calendar
 
 internal object OrbitClock {
+    fun systemAlarm(args:JSONObject):Intent {
+        val time=args.getString("time")
+        require(time.matches(Regex("([01][0-9]|2[0-3]):[0-5][0-9]")))
+        val days=args.getJSONArray("days")
+        require(days.length()<=7)
+        val repeatDays=ArrayList<Int>()
+        for(i in 0 until days.length()){
+            val day=days.getInt(i)
+            require(day in 0..6)
+            repeatDays.add(day+Calendar.SUNDAY)
+        }
+        return Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply{
+            putExtra(android.provider.AlarmClock.EXTRA_HOUR,time.take(2).toInt())
+            putExtra(android.provider.AlarmClock.EXTRA_MINUTES,time.takeLast(2).toInt())
+            putExtra(android.provider.AlarmClock.EXTRA_MESSAGE,args.optString("label").take(80).ifBlank{"Alarm"})
+            if(repeatDays.isNotEmpty())putIntegerArrayListExtra(android.provider.AlarmClock.EXTRA_DAYS,repeatDays)
+            putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false)
+        }
+    }
     const val TEST_ID="diagnostic.alarm"
     fun test(c:Context):Boolean {
         if(!exact(c)||!c.getSystemService(NotificationManager::class.java).areNotificationsEnabled())return false
@@ -29,7 +48,12 @@ internal object OrbitClock {
         val i=Intent(c,OrbitClockReceiver::class.java).setAction(action).setData(Uri.parse("orbit-clock://alarm/"+Uri.encode(id)))
         return PendingIntent.getBroadcast(c,0,i,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
-    fun open(c:Context,id:String,automatic:Boolean=false):PendingIntent=PendingIntent.getActivity(c,if(automatic)201 else 0,Intent(c,OrbitClockRingActivity::class.java).putExtra("automatic",automatic).setData(Uri.parse("orbit-clock://ring/"+Uri.encode(id))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    fun activeId(c:Context)=prefs(c).getString("ring",null)
+    fun screen(c:Context,id:String,automatic:Boolean)=Intent(c,OrbitClockRingActivity::class.java)
+        .putExtra("automatic",automatic).setData(Uri.parse("orbit-clock://ring/"+Uri.encode(id)))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+    fun open(c:Context,id:String,automatic:Boolean=false):PendingIntent=PendingIntent.getActivity(c,if(automatic)201 else 0,
+        screen(c,id,automatic),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     fun next(row:JSONObject,now:Long):Long? {
         if(!row.optBoolean("enabled"))return null
         if(row.optLong("snoozeAt")>now)return row.getLong("snoozeAt")
@@ -125,6 +149,10 @@ internal object OrbitClock {
             .setSmallIcon(R.drawable.orbit_notification).setContentTitle(label).setContentText("Orbit Clock").setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setOngoing(true).setContentIntent(open(c,id)).setTimeoutAfter(120000)
         if(id!=TEST_ID)builder.addAction(0,"Snooze 5 min",token(c,id,"snooze"))
         builder.addAction(0,"Stop",token(c,id,"stop"))
+        builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(NotificationCompat.Builder(c,channel).setSmallIcon(R.drawable.orbit_notification)
+                .setContentTitle("Orbit Clock").setContentText(if(id=="timer")"Timer finished" else "Alarm ringing")
+                .setCategory(NotificationCompat.CATEGORY_ALARM).setContentIntent(open(c,id)).build())
         OrbitWake.delivery(c,"alarm",channel,false)
         if(Build.VERSION.SDK_INT<34||manager.canUseFullScreenIntent())builder.setFullScreenIntent(open(c,id,true),true)
         return builder.build()

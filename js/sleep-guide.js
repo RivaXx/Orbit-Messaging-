@@ -13,12 +13,12 @@
         app: ['Notifications', 'Turn on Orbit alerts', 'Allow Orbit to notify you about messages and calls, even while your phone is asleep.', 'Allow notifications', 'Turn on alerts'],
         channel: ['Message alerts', 'Allow message alerts', 'In Android settings, open Orbit’s notification categories and turn on Messages.', 'Messages', 'Open notification settings'],
         full: ['Calls & alarms', 'When your phone sleeps', 'Let incoming calls and alarms appear full screen. In Android settings, switch on “Allow full-screen notifications” for Orbit.', 'Full-screen notifications', 'Open full-screen settings'],
-        ready: ['Setup complete', 'Permissions are on', 'Orbit can show message alerts and display calls and alarms while your phone is asleep. Your sound and Do Not Disturb settings still apply.', 'Alerts allowed', 'Done'],
+        ready: ['Calls & alarms', 'While your phone sleeps', 'Full-screen access is on. Test an alarm, then lock your phone. The alarm should light up your screen without unlocking it.', 'Full-screen alerts on', 'Done'],
         error: ['Try again', 'Check Android settings', 'We couldn’t read your permissions. Open Android Settings, select Orbit under Apps and check Notifications and Full-screen notifications.', 'Orbit settings', 'Check again']
     };
     function stageOf(s) {
         if (typeof s?.notifications !== 'boolean' || typeof s.fullScreenCalls !== 'boolean') return 'error';
-        if (!s.notifications || !notificationPreference('orbit_device_notifications',true)) return 'app';
+        if (!s.notifications) return 'app';
         if (!s.fullScreenCalls) return 'full';
         return s.messageChannel === false ? 'channel' : 'ready';
     }
@@ -42,7 +42,11 @@
             d.scrollTop=0;
         }
         d.querySelector('.sg-later').hidden=stage==='ready';
-        d.querySelector('.sg-motion').hidden=stage==='ready'||stage==='error';
+        d.querySelector('.sg-motion').hidden=stage==='error';
+        d.querySelector('.sg-test').hidden=stage!=='ready'||!state.status?.lockTest;
+        d.querySelector('.sg-help').hidden=stage!=='ready'||!state.status?.lockTest;
+        if(stage==='ready' && state.status?.exactAlarms===false)d.querySelector('.sg-test').textContent='Allow exact alarms';
+        else if(!state.testing)d.querySelector('.sg-test').textContent='Test alarm in 15 seconds';
     }
     async function check(state) {
         if (active!==state || state.working || background()) return;
@@ -50,6 +54,7 @@
         try {
             const status=await OrbitDevice('notificationDiagnostics');
             if(active!==state || ticket!==state.ticket) return;
+            state.status=status;
             const next=stageOf(status);
             paint(state,next);
             if(status.notifications && notificationPreference('orbit_device_notifications',true)){
@@ -77,7 +82,8 @@
                 try{localStorage.setItem('orbit_device_notifications','true')}catch{}
                 await OrbitDevice('requestNotifications');
             } else if(state.stage==='full') {
-                await OrbitDevice('fullScreenCallSettings');
+                const latest=await OrbitDevice('notificationDiagnostics');
+                if(latest.fullScreenCalls===false)await OrbitDevice('fullScreenCallSettings');
             } else if(state.stage==='channel') {
                 await OrbitDevice('notificationAppSettings');
             }
@@ -95,7 +101,7 @@
             // Continue checking actual system status even when the guide is dismissed.
             const status=await OrbitDevice('notificationDiagnostics');
             const stage=stageOf(status);
-            if(!manual && (busy() || stage==='ready' || stage==='error'))return;
+            if(!manual && (busy() || stage==='ready' || stage==='error' || !notificationPreference('orbit_device_notifications',true)))return;
             const remember='orbit.guide.seen.'+stage;
             if(!manual){
                 if(shown.has(stage))return;
@@ -113,7 +119,7 @@
             dialog.setAttribute('aria-describedby','sg-copy');
             dialog.innerHTML=document.getElementById('sleep-guide-template').innerHTML;
             document.body.append(dialog);
-            const state={dialog,working:false,ticket:0};
+            const state={dialog,working:false,ticket:0,status};
             const observer=new MutationObserver(()=>{if(interrupted() || currentUser?.id!==state.owner)dialog.close()});
             state.owner=currentUser?.id;
             dialog.onclose=()=>{
@@ -123,6 +129,23 @@
             };
             dialog.querySelector('.sg-target').onclick=dialog.querySelector('.sg-main').onclick=()=>proceed(state);
             dialog.querySelector('.sg-later').onclick=()=>dialog.close();
+            dialog.querySelector('.sg-help').onclick=()=>{
+                dialog.close();
+                void window.orbitShowNotificationDiagnostics?.();
+            };
+            dialog.querySelector('.sg-test').onclick=async e=>{
+                const b=e.currentTarget, hint=dialog.querySelector('output');
+                if(state.testing)return;
+                if(state.status?.exactAlarms===false){await OrbitDevice('clockSettings');return;}
+                b.disabled=true;
+                try{
+                    if(!await OrbitDevice('testLockScreen'))throw Error();
+                    state.testing=true;
+                    hint.textContent='Lock your phone now. The test stops by itself after 20 seconds.';
+                    b.textContent='Test scheduled';
+                    setTimeout(()=>{if(dialog.open){state.testing=false;b.disabled=false;b.textContent='Test again in 15 seconds';hint.textContent='';}},35000);
+                }catch{hint.textContent='Check exact alarm access and notification settings.';b.disabled=false;}
+            };
             dialog.querySelector('.sg-motion').onclick=e=>{
                 const paused=dialog.classList.toggle('sg-paused');
                 e.currentTarget.textContent=paused?'Play animation':'Pause animation';

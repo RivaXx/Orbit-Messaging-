@@ -132,6 +132,7 @@ class OrbitUpdateReceiver:android.content.BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent){
         if(intent.action!=Intent.ACTION_MY_PACKAGE_REPLACED && intent.action!=Intent.ACTION_BOOT_COMPLETED)return
         if(intent.action==Intent.ACTION_MY_PACKAGE_REPLACED){
+            OrbitWake.observe(context)
             context.getSystemService(NotificationManager::class.java).cancel(190)
             OrbitReleaseFeed.pending(context)
         }

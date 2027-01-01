@@ -281,6 +281,7 @@ internal class OrbitUpdater(
 
     private fun launchInstaller(file: File) {
         try {
+            OrbitWake.observe(activity)
             val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.updates", file)
             activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))

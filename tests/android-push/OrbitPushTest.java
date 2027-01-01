@@ -53,6 +53,27 @@ public class OrbitPushTest extends Instrumentation {
   }
   var lock=context.getSystemService(KeyguardManager.class);
   boolean secure=lock.isDeviceSecure();
+  if("retention".equals(arguments.getString("mode"))){
+   var wc=loader.loadClass("com.orbit.messenger.OrbitWake");
+   var wake=wc.getField("INSTANCE").get(null);
+   var wp=context.getSharedPreferences("orbit-wake",0);
+   var observe=wc.getMethod("observe",Context.class);
+   var granted=manager.canUseFullScreenIntent();
+   wp.edit().putLong("observedBuild",299L).putBoolean("observedGrant",true).commit();
+   String outcome=(String)observe.invoke(wake,context);
+   require(outcome.equals(granted?"Still allowed after update":"Allowed before update, off on first check after update"),"Update state: "+outcome);
+   require(outcome.equals(observe.invoke(wake,context)),"Repeated resume lost status");
+   require(manager.canUseFullScreenIntent()==granted,"Special access changed");
+   var tc=loader.loadClass("com.orbit.messenger.OrbitClock");
+   var clock=tc.getField("INSTANCE").get(null);
+   var args=new JSONObject().put("time","07:35").put("days",new JSONArray("[0,6]")).put("label","Weekend");
+   var alarm=(Intent)tc.getMethod("systemAlarm",JSONObject.class).invoke(clock,args);
+   require(android.provider.AlarmClock.ACTION_SET_ALARM.equals(alarm.getAction()),"Missing Clock handoff");
+   require(alarm.getIntExtra(android.provider.AlarmClock.EXTRA_HOUR,-1)==7&&alarm.getIntExtra(android.provider.AlarmClock.EXTRA_MINUTES,-1)==35,"Wrong alarm time");
+   require(alarm.getIntegerArrayListExtra(android.provider.AlarmClock.EXTRA_DAYS).equals(Arrays.asList(1,7)),"Day conversion");
+   require(!alarm.getBooleanExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,true),"Confirmation missing");
+   result.putString("stream","PASS FCM upgrade check: "+outcome+"; phone Clock intent time, days, confirmation.\n");finish(Activity.RESULT_OK,result);return;
+  }
   if("cold-alarm".equals(arguments.getString("mode"))){
    var tc=loader.loadClass("com.orbit.messenger.OrbitClock");
    var clock=tc.getField("INSTANCE").get(null);

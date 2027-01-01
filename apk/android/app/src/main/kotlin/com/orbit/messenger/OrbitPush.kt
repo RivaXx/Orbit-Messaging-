@@ -94,6 +94,7 @@ internal object OrbitPush {
             .put("callSilent",p.getBoolean("callSilent",false))
             .put("alarmPriority",high(OrbitClock.CHANNEL)).put("callPriority",high("orbit-incoming-ring-v3"))
             .put("notifications", androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled())
+            .put("permissionChange",OrbitWake.observe(context))
             .put("lockTest",true)
             .put("backupEnabled",OrbitWake.backupEnabled(context))
             .put("backupAllowed",android.provider.Settings.canDrawOverlays(context))

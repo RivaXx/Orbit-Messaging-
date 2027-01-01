@@ -192,6 +192,7 @@ async function orbitShowNotificationDiagnostics(){
         const previewState=window.OrbitCrypto?.notificationPreviewStatus?.();
         const rows=[['Message permission',status.notifications?'Allowed':'Blocked'],['Message channel',status.messageChannel?'Allowed':'Blocked'],['Firebase registration',status.registered?'Connected':'Reconnect needed'],['Device preview key',status.previewReady?'Registered':'Open/unlock Chat security, then reconnect notifications'],['Last message preview',status.lastPreviewResult||'Install the latest APK for preview diagnostics'],['Last sent preview',previewState?.state==='ready'?'Encrypted for '+previewState.devices+' device(s)':previewState?.state||'No message sent yet'],['Background restriction',status.backgroundRestricted?'Restricted by Android':'Not restricted'],['Battery optimization',status.batteryUnrestricted?'Unrestricted':'Optimized — your phone may delay background delivery'],['Last call screen',status.lastCallLaunch||'No result'],['Last alarm screen',status.lastAlarmLaunch||'No result'],['Full-screen calls and alarms',status.fullScreenCalls?'Allowed':'Not allowed'],['Exact alarms',status.exactAlarms===false?'Permission needed':status.exactAlarms?'Allowed':'Check Clock'],['Call alerts',status.callSilent?'Silent calls enabled':status.callPriority===false?'Set Incoming calls to High':'High or default'],['Alarm alerts',status.alarmPriority===false?'Set Alarms and timers to High':'High or default'],['Last device push',status.lastReceivedAt?new Date(status.lastReceivedAt).toLocaleString():'None received yet'],['Receiver result',status.lastResult]];
         if(status.lockTest){
+            if(status.permissionChange)rows.unshift(['Full-screen access history',status.permissionChange]);
             rows.unshift(['Lock screen backup',status.backupEnabled?(status.backupAllowed?'Ready':'Permission needed'):'Off'],
                 ['Message alerts',status.messageSilent?'Silent in Orbit':status.messageHigh===false?'Check channel priority':status.messageSound?'Sound enabled':'Channel muted']);
         }
@@ -204,6 +205,11 @@ async function orbitShowNotificationDiagnostics(){
             const instructions=document.createElement('p');
             instructions.textContent='Start the test, then lock your phone. In 15 seconds the alarm screen should light up. It stops after 20 seconds. Your saved alarms stay unchanged.';
             panel.append(heading,instructions);dialog.insertBefore(panel,list);
+            if(status.permissionChange){
+                const report=document.createElement('p');
+                report.textContent=status.permissionChange+' · Last alarm: '+(status.lastAlarmLaunch||'No test yet');
+                panel.prepend(report);
+            }
             const add=(name,action)=>{button(name,action);panel.append(dialog.lastElementChild);};
             if(!status.notifications)add('Allow notifications',()=>OrbitDevice('notificationAppSettings'));
             else if(!status.fullScreenCalls)add('Allow full-screen alerts',()=>OrbitDevice('fullScreenCallSettings'));

@@ -16,7 +16,7 @@
   const w=state.watch||{};watch={running:!!w.running,elapsed:finite(w.displayElapsed),laps:Array.isArray(w.laps)?w.laps.slice(0,100):[]};watchAnchor=mono();
   const t=state.timer||{};timer={running:!!t.running,paused:!!t.paused,duration:finite(t.duration,300000)||300000,remaining:finite(t.remaining,300000),finished:!!t.finished};if(!('remaining' in t))timer.remaining=300000;timerAnchor=mono();
   fullScreenAllowed=state.fullScreen!==false;
-  const status=el('orbit-clock-readiness');if(status){status.textContent=!state.notifications?'Allow clock notifications and alarm controls':!state.exact?'Allow exact alarms for reliable timing':!fullScreenAllowed?'Allow the full-screen alarm display':'Android alarms ready · rings with the app closed';status.classList.toggle('needs-permission',!state.exact||!state.notifications||!fullScreenAllowed);}
+  const status=el('orbit-clock-readiness');if(status){status.textContent=!state.notifications?'Allow clock notifications and alarm controls':!state.exact?'Allow exact alarms for reliable timing':!fullScreenAllowed?'Allow the full-screen alarm display':'Lock screen · Preview & test alarm';status.classList.toggle('needs-permission',!state.exact||!state.notifications||!fullScreenAllowed);}
   save();paint(true);run();
  }
  async function request(method,args={},quiet=false){if(busy)return null;busy=true;paint(true);try{return await OrbitDevice(method,args);}catch(error){if(!quiet)showToast(error.message||'Clock action could not be saved.','error');return null;}finally{busy=false;paint(true);}}
@@ -26,7 +26,14 @@
  window.saveNewAlarm=function(){oldSave();if(el('modal-add-alarm')?.classList.contains('active'))return;void syncAlarms();};
  window.toggleAlarm=function(id,on){oldToggle(id,on);void syncAlarms();};window.deleteAlarm=function(id,event){oldDelete(id,event);void syncAlarms();};
  window.checkTriggerAlarms=function(){if(!native())oldTrigger();};
- window.orbitEnableClockNotifications=async()=>{orbitUnlockAudio();if(native()){await requestNotificationPermission();const state=await OrbitDevice('clockState');if(!state.exact)await OrbitDevice('clockSettings');else if(state.fullScreen===false)await OrbitDevice('clockFullScreenSettings');await refresh();}else if('Notification' in window){await Notification.requestPermission();showToast('Web alarms require this page to stay open.','info');}};
+ window.orbitEnableClockNotifications=async()=>{orbitUnlockAudio();if(native()){
+   const state=await OrbitDevice('clockState');
+   if(!state.notifications)await requestNotificationPermission();
+   else if(!state.exact)await OrbitDevice('clockSettings');
+   else if(state.fullScreen===false)await OrbitDevice('clockFullScreenSettings');
+   else window.OrbitSleepGuide?.open();
+   await refresh();
+  }else if('Notification' in window){await Notification.requestPermission();showToast('Web alarms require this page to stay open.','info');}};
  function format(ms){const v=Math.max(0,Math.floor(ms));const hours=Math.floor(v/3600000),mins=Math.floor(v/60000)%60,secs=Math.floor(v/1000)%60,centis=Math.floor(v%1000/10);return (hours?String(hours).padStart(2,'0')+':':'')+String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0')+'.'+String(centis).padStart(2,'0');}
  function laps(){const list=el('stopwatch-laps-table');if(!list)return;const values=watch.laps;const splits=values.map((n,i)=>n-(values[i-1]||0));const best=Math.min(...splits),worst=Math.max(...splits);list.replaceChildren();
   for(let i=values.length-1;i>=0;i--){const row=document.createElement('div');row.className='stopwatch-lap-row'+(values.length>1&&splits[i]===best?' fastest':values.length>1&&splits[i]===worst?' slowest':'');for(const text of ['Lap '+(i+1),format(splits[i]),format(values[i])]){const span=document.createElement('span');span.textContent=text;row.append(span);}list.append(row);}
@@ -72,6 +79,16 @@
  function run(){arm();if(!frame&&visible()&&(watch.running||timer.running))frame=requestAnimationFrame(tick);}
  const originalSwitch=switchClockView;window.switchClockView=function(view,button){originalSwitch(view,button);paint(true);run();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save();cancelAnimationFrame(frame);frame=0;}else void refresh();});window.addEventListener('orbit-android-resume',()=>void refresh());window.addEventListener('pagehide',save);
+ window.orbitUsePhoneAlarm=async()=>{
+    const time=el('alarm-time-inp').value;
+    if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)){showToast('Choose a valid time.','error');return;}
+    const days=[...document.querySelectorAll('[data-orbit-alarm-day]:checked')].map(input=>Number(input.dataset.orbitAlarmDay));
+    const label=el('alarm-label-inp').value.trim().slice(0,80);
+    try{
+      if(await OrbitDevice('openPhoneAlarm',{time,days,label}))closeAddAlarmModal();
+      else showToast('No compatible phone clock found. Save this alarm in Orbit instead.','error');
+    }catch{showToast('Could not open your phone clock. Your Orbit draft is still here.','error');}
+ };
  async function init(){restore();const panel=el('tab-clock');if(panel&&!el('orbit-clock-readiness')){const status=document.createElement('button');status.type='button';status.id='orbit-clock-readiness';status.className='orbit-clock-readiness';status.textContent=native()?'Checking Android alarm permissions…':'Web clock · keep this page open for alarms';status.onclick=orbitEnableClockNotifications;panel.prepend(status);}
   const note=el('orbit-alarm-music')?.closest('.orbit-clock-controls')?.querySelector('small');if(note&&native())note.textContent='Android alarm tones ring while the app is closed. Allow notifications and exact alarms. Tap Stop & play music on the alarm screen to open your link. YouTube Music may require Play.';
   if(el('timer-inp-min'))el('timer-inp-min').max='1440';paint(true);run();if(native())await refresh();

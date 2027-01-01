@@ -1,12 +1,15 @@
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const root=process.cwd();const server=http.createServer((req,res)=>{let p=path.join(root,decodeURIComponent(new URL(req.url,'http://x').pathname==='/'?'index.html':new URL(req.url,'http://x').pathname));if(!p.startsWith(root)||!fs.existsSync(p)||!fs.statSync(p).isFile())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png'}[path.extname(p)]||'application/octet-stream'));fs.createReadStream(p).pipe(res)});(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});try{let p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof switchTab==='function'&&typeof OrbitNotes!=='undefined');await p.evaluate(()=>{OrbitIntroduction?.finish();currentUser={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'};document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById('screen-dash').classList.add('active');openSettingsModal()});
+const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');const root=process.cwd();const server=http.createServer((req,res)=>{let p=path.join(root,decodeURIComponent(new URL(req.url,'http://x').pathname==='/'?'index.html':new URL(req.url,'http://x').pathname));if(!p.startsWith(root)||!fs.existsSync(p)||!fs.statSync(p).isFile())return res.writeHead(404).end();res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.mjs':'text/javascript','.svg':'image/svg+xml','.png':'image/png'}[path.extname(p)]||'application/octet-stream'));fs.createReadStream(p).pipe(res)});(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});try{let p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.setDefaultTimeout(15000);await p.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof switchTab==='function'&&typeof OrbitNotes!=='undefined');await p.evaluate(()=>{OrbitIntroduction?.finish();currentUser={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'};document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById('screen-dash').classList.add('active');openSettingsModal()});
 const assert=require('node:assert/strict');
 assert.equal(await p.evaluate(()=>window.OrbitSleepGuide),undefined);
 await p.evaluate(()=>{
  closeSettingsModal();
  window.diagnostic={notifications:true,messageChannel:true,fullScreenCalls:false};
  window.build=279;window.requests=[];
- window.OrbitDevice=async method=>{
+ window.OrbitDevice=async (method,args)=>{
    requests.push(method);
+   if(method==='takeUpdateReview')return false;
+   if(method==='clockState')return {fullScreen:diagnostic.fullScreenCalls,exact:true,configured:true,notifications:true,alarms:[]};
+   if(method==='openPhoneAlarm'){window.alarmHandoff=args;return true;}
    if(method==='versionCode')return build;
    if(method==='notificationDiagnostics')return diagnostic;
    if(method==='requestNotifications')return diagnostic.notifications=true;
@@ -49,6 +52,34 @@ await active('channel');await p.locator('.sg-main').click();
 await p.evaluate(()=>{diagnostic.messageChannel=true;dispatchEvent(new Event('orbit-android-resume'))});
 await active('ready');await p.locator('.sg-main').click();await p.waitForTimeout(100);
 await p.evaluate(()=>build++);await start();await p.waitForTimeout(1450);assert.equal(await d.count(),0);
+await p.evaluate(()=>{diagnostic.lockTest=true;diagnostic.exactAlarms=true;requests=[];return OrbitSleepGuide.open()});
+await active('ready');
+for(const [part,key] of [['.sg-call','sg-incoming'],['.sg-alarm','sg-rise']]){
+  assert.equal(await d.locator(part).evaluate(el=>getComputedStyle(el).animationName),key);
+}
+assert.ok(await d.locator('.sg-motion').isVisible());
+await d.locator('.sg-test').click();
+assert.equal(await p.evaluate(()=>requests.filter(m=>m==='testLockScreen').length),1);
+assert.ok(await d.locator('.sg-test').isDisabled());
+assert.equal(await p.evaluate(()=>requests.includes('fullScreenCallSettings')),false);
+await d.locator('.sg-main').click();
+await p.waitForTimeout(100);
+await p.evaluate(()=>orbitEnableClockNotifications());
+await active('ready');
+assert.equal(await p.evaluate(()=>requests.includes('clockFullScreenSettings')||requests.includes('requestNotifications')),false);
+await p.setViewportSize({width:390,height:844});
+await p.waitForTimeout(550);
+await p.screenshot({path:process.env.TEMP+'/orbit-guide-ready.png'});
+await d.locator('.sg-main').click();await p.waitForTimeout(100);
+await p.evaluate(async()=>{
+ openAddAlarmModal();
+ document.getElementById('alarm-time-inp').value='06:15';
+ document.getElementById('alarm-label-inp').value='Test';
+ document.querySelectorAll('[data-orbit-alarm-day]').forEach(day=>day.checked=['1','5'].includes(day.dataset.orbitAlarmDay));
+ await orbitUsePhoneAlarm();
+});
+assert.deepEqual(await p.evaluate(()=>window.alarmHandoff),{time:'06:15',label:'Test',days:[1,5]});
+assert.equal(await p.evaluate(()=>requests.includes('clockSync')),false);
 await p.emulateMedia({reducedMotion:'reduce'});
 await p.evaluate(()=>OrbitSleepGuide.open());await active('ready');
 assert.equal(await p.locator('.sg-motion').isVisible(),false);

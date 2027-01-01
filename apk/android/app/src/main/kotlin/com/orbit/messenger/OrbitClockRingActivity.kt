@@ -18,7 +18,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -34,14 +33,7 @@ class OrbitClockRingActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        if (Build.VERSION.SDK_INT >= 27) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        } else {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        OrbitWake.prepareWindow(this)
         window.statusBarColor = background
         window.navigationBarColor = background
         render(intent)
@@ -50,6 +42,7 @@ class OrbitClockRingActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        OrbitWake.prepareWindow(this)
         render(intent)
     }
 
@@ -188,14 +181,20 @@ class OrbitClockRingActivity : Activity() {
         handler.post(object : Runnable {
             override fun run() {
                 if (!OrbitClock.ringing(this@OrbitClockRingActivity, id)) finish()
-                else {video?.checkPlayer();handler.postDelayed(this, 500)}
+                else {
+                    if(hasWindowFocus()){
+                        recordScreen()
+                        motion?.let{if(!it.isStarted)it.start()}
+                    }
+                    video?.checkPlayer();handler.postDelayed(this, 500)
+                }
             }
         })
     }
 
     private var awaitingFocus=false
     private fun recordScreen(){
-        if(!awaitingFocus)return
+        if(!awaitingFocus || !getSystemService(android.os.PowerManager::class.java).isInteractive)return
         awaitingFocus=false
         OrbitWake.opened(this,"alarm",intent.getBooleanExtra("automatic",false))
     }
