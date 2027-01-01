@@ -322,7 +322,7 @@
 <path d="M163 28Q173 24 176 12H177V26H185V29H177V56Q177 69 185 59C183 71 168 69 168 58V29H163Z"/>
 </g><path fill="currentColor" d="M34 64C53 52 73 85 99 64C78 90 53 58 34 67Z"/></svg></div>
                     <div id="orbit-banner-connection" class="orbit-banner-connection"></div>
-                    <div class="dash-subtitle" id="orbit-current-version">1.24.34</div>
+                    <div class="dash-subtitle" id="orbit-current-version">1.24.35</div>
                 </div>
             </div>
 
@@ -1472,12 +1472,22 @@
 
             </section>
 <section class="settings-section-block" id="settings-glass">
-            <div class="settings-section-title">Surface style</div>
-            <div class="surface-options">
-                <button class="news-filter-chip" onclick="setLiquidBlur('perf', this)">Fast</button>
-                <button class="news-filter-chip" onclick="setLiquidBlur('balanced', this)">Frosted</button>
+            <div class="settings-section-title">Interface style</div>
+            <div class="surface-options" aria-label="Floating controls" role="group">
+                <button type="button" data-orbit-mode="normal">Normal</button>
+                <button type="button" data-orbit-mode="glass">Liquid glass</button>
             </div>
-            <p class="settings-subtext">Fast removes blur. Frosted adds a soft tint and adapts to your device.</p>
+            <div id="orbit-surface-controls" hidden>
+                <div class="of-demo" aria-hidden="true"><div class="of-lens">
+                    <i class="fa-solid fa-comments"></i><i class="fa-regular fa-bookmark"></i><i class="fa-regular fa-compass"></i><i class="fa-regular fa-clock"></i>
+                </div></div>
+                <label for="orbit-float-blur">Blur <output id="orbit-float-blur-value">12 px</output></label>
+                <input id="orbit-float-blur" type="range" min="0" max="20" value="12">
+                <label for="orbit-float-band">Liquid edge <output id="orbit-float-band-value">54%</output></label>
+                <input id="orbit-float-band" type="range" min="0" max="100" value="54">
+                <button type="button" id="orbit-reset-surface">Reset glass</button>
+            </div>
+            <p id="orbit-surface-hint" class="settings-subtext">Glass on navigation and floating controls only.</p>
             <label class="orbit-chat-motion-setting"><input id="orbit-chat-motion" type="checkbox"> Reduce motion in GIFs and stickers</label>
             <!-- Accent Palette -->
             <div class="settings-section-title"><span>ACCENT PALETTE</span></div>
@@ -2729,9 +2739,9 @@
     <script defer src="js/chat-select.js?v=297"></script>
     <script defer src="js/chat-share.js?v=orbit-1.6.0"></script>
     <script defer src="js/chat/message-controls.js?v=orbit-1.6.0"></script>
-<script defer src="js/chat/chat-history.js?v=296"></script>
-    <script defer src="js/chat/chat-feed.js?v=297"></script>
-    <script defer src="js/chat/chat-dispatcher.js?v=chat-265"></script>
+<script defer src="js/chat/chat-history.js?v=301"></script>
+    <script defer src="js/chat/chat-feed.js?v=301"></script>
+    <script defer src="js/chat/chat-dispatcher.js?v=301"></script>
     <script defer src="js/chat/chat-realtime.js?v=workspace-258"></script>
     <script defer src="js/chat.js?v=orbit-1.6.0"></script>
 <script defer src="js/calculator.js?v=276"></script>
@@ -2825,7 +2835,7 @@
 <script defer src="js/orbit-banner-weather.js?v=286"></script>
     <script defer src="js/weather-companion.js?v=297"></script>
 <script defer src="js/render-policy.js?v=orbit-1.11.0"></script>
-    <script defer src="js/liquid-glass.js?v=orbit-1.11.0"></script>
+    <script defer src="js/liquid-glass.js?v=301"></script>
     <script defer src="js/messaging-experience.js?v=284"></script>
     <script defer src="js/clock-reliable.js?v=300"></script>
     <script defer src="js/notification-actions.js?v=activity-230"></script>
@@ -2944,6 +2954,7 @@
 <script defer src="js/orbit-planner.js?v=285"></script>
 <script defer src="js/orbit-voice.js?v=297"></script>
 <link rel="stylesheet" href="studio.css?v=287">
+<link rel="stylesheet" href="floating-surfaces.css?v=301">
 <script defer src="js/orbit-studio.js?v=285"></script>
 <script defer src="js/orbit-guide.js?v=291"></script>
 <script defer src="js/orbit-countdowns.js?v=268"></script>

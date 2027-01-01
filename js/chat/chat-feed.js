@@ -876,7 +876,7 @@ function createMessageDOMNode(msg, isConsecutive = false) {
                 if (msg.is_edited) {
                     text += '<span class="msg-edited-badge">(edited)</span>';
                 }
-                formattedTextHtml = orbitLinkCard(msg.text)+`<div class="msg-text-content" style="white-space:pre-wrap; word-break:break-word; margin-top:${(images.length || files.length) ? '6px' : '0'};">${text}</div>`;
+                formattedTextHtml = orbitLinkCard(msg.text,msg.metadata?.orbit_link)+`<div class="msg-text-content" style="white-space:pre-wrap; word-break:break-word; margin-top:${(images.length || files.length) ? '6px' : '0'};">${text}</div>`;
             }
         }
 
@@ -2119,36 +2119,104 @@ window.handleChatInputText = handleChatInputText;
 window.cancelReply = cancelReply;
 window.setReplyTarget = setReplyTarget;
 
-// No request to a third party when viewing private messages.
-function orbitLinkCard(text){
-    const raw=String(text||'').replace(/\x60[^\x60]*\x60/g,'').match(/\bhttps?:\/\/[^\s<>"'\x60]+/i)?.[0]?.replace(/[.,;!?)\]}]+$/,'');
-    if(!raw||raw.length>4096)return '';
-    try{
-        const url=new URL(raw);
-        if(url.username||url.password||!/^https?:$/.test(url.protocol))return '';
-        const host=url.hostname.replace(/^www\./,'');
-        const providers=new Map([['instagram.com',['Instagram','instagram','Post']],['youtube.com',['YouTube','youtube','Video']],['youtu.be',['YouTube','youtube','Video']],['t.me',['Telegram','telegram','Channel']],['github.com',['GitHub','github','Repository']],['open.spotify.com',['Spotify','spotify','Music']],['x.com',['X','x-twitter','Post']]]);
-        const brand=providers.get(host);
-        const parts=url.pathname.split('/').filter(Boolean);
-        let title=parts.at(-1)||'';
-        try{title=decodeURIComponent(title)}catch{}
-        title=title.replace(/[-_]+/g,' ').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').trim();
-        if(brand)title=host==='github.com'&&parts.length>=2?parts.slice(0,2).join(' / '):host==='t.me'&&parts.length?'@'+parts[0]:brand[0]+' · '+(parts.length?(parts[0]==='reel'?'Reel':brand[2]):'Home');
-        const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        return '<a class="orbit-link-card" href="'+safe(url.href)+'" target="_blank" rel="noopener noreferrer nofollow" dir="ltr"><i aria-hidden="true" class="'+(brand?'fa-brands fa-'+brand[1]:'fa-solid fa-link')+'"></i><span><strong>'+safe((title||host).slice(0,100))+'</strong><small>'+safe(host)+'</small></span><b aria-hidden="true">↗</b></a>';
-    }catch{return '';}
+// The basic card is local. Never request a page just because a chat was opened.
+function orbitLinkCard(text,detail){
+    const url=orbitFirstLink(text);if(!url)return '';
+    const clean=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n):'';
+    const safe=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const host=url.hostname.replace(/^www\./,'');
+    const source=host.replace(/^(m|music|mobile)\./,'');
+    const providers=new Map([['instagram.com',['Instagram','instagram','Post','berry']],['youtube.com',['YouTube','youtube','Video','red']],['youtu.be',['YouTube','youtube','Video','red']],['t.me',['Telegram','telegram','Channel','sky']],['github.com',['GitHub','github','Repository','slate']],['open.spotify.com',['Spotify','spotify','Music','jade']],['x.com',['X','twitter','Post','slate']],['facebook.com',['Facebook','facebook','Post','sky']],['linkedin.com',['LinkedIn','linkedin','Profile','sky']]]);
+    const brand=providers.get(source),parts=url.pathname.split('/').filter(Boolean);
+    let title=parts.at(-1)||'';
+    try{title=decodeURIComponent(title)}catch{}
+    title=clean(title.replace(/[-_]+/g,' ').replace(/\.(html?|php)$/i,''),100);
+    if(brand)title=source==='github.com'&&parts.length>=2?parts.slice(0,2).join(' / '):source==='t.me'&&parts.length?'@'+parts[0]:brand[0]+' · '+(parts.length?(parts[0]==='reel'?'Reel':parts[0]==='shorts'?'Short':brand[2]):'Home');
+    const rich=detail?.href===url.href?detail:null;
+    const thumb=rich?.image;
+    const image=typeof thumb==='string'&&thumb.length<=30000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(thumb);
+    const heading=clean(rich?.title,120)||title||host;
+    const summary=clean(rich?.description,220);
+    const badge=brand?'<i class="fa-brands fa-'+brand[1]+'"></i>':safe(host[0].toUpperCase());
+    return '<a class="orbit-link-card olc '+(image?'olc-photo':'')+'" data-tone="'+(brand?.[3]||'iris')+'" href="'+safe(url.href)+'" target="_blank" rel="noopener noreferrer nofollow" dir="ltr">'+
+       (image?'<img loading="lazy" decoding="async" alt="" src="'+thumb+'">':'<span class="olc-emblem" aria-hidden="true">'+badge+'</span>')+
+       '<span class="olc-copy"><small>'+safe(host)+'</small><strong>'+safe(heading)+'</strong>'+(summary?'<span class="olc-summary">'+safe(summary)+'</span>':'')+'</span>'+
+       '<svg class="olc-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M6 18 18 6M7 6h11v11"/></svg></a>';
+}
+function orbitFirstLink(text){
+    const value=String(text||'');if(!value.includes('.'))return null;
+    const tokens=value.replace(/\x60[^\x60]*\x60/g,' ').matchAll(/(?:^|[\s([<“"'])((?:https?:\/\/|www\.|(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}(?=[/?#\s.,!)]|$))[^\s<>"'\x60]*)/ig);
+    for(const [,input] of tokens)try{
+        let raw=input.replace(/[.,;!?\]}”]+$/,'');
+        if(raw.endsWith(')')&&raw.split(')').length>raw.split('(').length)raw=raw.slice(0,-1);
+        if(!/^https?:/i.test(raw)&&/\.(pdf|docx?|xlsx?|png|jpe?g|mp[34]|gif|txt|webp|zip|html?|js|css|json|py)$/i.test(raw))continue;
+        if(raw.length>2048||raw.includes('\\'))continue;
+        const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+        if(u.username||u.password||!/^https?:$/.test(u.protocol)||!u.hostname.includes('.')||!/[a-z]/i.test(u.hostname))continue;
+        return u;
+    }catch{}
+    return null;
 }
 if(typeof document!=='undefined'){
     const draft=document.getElementById('msg-input'),row=document.getElementById('chat-standard-input-row');
     if(draft&&row?.before&&draft.addEventListener){
         const slot=document.createElement('div');slot.className='orbit-url-draft';row.before(slot);
-        let last='';
-        function update(){
-            const card=orbitLinkCard(draft.value);
-            if(card!==last){slot.innerHTML=card;last=card;}
+        const room=()=>typeof currentRoom==='undefined'?'':currentRoom;
+        let key='',detail=null,request=null,origin=null;
+        function clear(){request?.abort();request=null;detail=null;key='';origin=null;slot.replaceChildren();}
+        function draw(state=''){
+            slot.innerHTML=orbitLinkCard(draft.value,detail);
+            if(!key)return;
+            const actions=document.createElement('div');actions.className='olc-actions';
+            const info=document.createElement('small');info.setAttribute('role','status');
+            info.textContent=state==='error'?'Page unavailable · local preview kept':detail?'Page details attached':state==='loading'?'Loading page details…':'Local preview';
+            actions.append(info);
+            if(key.startsWith('https:')&&!key.startsWith('https://localhost')){
+                const button=document.createElement('button');button.type='button';
+                button.textContent=detail?'Remove details':state==='loading'?'Cancel':state==='error'?'Retry':'Fetch page details';
+                button.onclick=()=>{if(detail||request){request?.abort();request=null;detail=null;draw();}else void load();};
+                actions.append(button);
+            }
+            slot.append(actions);
         }
-        draft.addEventListener('input',update);
-        draft.addEventListener('focus',update);
-        row.closest('form')?.addEventListener('reset',()=>setTimeout(update,0));
+        async function thumbnail(data){
+            if(typeof data!=='string'||data.length>481000||!/^data:image\/(jpeg|png|webp);base64,/.test(data))return '';
+            const img=new Image();img.src=data;
+            try{
+                await img.decode();
+                if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>16000000)return '';
+                const c=document.createElement('canvas');
+                const scale=Math.min(1,448/img.naturalWidth,264/img.naturalHeight);
+                c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));
+                c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+                for(const q of [.76,.54,.34]){const jpeg=c.toDataURL('image/jpeg',q);if(jpeg.length<=30000)return jpeg;}
+            }catch{}
+            return '';
+        }
+        async function load(){
+            const task=request=new AbortController(),href=key,owner=origin;
+            const same=()=>request===task&&room()===owner&&orbitFirstLink(draft.value)?.href===href;
+            const timeout=setTimeout(()=>task.abort(),8500);
+            draw('loading');
+            try{
+                const url=new URL(href);url.hash='';
+                const res=await fetch((window.OrbitDevice?'https://orbit-messaging.vercel.app':'')+'/api/link-preview',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',signal:task.signal,body:JSON.stringify({url:url.href})});
+                if(!res.ok)throw Error();
+                const {title,description,thumbnail:data}=await res.json();
+                const image=await thumbnail(data);
+                if(!same())return;
+                if(!image&&!title&&!description)throw Error();
+                detail={href,title,description,image};draw();
+            }catch{if(same())draw('error');}
+            finally{clearTimeout(timeout);if(request===task)request=null;}
+        }
+        function update(){
+            const next=orbitFirstLink(draft.value)?.href||'';
+            if(next===key&&origin===room())return;
+            clear();key=next;origin=room();if(key)draw();
+        }
+        window.OrbitLinkPreview={clear,update,forSend:text=>origin===room()&&detail&&detail.href===orbitFirstLink(text)?.href?detail:null};
+        draft.addEventListener('input',update);draft.addEventListener('focus',update);
+        row.closest('form')?.addEventListener('reset',()=>setTimeout(update,0));update();
     }
 }

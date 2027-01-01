@@ -72,35 +72,35 @@ function glass({saved={},safari=false,reduced=false}={}) {
  vm.runInContext(fs.readFileSync(path.join(root,'js/liquid-glass.js'),'utf8'),context);
  return {context,body,store,properties,controls,attrs,frames,events,timers};
 }
-test('whole UI glass controls persist, support zero values and master disable',()=>{
- const g=glass();g.context.window.setOrbitGlassControl('speed',0);g.context.window.setOrbitGlassControl('saturation',0);
- g.context.window.setOrbitGlassControl('highlight',100);g.context.window.setOrbitGlassControl('enabled',0);
+test('floating glass preferences persist and normal disables transparency',()=>{
+ const g=glass(),controls=g.context.window.OrbitSurfaces;
+ controls.change('blur',0);controls.change('band',0);
+ assert.equal(g.frames.length,1);
+ g.frames[0]();[...g.timers.values()].forEach(fn=>fn());
  const restored=glass({saved:Object.fromEntries(g.store)});
- assert.equal(restored.body.classList.contains('orbit-glass-enabled'),false);
- assert.equal(restored.controls['glass-enabled'].checked,false);
- assert.equal(restored.controls['glass-speed-value'].textContent,'Still');
- assert.match(restored.properties.get('--liquid-backdrop'),/saturate\(0%\)/);
- assert.equal(restored.properties.get('--liquid-highlight-alpha'),'1');
- restored.context.window.setOrbitGlassControl('enabled',1);
- assert.equal(restored.body.classList.contains('orbit-glass-enabled'),true);
+ assert.equal(restored.properties.get('--orbit-band'),'0');
+ assert.equal(restored.properties.get('--orbit-frost'),'none');
+ controls.reset();controls.select('normal');
+ assert.equal(g.body.classList.contains('orbit-normal-ui'),true);
+ assert.equal(g.properties.get('--orbit-density'),'1');
+ assert.equal(glass({saved:Object.fromEntries(g.store)}).properties.get('--orbit-frost'),'none');
 });
-test('Safari fallback bounds panel blur; reduced motion retains static glass',()=>{
- const fallback=glass({safari:true,saved:{orbit_pref_blur:'18'}});
- assert.equal(fallback.properties.get('--liquid-surface-blur'),'8px');
- assert.doesNotMatch(fallback.properties.get('--liquid-backdrop'),/url\(/);
- const still=glass({reduced:true});assert.equal(still.frames.length,0);
- assert.equal(still.body.classList.contains('orbit-water-glass'),false);
+test('slow devices cap blur without overwriting the preference and reduced transparency wins',()=>{
+ const g=glass({saved:{orbit_float_blur:'18'}});
+ g.context.window.OrbitRender={effective:()=> 'fast'};
+ g.context.window.refreshOrbitLiquidGlass();
+ assert.match(g.properties.get('--orbit-frost'),/^blur[(]4px[)]/);
+ assert.equal(g.store.get('orbit_float_blur'),'18');
+ assert.equal(glass({reduced:true}).properties.get('--orbit-frost'),'none');
 });
-test('glass appearance stays identical through scrolling and idle while noise animation pauses',()=>{
- const g=glass();g.events.pointermove();assert.equal(g.frames.length,0);
- const backdrop=g.properties.get('--liquid-backdrop');
- g.events.scroll();assert.equal(g.body.classList.contains('orbit-glass-scrolling'),false);
- assert.equal(g.properties.get('--liquid-backdrop'),backdrop);
- [...g.timers.values()].forEach(fn=>fn());assert.equal(g.properties.get('--liquid-backdrop'),backdrop);
- g.context.window.setOrbitGlassQuality('full');g.events.pointermove();assert.equal(g.frames.length,0);
- assert.doesNotMatch(g.properties.get('--liquid-backdrop'),/url\(/);assert.match(g.properties.get('--liquid-preview-backdrop'),/url\(/);
- g.context.window.setOrbitGlassQuality('fast');assert.doesNotMatch(g.properties.get('--liquid-backdrop'),/url\(/);
- assert.equal(glass({saved:Object.fromEntries(g.store)}).controls['glass-quality'].value,'fast');
+test('glass has no pointer tracking, noise filter or idle animation loop',()=>{
+ const g=glass();
+ assert.equal(g.events.pointermove,undefined);
+ assert.equal(g.frames.length,0);
+ assert.equal(g.body.classList.contains('orbit-floating-glass'),true);
+ assert.equal(g.body.classList.contains('orbit-glass-enabled'),false);
+ assert.doesNotMatch(g.properties.get('--orbit-frost'),/url[(]/);
+ assert.equal(glass({saved:{orbit_pref_glass_quality:'fast'}}).properties.get('--orbit-frost'),'none');
 });
 
 test('making a navigation tab visible only scrolls its own pod',()=>{

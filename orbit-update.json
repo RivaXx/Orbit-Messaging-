@@ -1,21 +1,21 @@
 {
   "appName": "Orbit Messenger",
-  "versionName": "1.24.34",
-  "versionCode": 300,
-  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.34/Orbit-Messenger-v1.24.34.apk",
-  "summary": "Lock screen alarms and the animated setup guide",
+  "versionName": "1.24.35",
+  "versionCode": 301,
+  "downloadUrl": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.35/Orbit-Messenger-v1.24.35.apk",
+  "summary": "Chat link previews and adjustable floating glass",
   "changes": [
-    "Recheck the display and retry unseen alarms with optional backup.",
-    "Replay the calls and alarms guide and test the lock screen.",
-    "Track full-screen access across updates and offer phone Clock for new alarms."
+    "Instant local cards above links, with optional page details.",
+    "Choose Normal or Liquid glass in Settings > Appearance.",
+    "Tune blur and edge highlights without blurring chat messages."
   ],
-  "sha256": "70609262c1af6480d0819939f8c78803677885c9961f1ca08428652c0059b47c",
-  "bytes": 111232721,
+  "sha256": "e489319a64baffbcc3500f6e160b4a2998c9d28e5242cec9b439dde030f7375a",
+  "bytes": 111236327,
   "delta": {
-    "baseCode": 299,
-    "baseSha256": "22f38baf5cc3f2420def2a0afbc85fd0dafa41409707d6246f5fc933f29a0d5d",
-    "sha256": "afdeca717e74588e8c925e0b801870c9a9280b69253ec466f2466fddd692f283",
-    "bytes": 3699074,
-    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.34/Orbit-v1.24.34-from-299.odp"
+    "baseCode": 300,
+    "baseSha256": "70609262c1af6480d0819939f8c78803677885c9961f1ca08428652c0059b47c",
+    "sha256": "e9b45db12d5d4af1f46afe109f5c1e1eb970baa5e8a6dda8300ed021a6764c81",
+    "bytes": 410385,
+    "url": "https://github.com/RivaXx/Orbit-Messaging-/releases/download/v1.24.35/Orbit-v1.24.35-from-300.odp"
   }
 }

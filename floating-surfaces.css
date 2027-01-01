@@ -1,0 +1,85 @@
+/* Shared by the Android WebView and browser. One backdrop per floating control. */
+body {
+ --of-rgb:20 30 47; --of-line:255 255 255; --of-edge:255 255 255;
+ --of-ink:#f5f8ff; --of-accent:#a4caff;
+ --blur-deep:none; --blur-light:none;
+}
+body.light-mode {
+ --of-rgb:249 251 255; --of-line:30 48 80; --of-ink:#182339; --of-accent:#194f9d;
+}
+html body:is(.orbit-floating-glass,.orbit-normal-ui) :is(#screen-chat,#screen-dash,#modal-settings) *,
+html body:is(.orbit-floating-glass,.orbit-normal-ui) :is(.modal,.modal-content,.glass-panel,.msg-bubble-card,.chat-list-item) {
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html body:is(.orbit-floating-glass,.orbit-normal-ui) :is(#dash-tabs-wrapper,#screen-chat .chat-nav-bar,#screen-chat .input-glass-pill,#screen-chat .chat-circle-action-btn:not(.send-active),#modal-settings .of-lens) {
+ --edge:var(--orbit-band,0);
+ background:linear-gradient(155deg,rgb(var(--of-edge) / calc(.24 * var(--edge))),transparent 32%,transparent 68%,rgb(144 191 255 / calc(.2 * var(--edge)))),rgb(var(--of-rgb) / var(--orbit-density,1))!important;
+ border:1px solid rgb(var(--of-line) / calc(.11 + .18 * var(--edge)))!important;
+ -webkit-backdrop-filter:var(--orbit-frost,none)!important;backdrop-filter:var(--orbit-frost,none)!important;
+ box-shadow:inset 0 1px 0 rgb(255 255 255 / calc(.66 * var(--edge))),inset 0 -2px 2px rgb(151 193 255 / calc(.27 * var(--edge))),inset 0 0 calc(12px * var(--edge)) rgb(231 243 255 / calc(.24 * var(--edge))),0 4px 14px rgb(4 11 25 / .12)!important;
+ color:var(--of-ink);transition:transform .14s ease-out!important;
+}
+html body #screen-chat .chat-circle-action-btn.send-active {
+ background:linear-gradient(140deg,#478eff,#5750e4)!important;color:white!important;
+ box-shadow:inset 0 1px 1px rgb(255 255 255 / calc(.8 * var(--orbit-band,0))),0 3px 10px #215ef434!important;
+}
+#settings-glass .surface-options {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:18px;background:rgb(var(--of-line) / .06)}
+#settings-glass .surface-options button,#orbit-reset-surface,.olc-actions button {
+ min-height:44px;cursor:pointer;background:transparent;color:var(--of-ink);border:0;border-radius:14px;padding:7px 12px;font:inherit;font-size:14px;font-weight:650;
+}
+#settings-glass .surface-options button.active {background:var(--of-ink);color:rgb(var(--of-rgb));box-shadow:0 2px 6px #0002}
+#orbit-surface-controls[hidden]{display:none!important}
+#orbit-surface-controls {display:grid;margin-top:14px;gap:6px;grid-template-columns:minmax(0,1fr)}
+#orbit-surface-controls .of-demo {height:96px;border-radius:18px;display:grid;place-items:center;margin-bottom:10px;background:radial-gradient(ellipse at 26% 105%,#ffbb86 0 25%,transparent 26%),radial-gradient(circle at 52% 10%,#723fe6 0 19%,transparent 20%),linear-gradient(112deg,#ae5fff,#2855c8 52%,#37d9c4)}
+#orbit-surface-controls .of-lens{border-radius:32px;width:82%;display:flex;justify-content:space-around;align-items:center;height:52px}
+.of-lens i:first-child{color:var(--of-accent)}
+#orbit-surface-controls label {display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+#orbit-surface-controls output {font-variant-numeric:tabular-nums;color:var(--of-accent)}
+#orbit-surface-controls input {width:100%;margin:0;accent-color:var(--of-accent);height:36px;cursor:pointer}
+#orbit-reset-surface {background:rgb(var(--of-line) / .06)}
+#orbit-surface-hint {margin-block:10px;line-height:1.5}
+@media(prefers-reduced-motion:no-preference){
+ #screen-chat .spring-control:active,#settings-glass button:active,.olc-actions button:active {transform:scale(.96)}
+ #settings-glass button,.olc-actions button,#screen-chat a.olc {transition:transform .14s ease-out}
+ #screen-chat a.olc:active {transform:scale(.985)}
+}
+@media(prefers-reduced-motion:reduce){html body #screen-chat .spring-control,html body #dash-tabs-wrapper{transition:none!important}}
+/* Link cards keep artwork and captions inside the message and never blur the feed. */
+#screen-chat .msg-bubble-card:has(.olc){width:min(322px,72vw);min-width:0}
+#screen-chat .orbit-link-card.olc {
+ --tone:110 87 223;
+ display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:10px;align-items:center;
+ position:relative;padding:11px;box-sizing:border-box;width:100%;max-width:100%;margin:0 0 7px;overflow:hidden;
+ border:1px solid rgb(var(--of-line) / .12);border-radius:16px;
+ background:linear-gradient(112deg,rgb(var(--tone) / .16),transparent 78%),rgb(var(--of-rgb) / .87);
+ color:var(--of-ink)!important;text-align:left;text-decoration:none!important;white-space:normal;line-height:1.4;
+}
+#screen-chat .olc[data-tone=berry]{--tone:212 54 125}
+#screen-chat .olc[data-tone=red]{--tone:220 41 56}
+#screen-chat .olc[data-tone=sky]{--tone:30 128 221}
+#screen-chat .olc[data-tone=jade]{--tone:14 153 105}
+#screen-chat .olc[data-tone=slate]{--tone:66 79 110}
+#screen-chat .olc .olc-emblem {
+ display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:white;font:700 22px system-ui;
+ background:linear-gradient(145deg,#fff4,transparent 48%,#0003),rgb(var(--tone));box-shadow:inset 0 1px #fff5,0 3px 9px rgb(var(--tone) / .28)
+}
+#screen-chat .olc .olc-arrow{opacity:.68}
+#screen-chat .olc .olc-copy{min-width:0;display:block}
+#screen-chat .olc small{font:600 11px/1.5 system-ui;letter-spacing:.025em;opacity:.75;color:inherit}
+#screen-chat .olc strong,#screen-chat .olc .olc-summary {
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+ color:inherit;white-space:normal;overflow-wrap:anywhere;font:650 15px/1.32 system-ui;letter-spacing:-.01em;margin-top:2px;
+}
+#screen-chat .olc .olc-summary{opacity:.79;font:400 13px/1.4 system-ui;margin-top:4px}
+#screen-chat #chat-feed .olc-photo {grid-template-columns:minmax(0,1fr) 18px}
+#screen-chat #chat-feed .olc-photo img {grid-column:1/-1;width:calc(100% + 22px);max-width:none;height:auto;aspect-ratio:1.91;max-height:168px;object-fit:cover;margin:-11px -11px 0;border-radius:0;pointer-events:none}
+#screen-chat .orbit-url-draft:not(:empty){align-self:center;width:min(100%,590px);max-width:100%;padding:8px 10px 0;box-sizing:border-box;flex-shrink:0;background:rgb(var(--of-rgb));color:var(--of-ink);border-radius:20px}
+#screen-chat .orbit-url-draft:empty{display:none!important}
+#screen-chat .orbit-url-draft .olc{padding:6px 10px;margin:0;min-height:55px}
+#screen-chat .orbit-url-draft .olc strong{-webkit-line-clamp:1}
+#screen-chat .orbit-url-draft .olc-summary{display:none}
+#screen-chat .orbit-url-draft .olc img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+#screen-chat .olc-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-left:6px}
+#screen-chat .olc-actions small{font-size:12px;opacity:.78}
+#screen-chat .olc-actions button{color:var(--of-accent);flex-shrink:0;padding-inline:6px}
+

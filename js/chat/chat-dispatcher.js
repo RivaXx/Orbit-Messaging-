@@ -575,7 +575,9 @@ async function sendMessage(sticker = null) {
 
     try{await OrbitCrypto.requireUnlocked();}catch(error){_isSendingMessage=false;showToast(error.message,'info');return;}
     if(currentRoom!==sendViewRoom){_isSendingMessage=false;return false;}
+    const linkPreview=!sticker && window.OrbitLinkPreview?.forSend(text);
     if (!sticker) {
+        window.OrbitLinkPreview?.clear();
         OrbitCrypto.clearDraft(sendViewRoom);
         if (input) { input.value = ''; input.style.height = 'auto'; }
         stopTypingBroadcast();
@@ -624,6 +626,7 @@ async function sendMessage(sticker = null) {
         text: text || null,
         type: attData[0]?.type || 'text',
         attachments: attData,
+        ...(linkPreview ? {metadata:{orbit_link:linkPreview}} : {}),
         ...(sticker ? {metadata:remoteGif?{orbit_gif:sticker}:{orbit_sticker:sticker}} : {}),
         reply_to: replyTargetMessage ? { id: replyTargetMessage.id, username: replyTargetMessage.username, text: replyTargetMessage.text } : null,
         created_at: new Date().toISOString()
@@ -1160,6 +1163,7 @@ async function _legacyRetrySendMessage(tempId) {
         sender_id: msg.sender_id,
         username: msg.username,
         text: msg.text,
+        ...(msg.metadata ? {metadata:msg.metadata} : {}),
         type: msg.type || 'text',
         attachments: msg.attachments || [],
         reply_to: msg.reply_to || null,

@@ -262,12 +262,14 @@ async function openChatRoom(roomId, roomTitle, avatarUrl, isSelf = false, peerUs
         // Render Pinned Message Banner if a message is pinned in this room
         renderPinnedBannerForRoom(roomId);
 
+        window.OrbitLinkPreview?.clear();
         // Restore Draft Message
         const inputEl = document.getElementById('msg-input');
         if (inputEl && !options.sharedMedia) {
             const savedDraft = window.OrbitCrypto?await OrbitCrypto.readDraft(roomId):localStorage.getItem(`orbit_draft_${roomId}`) || '';
             if(viewEpoch!==_chatViewEpoch||currentRoom!==roomId)return;
             if(!inputEl.value)inputEl.value = savedDraft;
+            window.OrbitLinkPreview?.update();
             handleInputResize(inputEl);
         }
 
